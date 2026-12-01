@@ -7,17 +7,20 @@ organize : 계획 파일(JSON)대로 폴더를 만들고 파일을 옮깁니다.
 export   : 계획 파일의 "export" 목록에 적힌 파일만 내려받습니다. 읽기만 합니다.
 read     : 계획 파일의 "read" 목록 폴더 안의 목록과 text 파일 내용을 로그에 출력합니다. 읽기만 합니다.
 put      : 계획 파일의 "put" 목록대로 저장소 파일을 NAS 폴더에 올립니다. 같은 이름이 있으면 건너뜁니다(덮어쓰지 않음).
+zip      : 계획 파일의 "zip" 목록대로 저장소 폴더를 ZIP 한 개로 묶어 NAS 폴더에 올립니다. 버전은 파일 이름에 적습니다(예: SY 아케이드 C91 완성게임 v1.0.zip). 같은 이름이 있으면 건너뜁니다.
 """
 import argparse
 import base64
 import json
 import os
 import pathlib
+import tempfile
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zipfile
 
 ROOT = "004 게임폴더"
 DAV = "{DAV:}"
@@ -198,6 +201,21 @@ def nfc(text):
     return unicodedata.normalize("NFC", text)
 
 
+def build_zip(src, exclude, dest):
+    """저장소의 src 폴더를 ZIP 한 개로 묶는다. exclude에 든 맨 위 폴더는 넣지 않는다.
+    웹DAV 동기화가 만드는 빌드(zip -x "시안/*")와 같은 구조로 넣는다."""
+    root = pathlib.Path(src)
+    count = 0
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted(root.rglob("*")):
+            rel = path.relative_to(root)
+            if path.is_dir() or rel.parts[0] in exclude:
+                continue
+            zf.write(path, rel.as_posix())
+            count += 1
+    return count
+
+
 def put(plan_path, out):
     """저장소의 파일을 NAS 폴더에 올린다. 같은 이름이 이미 있으면 덮어쓰지 않고 건너뛴다."""
     spec = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
@@ -222,6 +240,24 @@ def put(plan_path, out):
         ok = status in (200, 201, 204)
         failed = failed or not ok
         log.append(f"{'올림' if ok else '실패'} {status}: {item['remote']} ({len(data):,}바이트)")
+    for item in spec.get("zip", []):
+        # 저장소 폴더를 ZIP 한 개로 묶어 올린다. 묶은 파일은 임시 폴더에만 두고 저장소에는 남기지 않는다.
+        segments = item["remote"].split("/")
+        parent, name = segments[:-1], segments[-1]
+        names = {nfc(e["name"]) for e in list_dir(parent)}
+        if nfc(name) in names:
+            log.append(f"건너뜀 (이미 있음): {item['remote']}")
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            zip_path = pathlib.Path(tmp) / "build.zip"
+            count = build_zip(item["from"], set(item.get("exclude", [])), zip_path)
+            if count == 0:
+                raise SystemExit(f"묶을 파일이 없습니다: {item['from']}")
+            data = zip_path.read_bytes()
+        status, _ = call("PUT", url_for(segments), headers={"Content-Type": "application/zip"}, body=data)
+        ok = status in (200, 201, 204)
+        failed = failed or not ok
+        log.append(f"{'올림' if ok else '실패'} {status}: {item['remote']} (ZIP {count}개 파일, {len(data):,}바이트)")
     text = "\n".join(log) + "\n"
     print(text)
     (out / "put-log.txt").write_text(text, encoding="utf-8")
