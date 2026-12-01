@@ -617,7 +617,14 @@ function screen(state, heading, detail, action) {
   $("pause").disabled = !["playing", "paused"].includes(state);
   $("pause").textContent = state === "paused" ? "계속" : "일시정지";
   if (state === "playing") { canvas.focus({ preventScroll: true }); return; }
-  $("message").textContent = heading;
+  const message = $("message");
+  if (state === "intro") {
+    // 한글 제목 아래에 영어 부제목을 작게 함께 보여준다.
+    const sub = document.createElement("span");
+    sub.className = "subtitle";
+    sub.textContent = "Lumi's Starlight Hop";
+    message.replaceChildren(document.createTextNode(heading), sub);
+  } else message.textContent = heading;
   $("detail").textContent = detail;
   $("action").textContent = action;
 }
@@ -688,7 +695,7 @@ function land(pl) {
     P.maxCombo = Math.max(P.maxCombo, P.combo);
     const bonus = 10 * Math.min(P.combo, 10);
     P.bonus += bonus;
-    floatText(`PERFECT x${P.combo} +${bonus}`, "#ffd54a");
+    floatText(`완벽 x${P.combo} +${bonus}`, "#ffd54a");
     burst(P.x, pl.y + .4, 0xffd54a, 14, 3.5, 6);
     tone(660); tone(880, .12, "triangle", 1100, .08);
     kick(.08);
@@ -1104,5 +1111,5 @@ window.SkyHopper = { P, platforms, items, mode: () => mode, cam: () => camY };
 setHero(charSelect.value === "pilot" && read("bestAlt") >= CHAR_UNLOCK ? "pilot" : "explorer");
 resetWorld();
 renderBadges();
-screen("intro", "Lumi's Starlight Hop", introText(), "시작");
+screen("intro", "루미의 별빛 점프", introText(), "시작");
 requestAnimationFrame(frame);

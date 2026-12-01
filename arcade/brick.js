@@ -87,17 +87,10 @@ const BrickStages = (() => {
 if (typeof module !== "undefined") module.exports = BrickStages;
 
 if (typeof window !== "undefined") (() => {
-  const game = Arcade.create("SY 프리즘 벽돌깨기","100개 스테이지. 마름모가 있는 프리즘을 맞혀 공의 방향을 틀고 통로를 공략하세요. 주황색 폭탄을 맞히면 주변 벽돌도 터집니다. 화면을 누르거나 Space로 공을 발사하세요.");
+  const game = Arcade.create("프리즘 벽돌깨기","빛을 잃은 프리즘 성채. 공을 튕겨 벽돌을 깨고 빛을 되찾으세요. 100개 스테이지. 마름모가 있는 프리즘을 맞혀 공의 방향을 틀고 통로를 공략하세요. 주황색 폭탄을 맞히면 주변 벽돌도 터집니다. 화면을 누르거나 Space로 공을 발사하세요.","Prism Brick Breaker");
   const {ctx,keys,W,H,clamp,score,tone,lose,advance,gainLife,metric} = game;
   const select = document.getElementById("stage-select");
   const normalRadius=6,paddleY=490;
-  const city=ReferenceArt.sheet("arcade",1672,941);
-  const neon=ReferenceArt.sheet("00",290,520);
-  const neonBricks=[
-    neon.cut([98,64,47,25]),neon.cut([6,119,43,24]),neon.cut([6,148,45,24]),
-    neon.cut([238,91,47,25]),neon.cut([52,148,47,24])
-  ];
-  const neonPaddle=neon.cut([103,457,82,29],[[3,4],[33,4],[50,9],[68,9],[79,13],[77,24],[14,25],[0,11]]);
   const themes=[
     {name:"네온 프리즘",sky:"#152751",floor:"#091020",edge:"#6ff0ff",paddle:"#e347b8",orb:"#66ebff",colors:["#38d7ff","#3be2ab","#8d8dff","#f067c4","#ffc86a"]},
     {name:"픽셀 아케이드",sky:"#211a3d",floor:"#0b0917",edge:"#a8b8ec",paddle:"#bb5870",orb:"#ffb954",colors:["#f06954","#ffc652","#81c648","#56cbe6","#a380e2"]},
@@ -379,6 +372,38 @@ if (typeof window !== "undefined") (() => {
     balls=balls.filter(ball=>moveBall(ball,dt));
     if(balls.length===0&&remaining>0)lose();
   }
+  // 네온 도시: 이미지 없이 건물 실루엣, 창문 불빛, 네온 도로선을 그린다.
+  function drawNeonCity(g){
+    for(let i=0;i<24;i++){
+      const w=20+(i*37)%22,h=70+(i*71)%170,x=i*(W/23)-12,y=H-150-h;
+      const shade=g.createLinearGradient(0,y,0,y+h);
+      shade.addColorStop(0,"#0c1d3d");shade.addColorStop(1,"#050b1c");
+      g.fillStyle=shade;g.fillRect(x,y,w,h);
+      g.strokeStyle=theme.colors[i%5]+"4d";g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);
+      for(let wy=y+9;wy<y+h-10;wy+=12)for(let wx=x+4;wx<x+w-5;wx+=6){
+        if((Math.round(wx)*5+Math.round(wy)*7)%4===0){g.fillStyle=theme.colors[(i+Math.round(wx))%5]+"b0";g.fillRect(wx,wy,2,3);}
+      }
+    }
+    g.lineWidth=2;
+    for(let i=0;i<4;i++){
+      g.strokeStyle=theme.colors[i%5]+"70";
+      g.beginPath();g.moveTo(0,H-130+i*16);g.lineTo(W,H-130+i*16);g.stroke();
+    }
+  }
+  // 네온 벽돌 장식: 테두리 빛과 글리프 한 줄
+  function neonGlint(g,x,y,w,h,tint){
+    const color=theme.colors[tint]||theme.colors[0];
+    g.strokeStyle="#ffffff5c";g.lineWidth=1;
+    g.strokeRect(x+3.5,y+3.5,w-7,h-7);
+    g.fillStyle=color+"d0";g.fillRect(x+w*.16,y+h*.5-1,w*.3,2);
+    g.fillRect(x+w*.58,y+h*.5-1,w*.14,2);
+  }
+  // 네온 패들 장식: 아래 가장자리 선과 가운데 반짝임
+  function neonPaddleTrim(g,x,y,w,h){
+    g.strokeStyle=theme.edge+"cc";g.lineWidth=1.5;
+    g.beginPath();g.moveTo(x+6,y+h-1);g.lineTo(x+w-6,y+h-1);g.stroke();
+    g.fillStyle="#ffffffb0";g.fillRect(x+w*.5-6,y+2,12,2);
+  }
   function buildBackdrop(){
     const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
     const g=canvas.getContext("2d"),type=themes.indexOf(theme);
@@ -416,19 +441,12 @@ if (typeof window !== "undefined") (() => {
       g.beginPath();g.ellipse(W*.77,H*.72,109,78,-.48,0,Math.PI*2);g.fill();g.stroke();
       g.beginPath();g.ellipse(W*.77,H*.72,146,26,-.43,0,Math.PI*2);g.stroke();
     }
+    if(type===0)drawNeonCity(g);
     g.strokeStyle=theme.edge+"66";g.strokeRect(5,5,W-10,H-10);
     return canvas;
   }
   function draw(){
     ctx.drawImage(backdrop,0,0);
-    if(theme===themes[0]){
-      Arcade.artwork.environment(ctx,2,0,0,W,H,.48);
-      ctx.save();ctx.globalAlpha=.78;
-      city.paint(ctx,[128,475,577,461],0,0,W,H);
-      ctx.globalAlpha=.24;
-      neon.paint(ctx,[0,310,108,139],0,0,W,H);
-      ctx.restore();
-    }
     metric("objective",remaining);
     metric("skill-value",skill+"%");
     skillButton.disabled=skill<100||game.mode!=="playing";
@@ -465,7 +483,7 @@ if (typeof window !== "undefined") (() => {
       }
       ctx.fillStyle="#f5fcff36";ctx.beginPath();ctx.moveTo(b.x+5,b.y+4);ctx.lineTo(b.x+16,b.y+4);
       ctx.lineTo(b.x+11,b.y+b.h-3);ctx.lineTo(b.x+3,b.y+b.h-3);ctx.fill();
-      if(type===0&&!b.solid)neonBricks[b.bomb?4:b.tint===4?0:b.tint](ctx,b.x,b.y,b.w,b.h);
+      if(type===0&&!b.solid)neonGlint(ctx,b.x,b.y,b.w,b.h,b.bomb?4:b.tint);
       if(b.solid){
         ctx.fillStyle="#ccd4df";
         for(const dx of [4,b.w-4])for(const dy of [4,b.h-4]){
@@ -546,7 +564,7 @@ if (typeof window !== "undefined") (() => {
     ctx.fillRect(x-paddleWidth/2+5,paddleY+3,4,6);
     ctx.fillRect(x+paddleWidth/2-9,paddleY+3,4,6);
     ctx.fillStyle="#ffead5";ctx.fillRect(x-1.5,paddleY+4,3,4);
-    if(theme===themes[0])neonPaddle(ctx,x-paddleWidth/2,paddleY-3,paddleWidth,18);
+    if(theme===themes[0])neonPaddleTrim(ctx,x-paddleWidth/2,paddleY,paddleWidth,12);
     if(powers.gun||powers.catch){
       ctx.fillStyle=powers.gun?"#ff8d89":"#ffd380";
       for(const direction of [-1,1])ctx.fillRect(x+direction*(paddleWidth/2-6)-2,paddleY-5,4,7);
@@ -591,7 +609,7 @@ if (typeof window !== "undefined") (() => {
     ctx.globalAlpha=1;
   }
   skillButton.addEventListener("click",useSkill);
-  game.attach({brandIntro:true,actionKeys:["KeyX"],levelCount:100,setup,respawn,update,draw,selected:()=>Number(select.value)||1,
+  game.attach({actionKeys:["KeyX"],levelCount:100,setup,respawn,update,draw,selected:()=>Number(select.value)||1,
     unlock(next){if(next>unlocked){unlocked=next;game.save("unlocked",next);options(next);}},
     press(key){if(key==="Space")launch();if(key==="KeyX")useSkill();},
     pointer(where,pressed){

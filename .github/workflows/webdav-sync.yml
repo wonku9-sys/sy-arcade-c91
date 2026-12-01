@@ -37,3 +37,9 @@ jobs:
             -T "$RUNNER_TEMP/sy-arcade-c91-build.zip" \
             "${base}${enc}/sy-arcade-c91-build.zip"
           echo "Uploaded to ${DEST_DIR}/ on WebDAV"
+          # Place the Korean manual beside the ZIP as a plain text file.
+          manual_enc=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "설명서.txt")
+          curl -sS --fail -u "$WEBDAV_USER:$WEBDAV_PASS" \
+            -T "arcade/설명서.txt" \
+            "${base}${enc}/${manual_enc}"
+          echo "Uploaded 설명서.txt to ${DEST_DIR}/ on WebDAV"

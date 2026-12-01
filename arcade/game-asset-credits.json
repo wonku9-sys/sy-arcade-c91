@@ -1,82 +1,71 @@
 {
-  "release": "SY Biz C87",
-  "date": "2026-11-27",
+  "release": "SY Arcade C91",
+  "date": "2026-12-01",
+  "policy": "게임 그림은 모두 코드로 그립니다. 효과음은 Web Audio로 합성합니다. 이 빌드에는 그림과 음원 파일이 없습니다. 예외는 three.js 라이브러리뿐입니다.",
   "assets": [
     {
-      "source": "SY programmatic illustrations using the credited game images and code-drawn board elements",
-      "sha256": "7eb63db9eb2ef0e12fd59f8dd100f71649ae85296983d811b49f40134405b31f",
-      "embedded_resource": "SyBiz.GameCovers.png"
+      "runtime_path": "vendor/three/three.module.js",
+      "source": "three.js 라이브러리 (MIT License)",
+      "license_file": "vendor/three/LICENSE-three.txt",
+      "used_by": "sky-hopper.js"
     },
     {
-      "runtime_path": "PersonalTools/Arcade/galaxy-eagle-orbit.jpg",
-      "source": "Generated original scene exec-4c9fee3c-a76b-472d-b0fa-023d45f2e186.png, resized and encoded to JPEG",
-      "sha256": "ab745b61cdcc735f42cf742d076efacf13d37d2b989120168546a2be36430efb"
-    },
-    {
-      "runtime_path": "PersonalTools/Arcade/galaxy-eagle-ships.png",
-      "source": "Active upper-left craft only from exec-952161ed-c69b-441a-af17-65eba509d205.png",
-      "sha256": "49dd7d56011676e80139695abd69fef1c95a8820c52032e93c510c9d3b3cbca9"
-    },
-    {
-      "runtime_path": "PersonalTools/Arcade/galaxy-eagle-worlds.png",
-      "source": "Generated original sheet exec-b3361ec1-3c08-4638-be38-ae307c353f20.png",
-      "sha256": "70346b2c6473b1fbeb6e4456d70219e9ea997573f42a5b5b306dddb93143fb46"
-    },
-    {
-      "runtime_path": "PersonalTools/Arcade/galaxy-eagle-bosses.png",
-      "source": "Generated original sheet exec-fe82200d-225b-4333-bc23-174cccc2c6ca.png",
-      "sha256": "ab2febfc94b2c0fff1fbfe314e566767a385f8033802f4f5128313bcf0400dda"
-    },
-    {
-      "runtime_path": "PersonalTools/Arcade/galaxy-eagle-fighters.png",
-      "source": "Generated original sheet exec-6ac0ceb8-0bd0-49ae-9e9d-e9e45feab712.png, resized",
-      "sha256": "b9d84630209c02a29bba47257aeff4e948f5059a36b59355098d86432f9a8374"
-    },
-    {
-      "runtime_path": "PersonalTools/Arcade/sy-arcade-environments.jpg",
-      "source": "Generated original sheet exec-c3cd2c4f-6e60-4424-ac0f-69b861ba433d.png, resized and encoded",
-      "sha256": "635c79808d216936a591df06b933b12d874cea111722b0755a2e2c04c8b71401"
-    },
-    {
-      "runtime_path": "PersonalTools/Arcade/sy-arcade-sprites.png",
-      "source": "Generated original sheet exec-3ddbf29e-5548-4d93-bfb8-c76e2cd29382.png, resized",
-      "sha256": "f59702013dde1970f865c6db3a2a0b7cf58cfc454a7297246a21d7d6fa36ab66"
-    },
-    {
-      "source": "SY gameplay captures of Prism, Comet Squadron and Pinecone Tower",
-      "sha256": "a86998663033b92016be297bbf9eda7e517ce6ea11dec38e500480445ac1be4b",
-      "embedded_resource": "SyBiz.ArcadeCovers.png"
-    },
-    {
-      "runtime_path": "Assets/game-sounds/block-place.wav",
-      "source": "SY deterministic procedural synthesis",
-      "sha256": "82bdb88306901bc9283474e76cf9029f3f9e6f61506e88497eabc040aa5a208b"
-    },
-    {
-      "runtime_path": "Assets/game-sounds/block-line.wav",
-      "source": "SY deterministic procedural synthesis",
-      "sha256": "2e21dbaf6977ba6d7d00073c17f749d30fa112bd6ab991c2984a85e3df058236"
-    },
-    {
-      "runtime_path": "Assets/game-sounds/block-rotate.wav",
-      "source": "SY deterministic procedural synthesis",
-      "sha256": "632e769f4e4f918dbf41f828ede3fee8a8d9118d4ebcc0f91278c1eef06dc062"
-    },
-    {
-      "runtime_path": "Assets/game-sounds/stone-place.wav",
-      "source": "SY deterministic procedural synthesis",
-      "sha256": "0ca798de3a3788b2601b7f5d9edcd77f7ce02919747d2634e9906cf4a4675d5b"
-    },
-    {
-      "runtime_path": "Assets/game-sounds/game-end.wav",
-      "source": "SY deterministic procedural synthesis",
-      "sha256": "c499f7a34b08f37b6a380f709571fe3dfd158140823c77c9e51127073f46fdad"
+      "runtime_path": "vendor/three/three.core.js",
+      "source": "three.js 코어 모듈 (MIT License)",
+      "license_file": "vendor/three/LICENSE-three.txt",
+      "used_by": "vendor/three/three.module.js"
     }
   ],
-  "procedural_audio": [
-    "galaxy-eagle-music.js",
-    "galaxy-eagle-effects.js",
-    "arcade.js"
+  "procedural_art": [
+    "arcade.js",
+    "towers.js",
+    "brick.js",
+    "squadron.js",
+    "omok.js",
+    "galaxy-eagle.js",
+    "sky-hopper.js"
   ],
-  "notes": "Source tracking record. Generated-asset provenance and archive hashes are not third-party rights clearance."
+  "procedural_audio": [
+    "arcade.js",
+    "sky-hopper.js"
+  ],
+  "removed_in_this_release": [
+    {
+      "path": "arcade/sprites/ (40개 파일)",
+      "origin": "시안 원본 그림에서 잘라 낸 스프라이트 (AI 생성 원본 기반)",
+      "status": "제거"
+    },
+    {
+      "path": "arcade/backgrounds/arcade.jpg, arcade/backgrounds/forest.jpg",
+      "origin": "AI 생성 배경 그림",
+      "status": "제거"
+    },
+    {
+      "path": "arcade/sy-arcade-environments.jpg, arcade/sy-arcade-sprites.png",
+      "origin": "AI 생성 시트 그림",
+      "status": "제거"
+    },
+    {
+      "path": "arcade/galaxy-eagle-bosses.png, galaxy-eagle-fighters.png, galaxy-eagle-orbit.jpg, galaxy-eagle-ships.png, galaxy-eagle-worlds.png",
+      "origin": "AI 생성 그림",
+      "status": "제거"
+    },
+    {
+      "path": "arcade/galaxy-eagle-effects.js, galaxy-eagle-music.js, galaxy-eagle-perspective.js, galaxy-eagle.css",
+      "origin": "이전 버전의 효과·음악·원근 모듈",
+      "status": "제거"
+    },
+    {
+      "path": "arcade/reference-art.js, arcade/tower-art.js",
+      "origin": "그림 로더와 그림 모듈",
+      "status": "제거"
+    }
+  ],
+  "not_in_build": [
+    {
+      "path": "arcade/시안/",
+      "note": "디자인 참고 원본입니다. 게임은 읽지 않으며 빌드 ZIP에서 제외합니다. 권리 상태는 확인되지 않았습니다."
+    }
+  ],
+  "notes": "출처 기록입니다. 자산 출처와 해시는 권리 검토(클리어런스)를 대신하지 않습니다. 이전 빌드(SY Biz C87)의 기록과 제거된 AI 생성 원본은 git 기록에 남아 있습니다."
 }

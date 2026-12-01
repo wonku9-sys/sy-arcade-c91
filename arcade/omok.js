@@ -4,7 +4,10 @@
   const canvas=document.getElementById("board"),ctx=canvas.getContext("2d");
   const status=document.getElementById("turn"),select=document.getElementById("theme");
   const computer=document.getElementById("computer"),undo=document.getElementById("undo");
-  const sheet=ReferenceArt.sheet("11",928,1152);
+  // 고해상도 화면에서도 바둑알이 흐려지지 않도록 실제 픽셀 수를 맞춘다 (최대 2.5배).
+  const scale=Math.min(2.5,window.devicePixelRatio||1);
+  canvas.width=Math.round(480*scale);canvas.height=Math.round(480*scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
   const skins=[
     ["카야 원목","#c69359","#663c25"],["검정 무광과 금","#263039","#c9aa68"],
     ["사이버펑크 네온","#10182e","#42dff1"],["파스텔 크림","#f4e9d5","#9b806e"],
@@ -68,14 +71,39 @@
   function dot(x,y,r,fill) {
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
   }
+  // 판 질감: 이미지 없이 결 무늬와 가장자리 그늘을 선으로 그린다.
+  function paintBoard(base,grid) {
+    ctx.fillStyle=base;ctx.fillRect(0,0,480,480);
+    const shade=ctx.createRadialGradient(240,240,60,240,240,340);
+    shade.addColorStop(0,"#ffffff10");shade.addColorStop(1,"#00000030");
+    ctx.fillStyle=shade;ctx.fillRect(0,0,480,480);
+    ctx.lineWidth=1;
+    for(let i=0;i<46;i++){
+      const y=6+i*10.4;
+      ctx.strokeStyle=grid+"1c";ctx.beginPath();
+      for(let x=0;x<=480;x+=16){
+        const wave=Math.sin(x*0.021+i*0.7)*1.8+Math.sin(x*0.007+i)*2.4;
+        if(x===0)ctx.moveTo(x,y+wave);else ctx.lineTo(x,y+wave);
+      }
+      ctx.stroke();
+    }
+  }
+  // 바둑알: 그림자, 둥근 그라데이션, 가장자리 선, 반사광으로 그린다.
+  function stone(px,py,black) {
+    dot(px+1.5,py+2.5,12.5,"#1a120c55");
+    const body=ctx.createRadialGradient(px-4.5,py-5,1.5,px,py,13);
+    if(black){body.addColorStop(0,"#7a858c");body.addColorStop(0.35,"#2c343a");body.addColorStop(1,"#07090b");}
+    else{body.addColorStop(0,"#ffffff");body.addColorStop(0.45,"#f1e7d6");body.addColorStop(1,"#a8957f");}
+    ctx.beginPath();ctx.arc(px,py,12,0,Math.PI*2);ctx.fillStyle=body;ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,11.6,0,Math.PI*2);
+    ctx.strokeStyle=black?"#00000066":"#7a6a5a66";ctx.lineWidth=0.8;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(px-4,py-5,4,2.4,-0.6,0,Math.PI*2);
+    ctx.fillStyle=black?"#ffffff3a":"#ffffffb8";ctx.fill();
+  }
   function draw() {
     const index=Number(select.value);
     const [,base,grid]=skins[index];
-    ctx.fillStyle=base;ctx.fillRect(0,0,480,480);
-    // Sample the blank perimeter of the supplied design cell so diagram stones never enter the live board.
-    const [column,row]=[index%4,Math.floor(index/4)];
-    const crop=[column*232+5,row*230+47,3,72];
-    ctx.save();ctx.globalAlpha=.25;sheet.paint(ctx,crop,0,0,480,480);ctx.restore();
+    paintBoard(base,grid);
     ctx.strokeStyle=grid;ctx.lineWidth=3;ctx.strokeRect(9,9,462,462);
     for(let i=0;i<size;i++){
       const edge=pad+i*step;
@@ -84,12 +112,7 @@
     }
     for(const x of [3,7,11])for(const y of [3,7,11])dot(pad+x*step,pad+y*step,2.7,grid);
     for(const [x,y] of moves){
-      const px=pad+x*step,py=pad+y*step,black=get(x,y)===1;
-      dot(px+1,py+2,12,"#13101566");
-      const finish=ctx.createRadialGradient(px-4,py-5,1,px,py,14);
-      finish.addColorStop(0,black?"#657078":"#fffced");
-      finish.addColorStop(1,black?"#10161a":"#b6a393");
-      dot(px,py,12,finish);
+      stone(pad+x*step,pad+y*step,get(x,y)===1);
     }
     if(winner.length)ink(winner.map(([x,y])=>[pad+x*step,pad+y*step]),"#ffb944",4);
     if(drawingCursor&&!winner.length){
@@ -122,6 +145,4 @@
     }else if(event.code==="Enter"||event.code==="Space"){event.preventDefault();play(...cursor);}
   });
   reset();
-  // Draw once more after the board sheet has loaded.
-  window.addEventListener("load",draw,{once:true});
 })();

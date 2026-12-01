@@ -13,35 +13,14 @@ window.Arcade = (() => {
     over: "게임 종료", score: "점수", again: "다시 시작", win: "모든 스테이지 완료", final: "최종 점수",
     paused: "일시정지", pauseDetail: "계속할 때는 버튼 또는 P 키를 누르세요."
   };
-  let environments, objects;
-  const artwork={
-    environment(ctx,tile,x,y,w,h,opacity=1,cover=true){
-      if(!environments){environments=new Image();environments.src="sy-arcade-environments.jpg";}
-      if(!environments.naturalWidth)return false;
-      const side=environments.naturalWidth/2;
-      const sx=(tile%2)*side+2,sy=Math.floor(tile/2)*side+2;
-      const sw=cover&&w<h?(side-4)*w/h:side-4;
-      const sh=cover&&w>h?(side-4)*h/w:side-4;
-      ctx.save();ctx.globalAlpha*=opacity;
-      ctx.drawImage(environments,sx+(side-4-sw)*.5,sy+(side-4-sh)*.5,sw,sh,x,y,w,h);
-      ctx.restore();
-      return true;
-    },
-    object(ctx,tile,x,y,w,h){
-      if(!objects){objects=new Image();objects.src="sy-arcade-sprites.png";}
-      if(!objects.naturalWidth)return false;
-      const side=objects.naturalWidth/2;
-      ctx.drawImage(objects,(tile%2)*side+2,Math.floor(tile/2)*side+2,side-4,side-4,x-w/2,y-h/2,w,h);
-      return true;
-    }
-  };
   const format = new Intl.NumberFormat(english ? "en" : "ko");
-  function create(title, instructions) {
+  function create(title, instructions, subtitle = "") {
     const canvas = get("board"), ctx = canvas.getContext("2d");
     const W=canvas.width,H=canvas.height;
     const key = "sybiz-arcade-v1-" + document.body.dataset.game;
     const keys = new Set();
-    let game, mode = "intro", points = 0, lives = 3, level = 1, frame = 0, last = NaN, accumulated = 0, brandUntil = 0, audio;
+    let game, mode = "intro", points = 0, lives = 3, level = 1, frame = 0, last = NaN, accumulated = 0, audio;
+    let stageTransition = null;
     let best = read("best"), enabled = read("sound", 1) === 1;
     function read(name, fallback = 0) {
       try { const item = localStorage.getItem(key + "-" + name); return item === null ? fallback : Number(item) || 0; }
@@ -104,11 +83,17 @@ window.Arcade = (() => {
       mode = state; get("overlay").hidden = state === "playing"; get("pause").disabled = !["playing","paused"].includes(state);
       get("pause").textContent = state === "paused" ? text.resume : text.pause;
       if (state === "playing") { canvas.focus({preventScroll:true}); return; }
-      get("message").textContent = heading; get("detail").textContent = detail; get("action").textContent = action;
+      const message = get("message");
+      if (state === "intro" && subtitle) {
+        const english = document.createElement("span");
+        english.className = "subtitle";
+        english.textContent = subtitle;
+        message.replaceChildren(document.createTextNode(heading), english);
+      } else message.textContent = heading;
+      get("detail").textContent = detail; get("action").textContent = action;
     }
     function begin(selected = 1) {
-      level = selected; lives = 3; points = 0; keys.clear(); game.setup(level); label(); screen("playing");
-      brandUntil = game.brandIntro ? performance.now()+1000 : 0;
+      level = selected; lives = 3; points = 0; keys.clear(); stageTransition = null; game.setup(level); label(); screen("playing");
     }
     function lose() {
       if (mode !== "playing") return;
@@ -123,9 +108,7 @@ window.Arcade = (() => {
       if (level >= game.levelCount) {
         screen("win", text.win, `${text.final} ${format.format(points)}`, text.again);
       } else {
-        game.unlock?.(level + 1);
-        game.setup(++level);
-        label();
+        stageTransition = { next: level + 1, t0: performance.now(), committed: false };
       }
     }
     function act() {
@@ -150,7 +133,7 @@ window.Arcade = (() => {
       }
       unlockAudio();
       if (event.code === "Space" && mode !== "playing") { if (!event.repeat) act(); return; }
-      if (mode === "playing") {
+      if (mode === "playing" && !stageTransition) {
         keys.add(event.code);
         if (!event.repeat) game.press?.(event.code);
       }
@@ -165,13 +148,19 @@ window.Arcade = (() => {
       });
       for (const event of ["pointerup","pointercancel","lostpointercapture"]) btn.addEventListener(event, release);
     }
-    const handlePoint = (event, pressed) => {
-      if (mode !== "playing") return;
+    const handlePoint = (event, phase) => {
+      // Release events always reach the game so a drag can end even after a pause or stage change.
+      if (phase !== "up" && (mode !== "playing" || stageTransition)) return;
       const bounds = canvas.getBoundingClientRect();
-      game.pointer?.((event.clientX - bounds.left) * W / bounds.width, pressed);
+      const x = (event.clientX - bounds.left) * W / bounds.width;
+      const y = (event.clientY - bounds.top) * H / bounds.height;
+      game.pointer?.(x, phase === "down", y, phase);
     };
-    canvas.addEventListener("pointermove", event => handlePoint(event, false));
-    canvas.addEventListener("pointerdown", event => { event.preventDefault(); unlockAudio(); handlePoint(event,true); });
+    canvas.addEventListener("pointermove", event => handlePoint(event, "move"));
+    canvas.addEventListener("pointerdown", event => {
+      event.preventDefault(); unlockAudio(); canvas.setPointerCapture?.(event.pointerId); handlePoint(event, "down");
+    });
+    for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, event => handlePoint(event, "up"));
     function background(accent) {
       const fill = ctx.createLinearGradient(0,0,W,H);
       fill.addColorStop(0,"#10212f"); fill.addColorStop(1,accent);
@@ -197,15 +186,36 @@ window.Arcade = (() => {
         if (!Number.isFinite(last)) last = now;
         accumulated += Math.min((now-last)/1000,.05); last = now;
         const step = game.simulationStep ?? 1/240;
-        while (accumulated >= step) { if (mode === "playing" && now>=brandUntil) game.update(step); accumulated -= step; }
+        while (accumulated >= step) { if (mode === "playing" && !stageTransition) game.update(step); accumulated -= step; }
         game.draw(now/1000);
-        if (mode==="playing" && now<brandUntil) {
-          ctx.save();
-          ctx.globalAlpha=Math.min(1,(brandUntil-now)/320);
-          ctx.fillStyle="#050d1cbd";ctx.fillRect(0,0,W,H);
-          ctx.font="800 39px system-ui, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-          ctx.shadowColor="#5be4fd";ctx.shadowBlur=17;ctx.fillStyle="#dffaff";
-          ctx.fillText("SY GAMES",W/2,H*.46);ctx.restore();
+        if (stageTransition) {
+          const tr = stageTransition;
+          let elapsed = (now - tr.t0) / 1000;
+          if (!tr.committed && elapsed >= .45) {
+            game.unlock?.(tr.next);
+            game.setup(++level);
+            label();
+            tr.committed = true; tr.t0 = now; elapsed = 0;
+          }
+          if (tr.committed && elapsed >= .6) stageTransition = null;
+          else {
+            const alpha = tr.committed ? 1 - elapsed / .6 : elapsed / .45;
+            ctx.save();
+            ctx.globalAlpha = clamp(alpha, 0, 1);
+            ctx.fillStyle = "#050d1c";
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalAlpha = clamp(alpha * 1.5, 0, 1);
+            ctx.fillStyle = "#e9fbff";
+            ctx.font = "800 34px system-ui, sans-serif";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.shadowColor = "#5be4fd"; ctx.shadowBlur = 16;
+            const n = level;
+            const label2 = tr.committed
+              ? (english ? `STAGE ${n}` : `${n}단계 시작`)
+              : (english ? `STAGE ${n} CLEAR` : `${n}단계 클리어`);
+            ctx.fillText(label2, W / 2, H * .46);
+            ctx.restore();
+          }
         }
         frame = requestAnimationFrame(render);
       }
@@ -223,5 +233,5 @@ window.Arcade = (() => {
     }
     return scene;
   }
-  return { create, clamp, palette, artwork };
+  return { create, clamp, palette };
 })();

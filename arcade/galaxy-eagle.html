@@ -1,60 +1,10 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SY Galaxy Eagle</title>
-  <link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css">
-  <link rel="stylesheet" href="galaxy-eagle.css">
-  <script src="arcade.js" defer></script>
-  <script src="galaxy-eagle-perspective.js" defer></script>
-  <script src="galaxy-eagle-effects.js" defer></script>
-  <script src="galaxy-eagle-music.js" defer></script>
-  <script src="galaxy-eagle.js" defer></script>
-<script src="game-window.js" defer></script></head>
-<body data-game="galaxy-eagle">
-<main>
-  <header><a class="back" href="index.html">← 아케이드</a>
-    <h1>SY Galaxy <span>Eagle</span></h1>
-    <button id="sound" type="button" aria-pressed="true">Sound On</button>
-  </header>
-  <section class="meters" aria-label="Game Status">
-    <div>Stage<strong id="level">1</strong></div>
-    <div>Score<strong id="score">0</strong></div>
-    <div>Stage Target<strong id="stage-progress">0 / 1720</strong></div>
-    <div>Ships Left<strong id="lives">3</strong></div>
-    <div>High Score<strong id="best">0</strong></div>
-  </section>
-  <section class="flight-hud" aria-label="Flight Status">
-    <label for="energy">Energy <span id="energy-value">100</span><span class="energy-gauge"><progress id="energy" max="100" value="100"></progress></span></label>
-    <div><output id="weapon">Standard Laser</output><output id="bomb-stock">B Bomb 1</output><output id="clear-stock">X Nova 0</output></div>
-  </section>
-  <div class="stage">
-    <canvas id="board" tabindex="-1" width="440" height="530" aria-label="SY Galaxy Eagle Game Screen"></canvas>
-    <div class="overlay" id="overlay">
-      <div class="box">
-        <span id="game-brand">SY GAMES</span>
-        <h2 id="message">SY Galaxy Eagle</h2>
-        <p id="detail"></p>
-        <button id="action" type="button">Start</button>
-      </div>
-    </div>
-  </div>
-  <footer><p class="hint">↑ ↓ ← → Move · Space Fire · C Recover Module · B Bomb · X Nova · P Pause</p>
-    <div class="utility"><button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button><button id="pause" type="button" disabled>Pause</button></div>
-  </footer>
-  <div id="touch" aria-label="Touch Controls">
-    <button type="button" data-key="ArrowLeft" aria-label="Move Left">◀</button>
-    <button type="button" data-key="ArrowRight" aria-label="Move Right">▶</button>
-    <button type="button" data-key="ArrowUp" aria-label="Fly Up">▲</button>
-    <button type="button" data-key="ArrowDown" aria-label="Fly Down">▼</button>
-    <button type="button" data-key="KeyC">Recover</button>
-    <button type="button" data-key="Space">Fire</button>
-    <button type="button" data-key="KeyB">Bomb</button>
-    <button type="button" data-key="KeyX">Nova</button>
-  </div>
-  <output id="status" aria-live="polite"></output>
-  <output id="life-award" aria-live="polite"></output>
-<details class="arcade-help"><summary>사용설명</summary><p>Move with the arrow keys. Press Space to fire, C to recover a module, B for a bomb, X for Nova, and P to pause.</p></details></main>
-</body>
-</html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>궤도 폭풍 · Orbit Tempest</title><link rel="icon" href="data:,"><link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css"><script src="arcade.js" defer></script><script src="galaxy-eagle.js" defer></script><script src="game-window.js" defer></script></head>
+<body data-game="galaxy-eagle"><main>
+<header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">궤도 폭풍</span><span class="en">Orbit Tempest</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
+<section class="meters" aria-label="게임 현황"><div>스테이지<strong id="level">1</strong></div><div>점수<strong id="score">0</strong></div><div>기체<strong id="lives">3</strong></div><div>충전<strong id="charge">0%</strong></div><div>최고 점수<strong id="best">0</strong></div></section>
+<div class="stage"><canvas id="board" tabindex="-1" width="440" height="530" aria-label="궤도 폭풍 게임 화면 (Orbit Tempest)"></canvas><div class="overlay" id="overlay"><div class="box"><h2 id="message">궤도 폭풍</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
+<p class="equipment"><span id="sector">태양 외곽</span>&nbsp;· 남은 적 <span id="left">0</span> · 연속 <span id="chain">-</span></p>
+<footer><p class="hint">← → 궤도 이동 · ↑ ↓ 반경 조절 · Space 빔 발사 · X 궤도 폭발 (충전 100%) · P 일시정지</p><div class="utility"><button id="pause" type="button" disabled>일시정지</button></div></footer>
+<div id="touch"><button type="button" data-key="ArrowLeft">◀</button><button type="button" data-key="ArrowUp">▲</button><button type="button" data-key="ArrowDown">▼</button><button type="button" data-key="ArrowRight">▶</button><button type="button" data-key="Space">발사</button><button type="button" data-key="KeyX">폭발</button></div>
+<details class="arcade-help"><summary>사용설명</summary><p>행성을 둘러싼 궤도를 따라 기체를 움직여 침입자를 막으세요. ←→로 궤도를 따라 돌고 ↑↓로 궤도 반경을 바꿉니다. Space는 기체 바깥쪽의 적을 향해 빔을 쏘고, 적을 처치할 때마다 충전 게이지가 찹니다. 적은 바깥 테두리에서 행성을 향해 내려오므로 기체를 그 길목에 맞춰 두세요. 충전이 100%면 X로 현재 궤도 띠의 적을 모두 날려 버릴 수 있습니다. 적이 행성에 닿거나 기체와 부딪히면 기체를 하나 잃습니다. 구역 3과 6에는 모함 보스가 나타납니다.</p></details></main></body></html>

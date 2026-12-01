@@ -61,6 +61,13 @@ header h1 span { color: var(--sh-accent); }
 .arcade-help p { color: var(--sh-muted); font-size: 13px; line-height: 1.7; }
 .arcade-help a { color: var(--sh-accent); }
 
+/* ---------- bilingual titles: Korean name on top, English below ---------- */
+.game-card h2 .en { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--sh-muted); }
+header h1 { display: grid; gap: 1px; line-height: 1.1; }
+header h1 .ko { display: block; color: var(--sh-ink); }
+header h1 .en { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--sh-muted); }
+.overlay .box h2 .subtitle { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; letter-spacing: .04em; color: #9fbcc6; }
+
 /* ---------- hub on small screens ---------- */
 @media (max-width: 560px) {
   .hub { padding: 22px 14px 40px; }

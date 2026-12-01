@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SY Lumi's Starlight Hop</title><link rel="icon" href="data:,">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>루미의 별빛 점프 · Lumi's Starlight Hop</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css">
 <style>
 main #board{display:block;width:min(100%,calc(78vh * 9 / 16));aspect-ratio:9/16;height:auto;margin:0 auto;border-radius:14px;background:#0a1626;touch-action:none;outline:none}
@@ -12,10 +12,10 @@ main #board{display:block;width:min(100%,calc(78vh * 9 / 16));aspect-ratio:9/16;
 <script type="module" src="sky-hopper.js"></script>
 </head>
 <body data-game="sky-hopper"><main>
-<header><a class="back" href="index.html">← 아케이드</a><h1>SY <span>Lumi's Starlight Hop</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
+<header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">루미의 별빛 점프</span><span class="en">Lumi's Starlight Hop</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
 <section class="meters" aria-label="게임 현황"><div>고도<strong id="altitude">0m</strong></div><div>점수<strong id="score">0</strong></div><div>별 조각<strong id="stars">0</strong></div><div>콤보<strong id="combo">0</strong></div><div>최고<strong id="best">0m</strong></div></section>
 <div id="equipment" class="equipment" aria-live="polite">계절: 봄 · 날씨: 맑음</div>
-<div class="stage"><canvas id="board" tabindex="-1" aria-label="Lumi's Starlight Hop 게임 화면"></canvas><div class="overlay" id="overlay"><div class="box"><h2 id="message">Lumi's Starlight Hop</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
+<div class="stage"><canvas id="board" tabindex="-1" aria-label="루미의 별빛 점프 게임 화면 (Lumi's Starlight Hop)"></canvas><div class="overlay" id="overlay"><div class="box"><h2 id="message">루미의 별빛 점프</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
 <footer><p class="hint">← → 또는 A D · 화면 좌/우 누르기 · P 일시정지</p>
 <div class="utility sh-utility">
 <label>계절 <select id="season-select" aria-label="계절 선택"><option value="auto">자동</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option></select></label>

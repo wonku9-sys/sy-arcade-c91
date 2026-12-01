@@ -1,759 +1,1089 @@
 "use strict";
-const PineconeTower=(()=>{
-  const TILE=48,COLUMNS=100,ROWS=12,WIDTH=TILE*COLUMNS,HEIGHT=TILE*ROWS;
-  const GROUND=528,MIDDLE=432,TOP=336;
-  const stages=[
-    {name:"아침 이슬 숲길",colors:["#5a9e86","#1c5551","#143a42"],moss:"#8db65a"},
-    {name:"덩굴 나무 다리",colors:["#60915a","#2c634d","#153f41"],moss:"#92b54f"},
-    {name:"꿀벌의 단풍 협곡",colors:["#e69c59","#a75442","#572f3d"],moss:"#d89b48"},
-    {name:"낡은 나무 요새",colors:["#87a78b","#456868","#223b43"],moss:"#92a66c"},
-    {name:"안개 낀 반딧불 습지",colors:["#354d71","#183c55","#101f35"],moss:"#77b5a3"},
-    {name:"모래바람 사막 협곡",colors:["#e8b479","#b47146","#65452c"],moss:"#c09b5a"},
-    {name:"얼어붙은 설산 탑",colors:["#84c4df","#4b77ae","#263b64"],moss:"#b9e9ff"},
-    {name:"세계수 정상",colors:["#ffba69","#a76a53","#48314a"],moss:"#e2b651"}
-  ];
-  const itemSets=[
-    [["acorn",7,"ground"],["magnet",21,"middle"],["wings",56,"ground"]],
-    [["wings",17,"middle"],["magnet",44,"middle"],["acorn",55,"ground"],["wings",79,"ground"]],
-    [["acorn",7,"ground"],["magnet",33,"middle"],["shield",44,"middle"],["acorn",75,"ground"]],
-    [["wings",17,"middle"],["acorn",31,"ground"],["frost",44,"middle"],["shield",65,"middle"],["poison",79,"ground"]],
-    [["lantern",8,"ground"],["frost",31,"ground"],["lantern",65,"middle"],["acorn",64,"ground"],["poison",79,"ground"]],
-    [["shield",7,"ground"],["acorn",31,"ground"],["wings",64,"ground"],["shield",79,"ground"]],
-    [["frost",7,"ground"],["wings",17,"middle"],["acorn",40,"ground"],["frost",64,"ground"],["shield",79,"ground"]],
-    [["acorn",7,"ground"],["wings",17,"middle"],["magnet",44,"middle"],["shield",90,"middle"],["acorn",92,"ground"]]
-  ];
-  const patrols=[
-    ["beetle","beetle","beetle"],["beetle","beetle","hedgehog"],["beetle","hedgehog","beetle"],
-    ["beetle","hedgehog","hedgehog"],["beetle","beetle","hedgehog"],["hedgehog","hedgehog","hedgehog"],
-    ["beetle","beetle","hedgehog"],["hedgehog","beetle","hedgehog"]
-  ];
-  function makeMap(level){
-    const theme=stages[level-1];
-    const tilemap=Array.from({length:ROWS},()=>Array(COLUMNS).fill(""));
-    const ladders=[],cones=[],items=[],enemies=[],resin=[],springs=[];
-    const add=(from,to,row,type)=>{
-      for(let col=from;col<=to;col++)tilemap[row][col]=type;
-    };
-    const ladder=(column,top,bottom)=>ladders.push({x:column*TILE+24,top,bottom});
-    add(0,COLUMNS-1,11,level===7?"ice":"wood");
-    for(const col of [19,42,67,86]){
-      if(level>=2){
-        tilemap[11][col]="";tilemap[11][col+1]="";
-      }
-    }
-    const sections=[4,16,29,40,52,63,75,87];
-    sections.forEach((col,index)=>{
-      const span=7+(index+level)%3;
-      add(col,col+span,9,"wood");
-      add(col+2,col+span-1,7,level===7?"ice":"wood");
-      ladder(col+1,MIDDLE,GROUND);
-      ladder(col+span-1,TOP,MIDDLE);
-      cones.push({x:(col+4)*TILE+24,y:(index%3===0?GROUND:index%3===1?MIDDLE:TOP)-25});
-      if(index>=1&&index%2===0)
-        enemies.push({type:patrols[level-1][index/2-1],x:(col+3)*TILE,y:MIDDLE-12,
-          low:(col+1)*TILE,high:(col+span)*TILE,vx:72+level*10});
-      if((level===5&&[2,4,5,7].includes(index))||([4,8].includes(level)&&index===5))
-        enemies.push({type:"spider",x:(col+span-1)*TILE+24,y:TOP+16,low:TOP+12,high:MIDDLE-12,vx:62});
-      if(index===1||index===5||index===7)
-        cones.push({x:(col+3)*TILE+24,y:TOP-36,gold:true,hidden:index===5&&level===5,locked:index===5&&level>=4});
-      if((level>=4&&index>=3)||(level===1&&index===5))
-        tilemap[9][col+3]="rot";
-      if(index===1||index===4||index===6)
-        springs.push({x:(col+2)*TILE+24,y:GROUND});
-      if([3,5].includes(level)&&index>=2&&index%2===1)
-        resin.push({x:(col+1)*TILE,y:GROUND,w:82});
-    });
-    for(const [type,col,tier] of itemSets[level-1]){
-      const y=tier==="middle"?MIDDLE:GROUND;
-      items.push({type,x:col*TILE+24,y:y-21});
-    }
-    if(level===3){
-      for(const col of [28,60,80])enemies.push({type:"bee",x:col*TILE,y:TOP-43,low:(col-1)*TILE,
-        high:(col+3)*TILE,vx:94,next:1.2});
-    }
-    if([5,7,8].includes(level)){
-      const boss=level===8;
-      const low=WIDTH-(boss?9:12)*TILE,high=WIDTH-3*TILE;
-      enemies.push({type:"owl",x:low+96,y:255,low,high,vx:72,boss,hp:boss?4:1,next:1.7,attack:0});
-    }
-    const platforms=tilemap.flatMap((row,y)=>row.flatMap((type,x)=>type?[{x:x*TILE,y:y*TILE,w:TILE,type}]:[]));
-    return {theme,tilemap,platforms,ladders,cones,items,enemies,resin,springs,
-      checkpoint:{x:WIDTH/2,y:GROUND},exit:{x:WIDTH-68,y:GROUND},
-      wall:level>=4?{x:sections[5]*TILE+109,y:TOP-62,w:25,h:62}:null};
-  }
-  return {TILE,COLUMNS,ROWS,WIDTH,HEIGHT,GROUND,MIDDLE,TOP,stages,makeMap};
-})();
-if(typeof module!=="undefined")module.exports=PineconeTower;
+// 다람쥐 탑 등반 (Squirrel Tower Climb)
+// 이야기: 가을 끝 폭풍에 다람이의 겨울 식량 창고가 무너져 도토리가 나무 곳곳에 흩어졌다.
+//         겨울이 오기 전에 도토리를 되찾아 나무 꼭대기의 겨울 굴까지 옮겨야 한다.
+// 규칙의 이유
+//   도토리: 다람쥐의 겨울 식량이라 모아야 하는 목표다.
+//   솔방울: 먹지 않고 던지는 무기다. 적을 기절시키고, 쓰러진 가지 벽을 부수고, 부엉이를 쫓는다.
+//   층 문: 도토리 자물쇠다. 칸 8개를 도토리로 채워야 열리고, 채워지는 칸이 문에 보인다.
+//   문 뒤 구간: 나무에 사는 위험이다. 떨어지는 통나무, 벌, 덩굴 거미, 고드름, 부엉이.
+//   계절: 나무는 위로 갈수록 추워서 아래는 봄, 꼭대기는 겨울이다.
+//   제한 시간: 겨울이 오기까지 남은 시간이다. 0이 되면 겨울이 와서 나무 표식으로 돌아간다.
+//   꼭대기: 겨울 굴은 부엉이 대장이 차지했다. 쓰러뜨려야 들어갈 수 있다.
 
-if(typeof window!=="undefined")(()=>{
-  const game=Arcade.create("SY Squirrel Tower Climb","일반 솔방울 8개를 모으면 자동으로 다음 스테이지로 이동합니다. 황금 솔방울 3개는 선택입니다. ↑↓로 덩굴을 타고 Space로 뛰며 Z로 도토리를 던집니다.");
-  const {ctx,keys,W,H,clamp,tone,score,lose,advance,metric}=game;
-  const {TILE,WIDTH,HEIGHT,GROUND,MIDDLE,TOP,makeMap}=PineconeTower;
-  const gravity=1200,walk=240,jumpSpeed=520,climbSpeed=180,halfHit=14,hitHeight=36;
-  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const total=8, maxAcorns=3, springNotes=[262,294,330,349,392,440,494,523];
-  const powerDuration={wings:10,frost:5,magnet:8,lantern:24,poison:4,gold:6,fever:7};
-  const results=document.getElementById("tower-result");
-  const powerMeter=document.getElementById("tower-powers");
-  const icons={wings:"✣",frost:"❄",magnet:"❧",lantern:"✦",shield:"◈",poison:"!",gold:"★",fever:"★"};
-  let peakCombo,bounces,lastBounce,elevation,sapSlow,resultUntil=0;
-  const fever=()=>powers.fever>0;
-  const updraftX=18*TILE+24;
-  let nextIcicle;
-  const itemStyle={
-    acorn:["도토리","#c88847","✸"],wings:["바람개비","#edc69a","✣"],frost:["얼음 이슬","#91e9ff","❄"],
-    magnet:["자석 잎","#c6f087","↻"],lantern:["반딧불 랜턴","#ffd477","✦"],shield:["도토리 방패","#ffd98b","◆"],
-    poison:["독버섯","#ca8af3","!"],gold:["황금 솔방울","#ffe364","★"]
+const SquirrelTower = (() => {
+  const TILE = 48, COLUMNS = 186, ROWS = 12, WIDTH = TILE * COLUMNS, HEIGHT = TILE * ROWS;
+  const GROUND = 528, MIDDLE = 432, TOP = 336;
+  const DOOR_COL = 147, GATE_COL = 183;
+  const DOOR_X = DOOR_COL * TILE, GATE_X = GATE_COL * TILE + 24;
+  const LOCK_SLOTS = 8;
+  const SECTIONS = [4, 16, 28, 40, 52, 64, 76, 88, 100, 112, 124, 135];
+
+  // 층 = 계절. 아래(봄)에서 위(겨울)로 갈수록 추워진다.
+  const stages = [
+    { season: "봄", name: "아침 이슬 숲길", colors: ["#a2e0b8", "#4b9b72", "#1f5a4b"], moss: "#9ccf6a", weather: "dew" },
+    { season: "초여름", name: "덩굴 다리", colors: ["#b3e2a4", "#5aa264", "#245c3d"], moss: "#b1d863", weather: "sun" },
+    { season: "한여름", name: "꿀벌 나무", colors: ["#f7d487", "#d08f45", "#6b4a2a"], moss: "#d9b24f", weather: "pollen" },
+    { season: "초가을", name: "바람 부는 요새", colors: ["#d3bc8a", "#837a52", "#3a3e34"], moss: "#a6a863", weather: "rain" },
+    { season: "늦가을", name: "안개 낀 습지", colors: ["#9ab9b3", "#4f6e6c", "#263b41"], moss: "#86b596", weather: "fog" },
+    { season: "늦가을", name: "낙엽 바람 협곡", colors: ["#eeaa70", "#b25a3c", "#4e2a2e"], moss: "#d58a45", weather: "leaves" },
+    { season: "초겨울", name: "첫눈 얼음 탑", colors: ["#c8eef8", "#72a5cc", "#2e4a70"], moss: "#dcf6ff", weather: "snow", ice: true },
+    { season: "겨울", name: "세계수 꼭대기", colors: ["#eef7ff", "#97bddf", "#33507a"], moss: "#fff3c4", weather: "snow", ice: true }
+  ];
+  // [종류, 열, 높이(ground/middle)]
+  const ITEMS = [
+    [["pinecone", 7, "ground"], ["magnet", 21, "middle"], ["wings", 56, "ground"]],
+    [["wings", 17, "middle"], ["magnet", 44, "middle"], ["pinecone", 55, "ground"], ["wings", 79, "ground"]],
+    [["pinecone", 7, "ground"], ["magnet", 33, "middle"], ["shield", 44, "middle"], ["pinecone", 75, "ground"]],
+    [["wings", 17, "middle"], ["pinecone", 31, "ground"], ["frost", 44, "middle"], ["shield", 65, "middle"], ["poison", 79, "ground"]],
+    [["lantern", 8, "ground"], ["frost", 31, "ground"], ["lantern", 65, "middle"], ["pinecone", 64, "ground"], ["poison", 79, "ground"]],
+    [["shield", 7, "ground"], ["pinecone", 31, "ground"], ["wings", 64, "ground"], ["shield", 79, "ground"]],
+    [["frost", 7, "ground"], ["wings", 17, "middle"], ["pinecone", 40, "ground"], ["frost", 64, "ground"], ["shield", 79, "ground"]],
+    [["pinecone", 7, "ground"], ["wings", 17, "middle"], ["magnet", 44, "middle"], ["shield", 90, "middle"], ["pinecone", 92, "ground"]]
+  ];
+  const PATROLS = [
+    ["beetle", "beetle", "beetle", "beetle", "hedgehog"],
+    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog"],
+    ["beetle", "hedgehog", "beetle", "hedgehog", "beetle"],
+    ["beetle", "hedgehog", "hedgehog", "beetle", "hedgehog"],
+    ["beetle", "beetle", "hedgehog", "beetle", "beetle"],
+    ["hedgehog", "hedgehog", "beetle", "hedgehog", "hedgehog"],
+    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog"],
+    ["hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"]
+  ];
+
+  function makeMap(level) {
+    const theme = stages[level - 1];
+    const plank = theme.ice ? "ice" : "wood";
+    const tilemap = Array.from({ length: ROWS }, () => Array(COLUMNS).fill(""));
+    const ladders = [], acorns = [], enemies = [], resin = [], springs = [];
+    const fill = (from, to, row, type) => { for (let col = from; col <= to; col++) tilemap[row][col] = type; };
+    const hole = (col) => { tilemap[11][col] = ""; tilemap[11][col + 1] = ""; };
+
+    fill(0, COLUMNS - 1, 11, plank);
+    if (level >= 2) for (const col of [19, 42, 67, 86, 109, 128]) hole(col);
+    hole(157);
+    hole(170);
+
+    SECTIONS.forEach((col, index) => {
+      const span = 7 + ((index + level) % 3);
+      fill(col, col + span, 9, plank);
+      fill(col + 2, col + span - 1, 7, plank);
+      ladders.push({ x: (col + 1) * TILE + 24, top: MIDDLE, bottom: GROUND });
+      ladders.push({ x: (col + span - 1) * TILE + 24, top: TOP, bottom: MIDDLE });
+      const tier = index % 3 === 0 ? GROUND : index % 3 === 1 ? MIDDLE : TOP;
+      acorns.push({ x: (col + 4) * TILE + 24, y: tier - 25, hidden: level === 5 && index % 3 === 2 });
+      if (index === 1 || index === 5 || index === 9) acorns.push({ x: (col + 3) * TILE + 24, y: TOP - 36, gold: true });
+      if (index >= 2 && index % 2 === 0)
+        enemies.push({ type: PATROLS[level - 1][index / 2 - 1], x: (col + 3) * TILE, y: MIDDLE - 12, low: (col + 1) * TILE, high: (col + span) * TILE, vx: 72 + level * 10 });
+      if ((level === 5 && [2, 4, 5, 7, 9, 10].includes(index)) || ((level === 4 || level === 8) && [5, 9].includes(index)))
+        enemies.push({ type: "spider", x: (col + span - 1) * TILE + 24, y: TOP + 16, low: TOP + 12, high: MIDDLE - 12, vx: 62 });
+      if (level >= 4 && [3, 7, 10].includes(index)) tilemap[9][col + 3] = "rot";
+      if (index === 1 || index === 4 || index === 6 || index === 9) springs.push({ x: (col + 2) * TILE + 24, y: GROUND });
+      if ((level === 3 || level === 5) && index >= 3 && index % 2 === 1) resin.push({ x: (col + 1) * TILE, y: GROUND, w: 82 });
+    });
+
+    // 문 뒤 장애물 구간: 징검다리, 구덩이, 튀는 버섯, 통나무, 벌, 고드름
+    for (const [from, to, row] of [[151, 153, 9], [160, 162, 9], [163, 165, 7], [167, 169, 9], [175, 177, 9]]) fill(from, to, row, plank);
+    if (level >= 4) tilemap[9][161] = "rot";
+    springs.push({ x: 164 * TILE + 24, y: GROUND });
+    enemies.push({ type: "beetle", x: 155 * TILE, y: GROUND - 12, low: 153 * TILE, high: 156 * TILE, vx: 84 + level * 6 });
+    enemies.push({ type: "hedgehog", x: 173 * TILE, y: GROUND - 12, low: 172 * TILE, high: 179 * TILE, vx: 70 + level * 5 });
+    if (level >= 3) enemies.push({ type: "bee", x: 166 * TILE, y: TOP - 43, low: 160 * TILE, high: 176 * TILE, vx: 94, next: 1.2 });
+    if (level === 3) for (const col of [28, 60, 80]) enemies.push({ type: "bee", x: col * TILE, y: TOP - 43, low: (col - 1) * TILE, high: (col + 3) * TILE, vx: 94, next: 1.2 });
+    if ([5, 7, 8].includes(level)) {
+      const boss = level === 8;
+      const low = (GATE_COL - (boss ? 8 : 14)) * TILE, high = (GATE_COL - 1) * TILE;
+      enemies.push({ type: "owl", x: low + 96, y: 255, low, high, vx: 72, boss, hp: boss ? 4 : 1, next: 1.7, attack: 0 });
+    }
+
+    const items = ITEMS[level - 1].map(([type, col, tier]) => ({ type, x: col * TILE + 24, y: (tier === "middle" ? MIDDLE : GROUND) - 21 }));
+    const platforms = tilemap.flatMap((row, y) => row.flatMap((type, x) => (type ? [{ x: x * TILE, y: y * TILE, w: TILE, type }] : [])));
+    return {
+      level, theme, tilemap, platforms, ladders, acorns, items, enemies, resin, springs,
+      checkpoints: [{ x: 92 * TILE + 24, y: GROUND }, { x: 149 * TILE + 24, y: GROUND }],
+      door: { x: DOOR_X, y: GROUND - 120, w: 26, h: 120 },
+      exit: { x: GATE_X, y: GROUND },
+      // 쓰러진 가지 벽: 솔방울을 던져 부순다. 벽 뒤에 황금 도토리가 있다.
+      wall: level >= 4 ? { x: (SECTIONS[5] + 5) * TILE + 6, y: TOP - 62, w: 25, h: 62 } : null
+    };
+  }
+
+  return { TILE, COLUMNS, ROWS, WIDTH, HEIGHT, GROUND, MIDDLE, TOP, DOOR_X, GATE_X, LOCK_SLOTS, stages, makeMap };
+})();
+if (typeof module !== "undefined") module.exports = SquirrelTower;
+
+if (typeof window !== "undefined") (() => {
+  const game = Arcade.create(
+    "다람쥐 탑 등반",
+    "겨울이 오기 전에 폭풍에 흩어진 도토리를 되찾아 나무 꼭대기의 겨울 굴로 옮기세요. 층마다 도토리 8개로 자물쇠 문을 열고, 문 뒤의 장애물 구간을 지나 나무 굴에 닿으면 다음 층입니다. 솔방울은 던져서 적을 막습니다. ↑↓ 덩굴 타기 · 스페이스 점프 · Z 솔방울 던지기",
+    "Squirrel Tower Climb"
+  );
+  const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
+  const { TILE, WIDTH, HEIGHT, GROUND, MIDDLE, TOP, DOOR_X, GATE_X, LOCK_SLOTS, stages, makeMap } = SquirrelTower;
+  const gravity = 1200, walk = 240, jumpSpeed = 520, climbSpeed = 180, halfHit = 14;
+  const total = LOCK_SLOTS;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const powerDuration = { wings: 10, frost: 5, magnet: 8, lantern: 24, poison: 4, gold: 6, fever: 7 };
+  const springNotes = [262, 294, 330, 349, 392, 440, 494, 523];
+  const maxAmmo = 3, startAmmo = 2;
+  const results = document.getElementById("tower-result");
+  const powerMeter = document.getElementById("tower-powers");
+  const selectedStage = document.getElementById("tower-stage");
+  const icons = { wings: "✣", frost: "❄", magnet: "❧", lantern: "✦", shield: "◈", poison: "!", gold: "★", fever: "★" };
+  const itemStyle = {
+    pinecone: ["솔방울", "#b7825a", "✸"],
+    wings: ["단풍씨 날개", "#f0c99b", "✣"],
+    frost: ["서리 이슬", "#9fecff", "❄"],
+    magnet: ["송진 손", "#c8f08c", "❧"],
+    lantern: ["반딧불 등불", "#ffd77a", "✦"],
+    shield: ["나뭇잎 방패", "#9fe08a", "◈"],
+    poison: ["독버섯", "#c98af0", "!"],
+    gold: ["황금 도토리", "#ffe364", "★"],
+    fever: ["연속 채집 피버", "#fff06a", "★"]
   };
-  let map,p,camera,finish,time,timer,powers,cones,items,enemies,platforms,standing,ladder,checkpoint,collected,gold;
-  let texts=[],trail=[],shake=0;
-  let combo,lastCollected,particles,shots,falling,rolls,acorns,resumeFrom,wall,shield,climbGrace,activeRock;
-  const selectedStage=document.getElementById("tower-stage");
-  let unlocked=clamp(Math.trunc(game.read("unlocked",1)),1,total);
-  function stageChoices(selected){
+  const label = (key) => itemStyle[key]?.[0] ?? key;
+  const updraftX = 18 * TILE + 24;
+  const fever = () => powers.fever > 0;
+  const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  let map, p, camera = 0, finish = false, time = 0, timer = 180, powers = {};
+  let acornSpots = [], items = [], enemies = [], platforms = [], standing = null, ladder = null, climbGrace = 0;
+  let checkpointIndex = 0, collected = 0, gold = 0, ammo = startAmmo, shield = false, wall = null;
+  let sapSlow = 0, peakCombo = 0, combo = 0, lastCollected = -10, bounces = 0, lastBounce = -10, elevation = 0;
+  let resumeFrom = 62, resultUntil = 0, shake = 0, nextRoll = 4, nextIcicle = 6;
+  let texts = [], trail = [], dust = [], particles = [], shots = [], falling = [], rolls = [];
+  let unlocked = clamp(Math.trunc(game.read("unlocked", 1)), 1, stages.length);
+
+  function stageChoices(selected) {
     selectedStage.replaceChildren();
-    for(let level=1;level<=unlocked;level++)selectedStage.add(new Option(level+"단계",String(level)));
-    selectedStage.value=String(selected);
+    for (let level = 1; level <= unlocked; level++) selectedStage.add(new Option(`${level}단계 · ${stages[level - 1].season}`, String(level)));
+    selectedStage.value = String(selected);
   }
   stageChoices(1);
-  function setup(level){
-    map=makeMap(level);time=0;timer=105;camera=0;checkpoint=false;finish=false;
-    peakCombo=bounces=elevation=sapSlow=0;lastBounce=-10;
-    cones=map.cones.slice();items=map.items.slice();enemies=map.enemies.slice();platforms=map.platforms;
-    wall=map.wall;collected=gold=combo=0;lastCollected=-10;acorns=0;shield=false;
-    particles=[];trail=[];texts=[];shake=0;rolls=[];activeRock=level===6?9:16;nextIcicle=6;falling=[];shots=[];powers={};
-    respawn();selectedStage.value=String(level);
+
+  function setup(level) {
+    map = makeMap(level);
+    time = 0; timer = 180; camera = 0; finish = false; checkpointIndex = 0;
+    peakCombo = 0; combo = 0; lastCollected = -10; bounces = 0; lastBounce = -10; elevation = 0; sapSlow = 0;
+    acornSpots = map.acorns.slice(); items = map.items.slice(); enemies = map.enemies.slice(); platforms = map.platforms;
+    wall = map.wall; collected = 0; gold = 0; ammo = startAmmo; shield = false; powers = {};
+    texts = []; trail = []; dust = []; particles = []; shots = []; falling = []; rolls = [];
+    shake = 0; nextRoll = 4; nextIcicle = 6;
+    respawn();
+    selectedStage.value = String(level);
   }
-  function respawn(){
-    resumeFrom=checkpoint?map.checkpoint.x:62;
-    p={x:resumeFrom,y:GROUND,vx:0,vy:0,face:1,airJump:false,buffer:0,grace:.10,immune:1.5,throwing:0,squash:0};
-    standing=platformAt(resumeFrom,GROUND);
-    ladder=null;climbGrace=0;
-    camera=clamp(p.x-W*.35,0,WIDTH-W);
-    if(timer<=0)timer=checkpoint?48:105;
+
+  function respawn() {
+    const spot = checkpointIndex ? map.checkpoints[checkpointIndex - 1] : null;
+    resumeFrom = spot ? spot.x : 62;
+    p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJump: false, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, squash: 0, gait: 0, springCool: 0 };
+    standing = platformAt(resumeFrom, GROUND);
+    ladder = null; climbGrace = 0; rolls = []; falling = []; shots = [];
+    camera = clamp(p.x - W * 0.35, 0, WIDTH - W);
+    if (timer <= 0) timer = 120;
   }
-  function platformAt(x,y){
-    return platforms.find(tile=>!tile.gone&&tile.y===y&&x>=tile.x-halfHit*.55&&x<=tile.x+tile.w+halfHit*.55);
+
+  function platformAt(x, y) {
+    return platforms.find((tile) => !tile.gone && tile.y === y && x >= tile.x - halfHit * 0.55 && x <= tile.x + tile.w + halfHit * 0.55);
   }
-  function near(x,y,rx,ry){return Math.abs(x-p.x)<rx&&Math.abs(y-(p.y-18))<ry;}
-  function jump(){
-    p.buffer=.10;
-    if(ladder){ladder=null;climbGrace=.20;p.grace=.10;}
+  function near(x, y, rx, ry) { return Math.abs(x - p.x) < rx && Math.abs(y - (p.y - 18)) < ry; }
+  function jump() {
+    p.buffer = 0.1;
+    if (ladder) { ladder = null; climbGrace = 0.2; p.grace = 0.1; }
   }
-  function toss(){
-    if(acorns<=0)return;
-    acorns--;p.throwing=.20;
-    shots.push({x:p.x+19*p.face,y:p.y-31,vx:p.face*475,vy:keys.has("ArrowUp")?-405:-95,life:1.3});
-    tone(345,.1,"triangle",610);
+  function toss() {
+    if (ammo <= 0) return;
+    ammo--; p.throwing = 0.2;
+    shots.push({ x: p.x + 19 * p.face, y: p.y - 31, vx: p.face * 475, vy: keys.has("ArrowUp") ? -405 : -95, life: 1.3, spin: Math.random() * 6 });
+    tone(345, 0.1, "triangle", 610);
   }
-  function spark(x,y,color){particles.push({x,y,color,life:.52});}
-  function popText(x,y,text,color){texts.push({x,y,text,color,life:.9});}
-  function quake(amount){shake=Math.max(shake,amount);}
-  function pickup(type){
-    if(type==="acorn")acorns=maxAcorns;
-    else if(type==="shield")shield=true;
-    else powers[type]=powerDuration[type];
-    tone(640,.12,"sine",980);
+  function spark(x, y, color) { particles.push({ x, y, color, life: 0.52 }); }
+  function popText(x, y, text, color) { texts.push({ x, y, text, color, life: 0.9 }); }
+  function quake(amount) { shake = Math.max(shake, amount); }
+  function puff(x, y) {
+    for (let i = 0; i < 2; i++) dust.push({ x: x + (Math.random() - 0.5) * 8, y, vx: (Math.random() - 0.5) * 36 - p.face * 16, vy: -14 - Math.random() * 16, life: 0.42, max: 0.42 });
   }
-  function contact(){
-    if(p.immune>0||powers.gold||fever())return false;
-    if(shield){shield=false;p.immune=1.5;spark(p.x,p.y-22,"#eaffaa");tone(400,.16,"triangle",675);return false;}
-    lose();return true;
+  function pickup(type) {
+    if (type === "pinecone") ammo = maxAmmo;
+    else if (type === "shield") shield = true;
+    else powers[type] = powerDuration[type];
+    tone(640, 0.12, "sine", 980);
   }
-  function movePlayer(dt){
-    const horizontal=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft"));
-    const direction=powers.poison?-horizontal:horizontal;
-    const climb=Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp"));
-    const sticky=standing&&map.resin.some(sap=>sap.y===p.y&&p.x>=sap.x&&p.x<=sap.x+sap.w);
-    p.buffer=Math.max(0,p.buffer-dt);p.immune=Math.max(0,p.immune-dt);
-    p.throwing=Math.max(0,p.throwing-dt);climbGrace=Math.max(0,climbGrace-dt);
-    p.squash=Math.max(0,p.squash-dt);
-    if(!ladder&&climb&&!climbGrace)
-      ladder=map.ladders.find(l=>Math.abs(l.x-p.x)<=16&&p.y>=l.top-2&&p.y<=l.bottom+2&&
-        (climb<0?p.y>l.top+1:p.y<l.bottom-1))??null;
-    if(ladder&&direction){
-      ladder=null;climbGrace=.18;standing=platformAt(p.x,p.y);p.grace=.10;
-    }
-    if(ladder){
-      standing=null;p.x=ladder.x;p.vx=0;p.vy=0;p.airJump=false;
-      p.y=clamp(p.y+climb*climbSpeed*dt,ladder.top,ladder.bottom);
-      if((climb<0&&p.y===ladder.top)||(climb>0&&p.y===ladder.bottom)){
-        standing=platformAt(p.x,p.y);ladder=null;
-      }
+  function contact() {
+    if (p.immune > 0 || powers.gold || fever()) return false;
+    if (shield) {
+      shield = false; p.immune = 1.5;
+      spark(p.x, p.y - 22, "#eaffaa"); tone(400, 0.16, "triangle", 675);
+      popText(p.x, p.y - 44, "방패가 막았다!", "#eaffaa");
       return false;
     }
-    if(direction)p.face=direction;
-    const speed=(sticky||sapSlow>0?110:walk)*(powers.poison?.77:1);
-    const target=direction*speed;
-    p.vx=standing?.type==="ice"?p.vx+(target-p.vx)*Math.min(1,3.7*dt):target;
-    const previousX=p.x;
-    p.x=clamp(p.x+p.vx*dt,halfHit,WIDTH-halfHit);
-    if(wall&&p.y>wall.y+12&&p.y-hitHeight<wall.y+wall.h&&p.x+halfHit>wall.x&&p.x-halfHit<wall.x+wall.w)
-      p.x=previousX<wall.x?wall.x-halfHit:wall.x+wall.w+halfHit;
-    if(standing)standing=platformAt(p.x,p.y);
-    p.grace=standing?.10:Math.max(0,p.grace-dt);
-    if(p.buffer>0&&(p.grace>0||powers.wings&&!p.airJump)){
-      p.airJump=p.grace===0;p.buffer=0;p.grace=0;standing=null;
-      p.vy=-(sticky?285:jumpSpeed);
-      spark(p.x,p.y-1,"#f9e2be");tone(300,.10,"triangle",560);
+    lose();
+    return true;
+  }
+  // 도토리 자물쇠 문: 도토리 8개를 채우기 전에는 통과할 수 없다.
+  function doorBarrier() { return collected < total ? map.door : null; }
+  function blockByWalls(previousX) {
+    for (const rect of [wall, doorBarrier()]) {
+      if (!rect) continue;
+      if (p.y > rect.y + 4 && p.y - 36 < rect.y + rect.h && p.x + halfHit > rect.x && p.x - halfHit < rect.x + rect.w)
+        p.x = previousX < rect.x ? rect.x - halfHit : rect.x + rect.w + halfHit;
     }
-    if(!standing){
-      if(game.level===2&&powers.wings&&keys.has("ArrowUp")&&Math.abs(p.x-updraftX)<42&&p.y>TOP-70)
-        p.vy=Math.min(p.vy,-295);
-      const previousY=p.y;
-      p.vy+=gravity*dt;
-      if(keys.has("Space")&&p.vy>95)p.vy=Math.max(95,p.vy-1700*dt);
-      p.y+=p.vy*dt;
-      if(p.vy>=0){
-        const landing=platforms.find(t=>!t.gone&&previousY<=t.y&&p.y>=t.y&&p.x+7>=t.x&&p.x-7<=t.x+t.w);
-        if(landing){
-          if(p.vy>310)spark(p.x,landing.y-1,"#d3c09b");
-          if(p.vy>520)quake(2.2);
-          if(p.vy>180){p.squash=Math.min(.16,p.vy/3000);}
-          p.y=landing.y;p.vy=0;standing=landing;p.airJump=false;
+  }
+  function pull(obj, dt) {
+    if (!powers.magnet) return;
+    if (Math.hypot(p.x - obj.x, p.y - 18 - obj.y) < 126) {
+      obj.x += (p.x - obj.x) * Math.min(1, 8 * dt);
+      obj.y += (p.y - 18 - obj.y) * Math.min(1, 8 * dt);
+    }
+  }
+
+  function movePlayer(dt) {
+    const horizontal = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+    const direction = powers.poison ? -horizontal : horizontal;
+    const climb = Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
+    const sticky = standing && map.resin.some((sap) => sap.y === p.y && p.x >= sap.x && p.x <= sap.x + sap.w);
+    p.buffer = Math.max(0, p.buffer - dt);
+    p.immune = Math.max(0, p.immune - dt);
+    p.throwing = Math.max(0, p.throwing - dt);
+    p.springCool = Math.max(0, p.springCool - dt);
+    p.squash = Math.max(0, p.squash - dt);
+    climbGrace = Math.max(0, climbGrace - dt);
+    if (!ladder && climb && !climbGrace) {
+      ladder = map.ladders.find((l) => Math.abs(l.x - p.x) <= 16 && p.y >= l.top - 2 && p.y <= l.bottom + 2 && (climb < 0 ? p.y > l.top + 1 : p.y < l.bottom - 1)) ?? null;
+    }
+    if (ladder && direction) { ladder = null; climbGrace = 0.18; p.grace = 0.1; standing = platformAt(p.x, p.y); }
+    if (ladder) {
+      standing = null; p.x = ladder.x; p.vx = 0; p.vy = 0; p.airJump = false;
+      p.y = clamp(p.y + climb * climbSpeed * dt, ladder.top, ladder.bottom);
+      p.gait += Math.abs(climb) * dt * 8;
+      if ((climb < 0 && p.y === ladder.top) || (climb > 0 && p.y === ladder.bottom)) { standing = platformAt(p.x, p.y); ladder = null; }
+      return false;
+    }
+    if (direction) p.face = direction;
+    const speed = (sticky || sapSlow > 0 ? 110 : walk) * (powers.poison ? 0.77 : 1);
+    const target = direction * speed;
+    p.vx = standing?.type === "ice" ? p.vx + (target - p.vx) * Math.min(1, 3.7 * dt) : target;
+    const previousX = p.x;
+    p.x = clamp(p.x + p.vx * dt, halfHit, WIDTH - halfHit);
+    blockByWalls(previousX);
+    if (standing) standing = platformAt(p.x, p.y);
+    if (standing && Math.abs(p.vx) > 20) {
+      // 다리 동작은 실제 이동 거리에 맞춰 진행한다.
+      const before = Math.floor(p.gait / Math.PI);
+      p.gait += Math.abs(p.vx) * dt * 0.062;
+      if (Math.floor(p.gait / Math.PI) !== before && !sticky) puff(p.x - p.face * 7, p.y);
+    }
+    p.grace = standing ? 0.1 : Math.max(0, p.grace - dt);
+    if (p.buffer > 0 && (p.grace > 0 || (powers.wings && !p.airJump))) {
+      p.airJump = p.grace === 0;
+      p.buffer = 0; p.grace = 0; standing = null;
+      p.vy = -(sticky ? 285 : jumpSpeed);
+      spark(p.x, p.y - 1, "#f9e2be"); tone(300, 0.1, "triangle", 560);
+    }
+    if (!standing) {
+      if (game.level === 2 && powers.wings && keys.has("ArrowUp") && Math.abs(p.x - updraftX) < 42 && p.y > TOP - 70) p.vy = Math.min(p.vy, -295);
+      const previousY = p.y;
+      p.vy += gravity * dt;
+      if (powers.wings && keys.has("Space") && p.vy > 95) p.vy = Math.max(95, p.vy - 1700 * dt);
+      p.y += p.vy * dt;
+      if (p.vy >= 0) {
+        const landing = platforms.find((t) => !t.gone && previousY <= t.y && p.y >= t.y && p.x + 7 >= t.x && p.x - 7 <= t.x + t.w);
+        if (landing) {
+          if (p.vy > 310) spark(p.x, landing.y - 1, "#d3c09b");
+          if (p.vy > 520) quake(2.2);
+          if (p.vy > 180) {
+            p.squash = Math.min(0.16, p.vy / 3000);
+            if (p.vy > 300) { puff(p.x - 5, landing.y); puff(p.x + 5, landing.y); }
+          }
+          p.y = landing.y; p.vy = 0; standing = landing; p.airJump = false;
         }
       }
-      if(p.y>HEIGHT+36){lose();return true;}
+      if (p.y > HEIGHT + 36) { lose(); return true; }
     }
-    if(standing&&map.springs.some(spring=>spring.y===p.y&&Math.abs(p.x-spring.x)<20)){
-      bounces=time-lastBounce<4?Math.min(8,bounces+1):1;
-      lastBounce=time;
-      p.vy=-(820+14*(bounces-1));p.grace=0;standing=null;
-      spark(p.x,p.y,"#ffb288");tone(springNotes[bounces-1],.16,"sine",springNotes[bounces-1]*1.4);
-      if(bounces>=2)popText(p.x,p.y-44,"바운스 ×"+bounces,"#ffb288");
-      if(bounces>=4)quake(bounces>=6?3:1.5);
+    if (standing && p.springCool <= 0 && map.springs.some((spring) => spring.y === p.y && Math.abs(p.x - spring.x) < 20)) {
+      bounces = time - lastBounce < 4 ? Math.min(8, bounces + 1) : 1;
+      lastBounce = time; p.springCool = 0.35;
+      p.vy = -(820 + 14 * (bounces - 1)); p.grace = 0; standing = null;
+      spark(p.x, p.y, "#ffb288");
+      tone(springNotes[bounces - 1], 0.16, "sine", springNotes[bounces - 1] * 1.4);
+      if (bounces >= 2) popText(p.x, p.y - 44, "바운스 ×" + bounces, "#ffb288");
+      if (bounces >= 4) quake(bounces >= 6 ? 3 : 1.5);
     }
-    if(standing?.type==="rot"&&standing.collapse===undefined)standing.collapse=1.2;
+    if (standing?.type === "rot" && standing.collapse === undefined) standing.collapse = 1.2;
     return false;
   }
-  function collectCones(dt){
-    cones=cones.filter(item=>{
-      if(item.hidden&&!powers.lantern||item.locked&&wall)return true;
-      if(powers.magnet&&Math.hypot(p.x-item.x,p.y-18-item.y)<126){
-        item.x+=(p.x-item.x)*Math.min(1,8*dt);
-        item.y+=(p.y-18-item.y)*Math.min(1,8*dt);
+
+  function collectAcorns(dt) {
+    acornSpots = acornSpots.filter((spot) => {
+      if (spot.hidden && !powers.lantern) return true;
+      pull(spot, dt);
+      if (!near(spot.x, spot.y, 25, 27)) return true;
+      if (spot.gold) {
+        gold++; score(175); pickup("gold");
+        popText(spot.x, spot.y - 26, "★ +175", "#ffdf63"); quake(1.5);
+      } else {
+        collected++;
+        combo = time - lastCollected <= 3.5 ? combo + 1 : 1; lastCollected = time;
+        peakCombo = Math.max(peakCombo, combo);
+        if (combo === 5) { pickup("fever"); spark(p.x, p.y - 20, "#fff06a"); popText(p.x, p.y - 50, "연속 채집 피버!", "#fff06a"); quake(3); }
+        const pts = 35 * Math.min(8, 2 ** (combo - 1)) * (fever() ? 2 : 1);
+        score(pts);
+        popText(spot.x, spot.y - 22, (combo > 1 ? combo + "콤보 " : "") + "+" + pts, combo >= 5 ? "#fff06a" : "#fff3c4");
+        tone(620 * 2 ** (Math.min(7, combo - 1) / 12), 0.09, "sine", 1080);
+        if (collected === total) { popText(spot.x, spot.y - 48, "자물쇠가 열렸다!", "#ffe27a"); quake(2); tone(523, 0.2, "sine", 784); }
       }
-      if(!near(item.x,item.y,25,27))return true;
-      if(item.gold){gold++;score(175);pickup("gold");popText(item.x,item.y-26,"★ +175","#ffdf63");quake(1.5);}
-      else{
-        collected++;combo=time-lastCollected<=3.5?combo+1:1;lastCollected=time;
-        peakCombo=Math.max(peakCombo,combo);
-        if(combo===5){pickup("fever");spark(p.x,p.y-20,"#fff06a");popText(p.x,p.y-50,"FEVER!","#fff06a");quake(3);}
-        const pts=35*Math.min(8,2**(combo-1))*(fever()?2:1);score(pts);
-        popText(item.x,item.y-22,(combo>1?combo+"콤보 ":"")+"+"+pts,combo>=5?"#fff06a":"#fff3c4");
-        tone(620*2**(Math.min(7,combo-1)/12),.09,"sine",1080);
-      }
-      spark(item.x,item.y,item.gold?"#ffdf63":"#ffe7aa");
+      spark(spot.x, spot.y, spot.gold ? "#ffdf63" : "#ffe7aa");
       return false;
     });
-    items=items.filter(item=>{
-      if(powers.magnet&&item.type==="acorn"&&Math.hypot(p.x-item.x,p.y-18-item.y)<126){
-        item.x+=(p.x-item.x)*Math.min(1,8*dt);
-        item.y+=(p.y-18-item.y)*Math.min(1,8*dt);
-      }
-      if(!near(item.x,item.y,23,27))return true;
-      pickup(item.type);spark(item.x,item.y,itemStyle[item.type][1]);popText(item.x,item.y-22,itemStyle[item.type][0],itemStyle[item.type][1]);return false;
+    items = items.filter((item) => {
+      pull(item, dt);
+      if (!near(item.x, item.y, 23, 27)) return true;
+      pickup(item.type);
+      spark(item.x, item.y, itemStyle[item.type][1]);
+      popText(item.x, item.y - 22, label(item.type), itemStyle[item.type][1]);
+      return false;
     });
   }
-  function refillBossAcorns(boss){
-    const arenaStart=boss.low-130;
-    if(acorns>0||Math.abs(p.x-boss.x)>=530||
-        items.some(item=>item.type==="acorn"&&item.x>=arenaStart&&item.x<=boss.high))return;
-    items.push({type:"acorn",x:clamp(p.x-74,arenaStart,boss.high),y:GROUND-21});
+
+  function refillBossAmmo(boss) {
+    const arenaStart = boss.low - 130;
+    if (ammo > 0 || Math.abs(p.x - boss.x) >= 530 || items.some((item) => item.type === "pinecone" && item.x >= arenaStart && item.x <= boss.high)) return;
+    items.push({ type: "pinecone", x: clamp(p.x - 74, arenaStart, boss.high), y: GROUND - 21 });
   }
-  function updateEnemies(dt){
-    for(const e of enemies){
-      if(e.stun>0){e.stun=Math.max(0,e.stun-dt);continue;}
-      if(e.type==="spider"){
-        e.y+=e.vx*dt*(1+.5*Math.sin(time*2.2+e.low*.05));
-        if(e.y>e.high||e.y<e.low){e.y=clamp(e.y,e.low,e.high);e.vx=-e.vx;}
-      }else{
-        if(e.boss&&e.dive){
-          const {x,y,endX,endY}=e.dive;
-          if(e.dive.warning>0){e.dive.warning=Math.max(0,e.dive.warning-dt);continue;}
-          e.dive.progress=Math.min(1,e.dive.progress+dt*(e.hp<=2?2.15:1.65));
-          const t=e.dive.progress;
-          e.x=x+(endX-x)*t;e.y=y+(endY-y)*t;
-          if(t===1){
-            e.dive=null;e.stun=1.15;e.next=1.2;
-            const branch=platformAt(e.x,e.y+12);
-            if(branch?.type==="rot"&&branch.collapse===undefined)branch.collapse=.22;
-            spark(e.x,e.y+13,"#deb990");tone(148,.22,"triangle",76);
-          }
+
+  function updateEnemies(dt) {
+    for (const e of enemies) {
+      if (e.stun > 0) { e.stun = Math.max(0, e.stun - dt); continue; }
+      if (e.type === "spider") {
+        e.y += e.vx * dt * (1 + 0.5 * Math.sin(time * 2.2 + e.low * 0.05));
+        if (e.y > e.high || e.y < e.low) { e.y = clamp(e.y, e.low, e.high); e.vx = -e.vx; }
+        continue;
+      }
+      if (e.boss && e.dive) {
+        const { x, y, endX, endY } = e.dive;
+        if (e.dive.warning > 0) { e.dive.warning = Math.max(0, e.dive.warning - dt); continue; }
+        e.dive.progress = Math.min(1, e.dive.progress + dt * (e.hp <= 2 ? 2.15 : 1.65));
+        const t = e.dive.progress;
+        e.x = x + (endX - x) * t; e.y = y + (endY - y) * t;
+        if (t === 1) {
+          e.dive = null; e.stun = 1.15; e.next = 1.2;
+          const branch = platformAt(e.x, e.y + 12);
+          if (branch?.type === "rot" && branch.collapse === undefined) branch.collapse = 0.22;
+          spark(e.x, e.y + 13, "#deb990"); tone(148, 0.22, "triangle", 76);
+        }
+        continue;
+      }
+      const patrol = e.type === "beetle" || e.type === "hedgehog";
+      const pursuit = e.type === "hedgehog" && Math.abs(p.y - 13 - e.y) < 27 && Math.abs(p.x - e.x) < 152;
+      const charge = e.type === "beetle" && Math.abs(p.x - e.x) < 170 && Math.abs(p.y - e.y) < 40;
+      if (patrol && !pursuit && !charge) {
+        if (e.rest > 0) {
+          e.rest -= dt;
+          if (e.rest <= 0 && Math.random() < 0.5) e.vx = -e.vx;
           continue;
         }
-        const patrol=e.type==="beetle"||e.type==="hedgehog";
-        const pursuit=e.type==="hedgehog"&&Math.abs(p.y-13-e.y)<27&&Math.abs(p.x-e.x)<152;
-        const charge=e.type==="beetle"&&Math.abs(p.x-e.x)<170&&Math.abs(p.y-e.y)<40;
-        if(patrol&&!pursuit&&!charge){
-          if(e.rest>0){
-            e.rest-=dt;
-            if(e.rest<=0&&Math.random()<.5)e.vx=-e.vx;
+        e.walk = (e.walk || 0) + Math.abs(e.vx) * dt;
+        if (e.walk >= (e.stride || (e.stride = 140 + Math.random() * 170))) {
+          e.walk = 0; e.stride = 0;
+          e.rest = (0.5 + Math.random() * 1.1) * (game.level >= 5 ? 0.75 : 1);
+          continue;
+        }
+      }
+      e.charging = charge;
+      if (pursuit || charge) e.vx = Math.sign(p.x - e.x || 1) * Math.abs(e.vx);
+      e.x += e.vx * dt * (pursuit ? 1.8 : charge ? 1.3 : 1);
+      if (e.x > e.high || e.x < e.low) { e.x = clamp(e.x, e.low, e.high); e.vx = -e.vx; }
+      if (e.type === "bee") {
+        e.y = TOP - 43 + Math.sin(time * 5 + e.low) * 13;
+        if (Math.abs(p.x - e.x) < 190 && (e.next -= dt) <= 0) {
+          e.next = 2;
+          falling.push({ x: e.x, y: e.y + 9, vx: 0, vy: 40, honey: true });
+        }
+      }
+      if (e.type === "owl" && Math.abs(p.x - e.x) < 760) {
+        e.next -= dt;
+        e.y += (285 + Math.sin(time * (e.boss && e.hp <= 2 ? 3.5 : 2.4)) * (e.boss ? 75 : 22) - e.y) * Math.min(1, 5 * dt);
+        if (e.next <= 0) {
+          if (e.boss && ++e.attack % 3 === 0) {
+            e.dive = { x: e.x, y: e.y, endX: clamp(p.x, e.low - 170, e.high + 64), endY: p.y - 12, warning: 0.65, progress: 0 };
+            tone(240, 0.17, "triangle", 410);
             continue;
           }
-          e.walk=(e.walk||0)+Math.abs(e.vx)*dt;
-          if(e.walk>=(e.stride||(e.stride=140+Math.random()*170))){
-            e.walk=0;e.stride=0;
-            e.rest=(.5+Math.random()*1.1)*(game.level>=5?.75:1);
-            continue;
-          }
-        }
-        e.charging=charge;
-        if(pursuit||charge)e.vx=Math.sign(p.x-e.x||1)*Math.abs(e.vx);
-        e.x+=e.vx*dt*(pursuit?1.8:charge?1.3:1);
-        if(e.x>e.high||e.x<e.low){e.x=clamp(e.x,e.low,e.high);e.vx=-e.vx;}
-        if(e.type==="bee"){
-          e.y=TOP-43+Math.sin(time*5+e.low)*13;
-          if(Math.abs(p.x-e.x)<190&&(e.next-=dt)<=0){
-            e.next=2;
-            falling.push({x:e.x,y:e.y+9,vx:0,vy:40,honey:true});
-          }
-        }
-        if(e.type==="owl"&&Math.abs(p.x-e.x)<760){
-          e.next-=dt;
-          e.y+=(285+Math.sin(time*(e.boss&&e.hp<=2?3.5:2.4))*(e.boss?75:22)-e.y)*Math.min(1,5*dt);
-          if(e.next<=0){
-            if(e.boss&&++e.attack%3===0){
-              const endY=p.y-12;
-              e.dive={x:e.x,y:e.y,endX:clamp(p.x,e.low-170,e.high+64),endY,warning:.65,progress:0};
-              tone(240,.17,"triangle",410);
-              continue;
-            }
-            e.next=e.boss?(e.hp<=2?1.05:1.6):2.5;
-            const aim=clamp((p.x-e.x)*.63,-160,160);
-            for(const offset of (e.boss?[-72,0,72]:[0])){
-              falling.push({x:e.x,y:e.y+10,vy:92,vx:aim+offset,feather:!!e.boss});
-            }
-            if(e.boss)refillBossAcorns(e);
-          }
+          e.next = e.boss ? (e.hp <= 2 ? 1.05 : 1.6) : 2.5;
+          const aim = clamp((p.x - e.x) * 0.63, -160, 160);
+          for (const offset of e.boss ? [-72, 0, 72] : [0]) falling.push({ x: e.x, y: e.y + 10, vy: 92, vx: aim + offset, feather: !!e.boss });
+          if (e.boss) refillBossAmmo(e);
         }
       }
     }
-    if(game.level===6&&time>activeRock){
-      activeRock=time+8.2;
-      rolls.push({x:clamp(p.x+440,280,WIDTH-5),y:GROUND-18,vx:-170});
+    // 장애물 구간: 문을 지난 뒤에만 나온다.
+    const inGauntlet = p.x > DOOR_X + 40 && p.x < GATE_X - 140;
+    if (inGauntlet && time >= nextRoll) {
+      nextRoll = time + (game.level >= 7 ? 2 : game.level >= 4 ? 2.4 : 2.9);
+      rolls.push({ x: clamp(p.x + 460, DOOR_X + 80, WIDTH - 5), y: GROUND - 18, vx: -190 });
     }
-    if(game.level===7&&time>=nextIcicle){
-      nextIcicle=time+3.1;
-      falling.push({x:clamp(p.x+p.vx*.45,30,WIDTH-30),y:115,vx:0,vy:70,
-        icicle:true,warning:.62});
+    if (inGauntlet && game.level >= 7 && time >= nextIcicle) {
+      nextIcicle = time + 3.1;
+      falling.push({ x: clamp(p.x + p.vx * 0.45, DOOR_X + 60, GATE_X - 40), y: 115, vx: 0, vy: 70, icicle: true, warning: 0.62 });
     }
-    for(const hazard of falling){
-      if(hazard.warning>0){hazard.warning=Math.max(0,hazard.warning-dt);continue;}
-      if(hazard.returns){
-        const boss=enemies.find(e=>e.boss&&!e.defeated);
-        if(!boss){hazard.done=true;continue;}
-        const dx=boss.x-hazard.x,dy=boss.y-hazard.y,distance=Math.hypot(dx,dy);
-        if(distance<=25){hazard.done=true;strikeBoss(boss);continue;}
-        hazard.x+=dx/distance*555*dt;hazard.y+=dy/distance*555*dt;
-      }else{
-        hazard.x+=hazard.vx*dt;hazard.y+=(hazard.vy+=490*dt)*dt;
+    for (const hazard of falling) {
+      if (hazard.warning > 0) { hazard.warning = Math.max(0, hazard.warning - dt); continue; }
+      if (hazard.returns) {
+        const boss = enemies.find((e) => e.boss && !e.defeated);
+        if (!boss) { hazard.done = true; continue; }
+        const dx = boss.x - hazard.x, dy = boss.y - hazard.y, distance = Math.hypot(dx, dy);
+        if (distance <= 25) { hazard.done = true; strikeBoss(boss); continue; }
+        hazard.x += (dx / distance) * 555 * dt; hazard.y += (dy / distance) * 555 * dt;
+      } else {
+        hazard.x += hazard.vx * dt;
+        hazard.y += (hazard.vy += 490 * dt) * dt;
       }
     }
-    falling=falling.filter(hazard=>!hazard.done&&hazard.y<HEIGHT+30);
-    for(const roll of rolls)roll.x+=roll.vx*dt;
-    rolls=rolls.filter(roll=>roll.x>0);
+    falling = falling.filter((h) => !h.done && h.y < HEIGHT + 30);
+    for (const roll of rolls) roll.x += roll.vx * dt;
+    rolls = rolls.filter((roll) => roll.x > Math.max(0, camera - 300));
   }
-  function hitEnemies(){
-    for(const e of enemies){
-      if(e.boss&&e.stun&&p.vy>110&&p.y<e.y-3&&p.y>e.y-45&&Math.abs(p.x-e.x)<34){
-        strikeBoss(e);p.vy=-420;spark(e.x,e.y-18,"#ffed76");continue;
+
+  function hitEnemies() {
+    for (const e of enemies) {
+      if (e.boss && e.stun && p.vy > 110 && p.y < e.y - 3 && p.y > e.y - 45 && Math.abs(p.x - e.x) < 34) {
+        strikeBoss(e); p.vy = -420; spark(e.x, e.y - 18, "#ffed76");
+        continue;
       }
-      if(e.stun||!near(e.x,e.y,e.boss?37:25,e.boss?30:23))continue;
-      if((powers.gold||fever())&&!e.boss){e.defeated=true;score(100);spark(e.x,e.y,"#ffd96a");popText(e.x,e.y-26,"+100","#ffd96a");continue;}
-      if(p.vy>80&&p.y-e.y<10&&e.type==="beetle"){e.stun=3;p.vy=-350;score(50);popText(e.x,e.y-30,"+50 밟기","#c6f087");tone(390,.12,"triangle",635);continue;}
-      if(!powers.frost&&contact())return true;
+      if (e.stun || !near(e.x, e.y, e.boss ? 37 : 25, e.boss ? 30 : 23)) continue;
+      if ((powers.gold || fever()) && !e.boss) {
+        e.defeated = true; score(100); spark(e.x, e.y, "#ffd96a"); popText(e.x, e.y - 26, "+100", "#ffd96a");
+        continue;
+      }
+      if (p.vy > 80 && p.y - e.y < 10 && e.type === "beetle") {
+        e.stun = 3; p.vy = -350; score(50);
+        popText(e.x, e.y - 30, "+50 밟기", "#c6f087"); tone(390, 0.12, "triangle", 635);
+        continue;
+      }
+      if (!powers.frost && contact()) return true;
     }
-    if(powers.frost)return false;
-    const hazard=[...falling,...rolls].find(item=>!item.returns&&!item.warning&&near(item.x,item.y,24,24));
-    if(!hazard)return false;
-    if(hazard.honey){
-      if(!powers.gold&&!fever()){
-        sapSlow=1.5;spark(p.x,p.y-4,"#ffbf5c");
-      }
-      falling=falling.filter(item=>item!==hazard);
+    if (powers.frost) return false;
+    const hazard = [...falling, ...rolls].find((item) => !item.returns && !item.warning && near(item.x, item.y, 24, 24));
+    if (!hazard) return false;
+    if (hazard.honey) {
+      if (!powers.gold && !fever()) { sapSlow = 1.5; spark(p.x, p.y - 4, "#ffbf5c"); }
+      falling = falling.filter((item) => item !== hazard);
       return false;
     }
-    if(shield&&hazard.feather&&!p.immune&&!powers.gold&&!fever()){
+    if (shield && hazard.feather && !p.immune && !powers.gold && !fever()) {
       contact();
-      hazard.returns=true;
+      hazard.returns = true;
       return false;
     }
     return contact();
   }
-  function strikeBoss(boss){
-    boss.dive=null;boss.stun=.78;boss.next=Math.max(boss.next,.9);
+
+  function strikeBoss(boss) {
+    boss.dive = null; boss.stun = 0.78; boss.next = Math.max(boss.next, 0.9);
     quake(6);
-    if(--boss.hp<=0){boss.defeated=true;score(600);popText(boss.x,boss.y-72,"격파! +600","#ffe17a");}
-    else popText(boss.x,boss.y-72,boss.hp===2?"2페이즈!":"명중!",boss.hp===2?"#ff7a5c":"#ffe17a");
-    spark(boss.x,boss.y,"#ffd68e");
+    boss.hp--;
+    if (boss.hp <= 0) { boss.defeated = true; score(600); popText(boss.x, boss.y - 72, "격파! +600", "#ffe17a"); }
+    else popText(boss.x, boss.y - 72, boss.hp === 2 ? "2단계 분노!" : "명중!", boss.hp === 2 ? "#ff7a5c" : "#ffe17a");
+    spark(boss.x, boss.y, "#ffd68e");
   }
-  function update(dt){
-    if(finish)return;
-    time+=dt;sapSlow=Math.max(0,sapSlow-dt);timer=Math.max(0,timer-dt);
-    shake=Math.max(0,shake-dt*2.4);texts=texts.filter(t=>(t.life-=dt)>0);trail=trail.filter(t=>(t.life-=dt)>0);
-    for(const t of texts)t.y-=34*dt;
-    if(timer===0){lose();return;}
-    for(const key of Object.keys(powers)){
-      powers[key]-=dt;
-      if(powers[key]<=0)delete powers[key];
+
+  function completeStage() {
+    finish = true;
+    score(Math.ceil(timer) * 3 + gold * 100);
+    const starKey = "stars-" + game.level;
+    game.save(starKey, Math.max(game.read(starKey, 0), gold));
+    const rank = gold === 3 && timer >= 100 ? "S" : (gold >= 2 || timer >= 100) ? "A" : "B";
+    const fastKey = "fast-" + game.level;
+    const best = game.read(fastKey, 0), newRecord = !best || Math.ceil(time) < best;
+    if (newRecord) game.save(fastKey, Math.ceil(time));
+    quake(5);
+    results.textContent = "등급 " + rank + " · " + (newRecord ? "새 최단 기록! " : "") + game.level + "단계 완료 · " + Math.ceil(time) + "초 · 최대 " + peakCombo + "콤보 · 황금 도토리 " + gold + "/3";
+    results.hidden = false;
+    resultUntil = performance.now() + 3900;
+    advance();
+  }
+
+  function update(dt) {
+    if (finish) return;
+    time += dt;
+    sapSlow = Math.max(0, sapSlow - dt);
+    timer = Math.max(0, timer - dt);
+    shake = Math.max(0, shake - dt * 2.4);
+    texts = texts.filter((t) => (t.life -= dt) > 0);
+    trail = trail.filter((t) => (t.life -= dt) > 0);
+    dust = dust.filter((d) => (d.life -= dt) > 0);
+    for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 40 * dt; }
+    for (const t of texts) t.y -= 34 * dt;
+    if (timer === 0) { popText(p.x, p.y - 50, "겨울이 왔다!", "#bfe9ff"); lose(); return; }
+    for (const key of Object.keys(powers)) {
+      powers[key] -= dt;
+      if (powers[key] <= 0) delete powers[key];
     }
-    if(!powers.frost)for(const t of platforms){
-      if(t.collapse===undefined||t.gone)continue;
-      t.collapse-=dt;if(t.collapse<=0){t.gone=true;spark(t.x+24,t.y,"#b18d66");}
+    if (!powers.frost) for (const t of platforms) {
+      if (t.collapse === undefined || t.gone) continue;
+      t.collapse -= dt;
+      if (t.collapse <= 0) { t.gone = true; spark(t.x + 24, t.y, "#b18d66"); }
     }
-    if(movePlayer(dt))return;
-    if((fever()||powers.wings||powers.magnet)&&Math.abs(p.vx)+Math.abs(p.vy)>70)
-      trail.push({x:p.x-p.face*8,y:p.y-22,color:fever()?`hsl(${(time*320)%360},100%,74%)`:powers.wings?"#fff1c9":"#c6f087",life:.36,max:.36});
-    if(!checkpoint&&p.x>=map.checkpoint.x){checkpoint=true;spark(map.checkpoint.x,GROUND-55,"#ffdc7f");tone(560,.16,"sine",1080);}
-    elevation+=(clamp((GROUND-p.y)/2,0,120)-elevation)*.09;
-    camera+=(clamp(p.x-W*.35,0,WIDTH-W)-camera)*(1-.9**(dt*60));
-    collectCones(dt);
-    if(!powers.frost)updateEnemies(dt);
-    for(const shot of shots){
-      shot.life-=dt;shot.x+=shot.vx*dt;shot.y+=(shot.vy+=580*dt)*dt;
-      if(wall&&shot.x>wall.x-6&&shot.x<wall.x+wall.w+6&&shot.y>=wall.y&&shot.y<=wall.y+wall.h){
-        spark(wall.x,wall.y+24,"#d8c08c");wall=null;shot.life=0;
+    if (movePlayer(dt)) return;
+    if ((fever() || powers.wings || powers.magnet) && Math.abs(p.vx) + Math.abs(p.vy) > 70)
+      trail.push({ x: p.x - p.face * 8, y: p.y - 22, color: fever() ? `hsl(${(time * 320) % 360},100%,74%)` : powers.wings ? "#fff1c9" : "#c6f087", life: 0.36, max: 0.36 });
+    const nextCheck = map.checkpoints[checkpointIndex];
+    if (nextCheck && p.x >= nextCheck.x) {
+      checkpointIndex++;
+      spark(nextCheck.x, GROUND - 55, "#ffdc7f"); tone(560, 0.16, "sine", 1080);
+      popText(nextCheck.x, GROUND - 80, "나무 표식 저장", "#ffdc7f");
+    }
+    elevation += (clamp((GROUND - p.y) / 2, 0, 120) - elevation) * 0.09;
+    camera += (clamp(p.x - W * 0.35, 0, WIDTH - W) - camera) * (1 - 0.9 ** (dt * 60));
+    collectAcorns(dt);
+    if (!powers.frost) updateEnemies(dt);
+    for (const shot of shots) {
+      shot.life -= dt;
+      shot.x += shot.vx * dt;
+      shot.y += (shot.vy += 580 * dt) * dt;
+      if (wall && shot.x > wall.x - 6 && shot.x < wall.x + wall.w + 6 && shot.y >= wall.y && shot.y <= wall.y + wall.h) {
+        spark(wall.x, wall.y + 24, "#d8c08c"); popText(wall.x, wall.y - 10, "벽이 무너졌다!", "#e8dcc0");
+        wall = null; shot.life = 0;
       }
-      const target=enemies.find(e=>!e.defeated&&Math.abs(e.x-shot.x)<(e.boss?52:23)&&Math.abs(e.y-shot.y)<(e.boss?45:23));
-      if(target&&shot.life>0){
-        shot.life=0;target.stun=target.boss?.65:4;
-        if(target.boss)strikeBoss(target);
-        spark(target.x,target.y,"#ffd68e");tone(220,.12,"triangle",110);
+      const target = enemies.find((e) => !e.defeated && Math.abs(e.x - shot.x) < (e.boss ? 52 : 23) && Math.abs(e.y - shot.y) < (e.boss ? 45 : 23));
+      if (target && shot.life > 0) {
+        shot.life = 0;
+        if (target.boss) strikeBoss(target);
+        else if (target.type === "owl") { target.defeated = true; score(150); popText(target.x, target.y - 30, "부엉이 쫓음 +150", "#ffe17a"); }
+        else { target.stun = 4; popText(target.x, target.y - 30, "기절!", "#c6f087"); }
+        spark(target.x, target.y, "#ffd68e"); tone(220, 0.12, "triangle", 110);
       }
     }
-    shots=shots.filter(shot=>shot.life>0&&shot.y<HEIGHT+20);
-    if(hitEnemies())return;
-    enemies=enemies.filter(enemy=>!enemy.defeated);
-    particles=particles.filter(particle=>(particle.life-=dt)>0);
-    if(doorOpen()){
-      finish=true;score(Math.ceil(timer)*3+gold*100);
-      const key="stars-"+game.level;
-      game.save(key,Math.max(game.read(key,0),gold));
-      const rank=gold===3&&timer>=45?"S":(gold>=2||timer>=45)?"A":"B";
-      const fastKey="fast-"+game.level,best=game.read(fastKey,0),newRecord=!best||Math.ceil(time)<best;
-      if(newRecord)game.save(fastKey,Math.ceil(time));
-      quake(5);
-      results.textContent="등급 "+rank+" · "+(newRecord?"새 최단 기록! ":"")+game.level+"스테이지 완료 · "+Math.ceil(time)+"초 · 최대 "+peakCombo+"콤보 · 별 "+gold+"/3";
-      results.hidden=false;resultUntil=performance.now()+3900;
-      advance();
+    shots = shots.filter((shot) => shot.life > 0 && shot.y < HEIGHT + 20);
+    if (hitEnemies()) return;
+    enemies = enemies.filter((enemy) => !enemy.defeated);
+    particles = particles.filter((q) => (q.life -= dt) > 0);
+    if (p.x >= GATE_X - 12 && collected >= total && !enemies.some((e) => e.boss)) completeStage();
+  }
+
+  // ---------- 절차적 그림: 이미지 파일 없이 캔버스 도형으로 그린다 ----------
+  function line(x, y, toX, toY, color, width) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(toX, toY); ctx.stroke(); }
+  function oval(x, y, rx, ry, color, angle = 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2); ctx.fill(); }
+  function path(points, color) {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    ctx.closePath(); ctx.fill();
+  }
+  function pine(x, baseY, h, color) {
+    ctx.fillStyle = color;
+    for (let tier = 0; tier < 3; tier++) {
+      const top = baseY - h + tier * h * 0.27, width = h * (0.5 - tier * 0.11);
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + width / 2, top + h * 0.5); ctx.lineTo(x - width / 2, top + h * 0.5); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillRect(x - h * 0.035, baseY - h * 0.14, h * 0.07, h * 0.16);
+  }
+  function pineLayer(parallax, baseY, height, color, seed, spacing) {
+    const offset = camera * parallax, first = Math.floor(offset / spacing);
+    for (let i = first; i <= first + Math.ceil(W / spacing) + 1; i++) {
+      const x = i * spacing - offset + hash(i + seed) * spacing * 0.6;
+      pine(x, baseY + hash(i * 1.7 + seed) * 16, height * (0.72 + hash(i * 3.1 + seed) * 0.5), color);
     }
   }
-  function doorOpen(){return collected===8&&!enemies.some(e=>e.boss);}
-  function line(x,y,toX,toY,color,width){
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(toX,toY);ctx.stroke();
-  }
-  function oval(x,y,rx,ry,color,angle=0){
-    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fill();
-  }
-  function path(points,color){
-    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...points[0]);
-    for(const point of points.slice(1))ctx.lineTo(...point);
-    ctx.closePath();ctx.fill();
-  }
-  function forest(){
-    const [bright,shade,dark]=map.theme.colors;
-    const sky=ctx.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,bright);sky.addColorStop(.65,shade);sky.addColorStop(1,dark);
-    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-    TowerArt.forest(ctx,camera,H,game.level,elevation);
-    if(enemies.some(e=>e.boss&&e.hp<=2)){
-      ctx.fillStyle="#44174b50";ctx.fillRect(0,0,W,H);
+  function ridge(parallax, baseY, amplitude, color) {
+    const offset = camera * parallax;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 24; x += 24) {
+      const wx = x + offset;
+      ctx.lineTo(x, baseY - amplitude * (0.5 + 0.5 * Math.sin(wx * 0.0049) + 0.25 * Math.sin(wx * 0.0131 + 1.7)));
     }
-    const motion=reduced.matches?0:time;
-    for(let i=0;i<5;i++){
-      const x=(120+i*208-camera*.26+Math.sin(motion*.43+i)*37+5000)%(W+220)-90;
-      path([[x,0],[x+53,0],[x+177,H-70],[x+93,H-70]],bright+"1e");
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  }
+  function bushes(parallax, baseY, moss) {
+    const spacing = 86, offset = camera * parallax, first = Math.floor(offset / spacing);
+    for (let i = first; i <= first + Math.ceil(W / spacing) + 1; i++) {
+      const x = i * spacing - offset + hash(i * 5.3) * 30, r = 24 + hash(i * 2.9) * 16;
+      oval(x, baseY, r * 1.6, r, "#15332c");
+      oval(x - r * 0.55, baseY - r * 0.3, r * 0.9, r * 0.78, "#1d4a3b");
+      oval(x + r * 0.5, baseY - r * 0.22, r * 0.8, r * 0.68, "#225640");
+      oval(x - r * 0.1, baseY - r * 0.58, r * 0.5, r * 0.32, moss + "aa");
     }
+  }
+  function weather(motion) {
+    const kind = map.theme.weather;
+    const rainy = kind === "rain" || kind === "fog";
+    const wrap = (n, span) => ((n % span) + span) % span;
+    const count = rainy ? [48, 34] : kind === "snow" ? [45, 31] : kind === "leaves" ? [16, 10] : [26, 16];
+    const fall = rainy ? 215 : kind === "snow" ? 34 : kind === "leaves" ? 58 : 11;
+    const drift = rainy ? -75 : kind === "snow" ? 21 : kind === "leaves" ? -115 : kind === "pollen" ? -15 : -6;
+    ctx.save();
+    for (let layer = 0; layer < 2; layer++) {
+      const depth = layer === 0 ? 0.27 : 0.67, speed = layer === 0 ? 1 : 1.7;
+      for (let i = 0; i < count[layer]; i++) {
+        const seed = i * 97 + layer * 329;
+        const y = wrap(seed + motion * speed * fall + elevation * depth, H + 25) - 12;
+        const x = wrap(i * 137 + layer * 421 + motion * speed * drift - camera * depth + Math.sin(motion + i) * 10, W + 32) - 16;
+        if (rainy) line(x, y, x - 6 * speed, y + 16 * speed, layer ? "#b5dcf561" : "#b5dcf535", layer ? 1.1 : 0.7);
+        else if (kind === "snow") oval(x, y, (i % 5 ? 1.3 : 2.7) * speed, (i % 5 ? 1.3 : 2.7) * speed, layer ? "#f5fbffc2" : "#d5f5ff68");
+        else if (kind === "leaves") oval(x, y, 4.2, 2.1, layer ? "#f0a050c8" : "#d9804a8c", motion * 2.2 + i);
+        else if (kind === "pollen") oval(x, y, 1.6, 1.6, layer ? "#ffb055b0" : "#ffd98a70");
+        else {
+          ctx.globalAlpha = 0.22 + 0.33 * Math.abs(Math.sin(motion * 1.3 + i * 2));
+          oval(x, y, i % 7 ? 1.3 : 2.7, i % 7 ? 1.3 : 2.7, "#ffeb9a");
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    if (kind === "fog") {
+      const fog = ctx.createLinearGradient(0, H * 0.57, 0, H);
+      fog.addColorStop(0, "#a5cee100"); fog.addColorStop(0.77, "#b7d9e52e"); fog.addColorStop(1, "#b7d9e508");
+      ctx.fillStyle = fog; ctx.fillRect(0, H * 0.57, W, H * 0.43);
+      for (let i = 0; i < 4; i++) {
+        const x = wrap(i * 313 - camera * 0.28 - motion * 22, W + 210) - 105;
+        oval(x, H * 0.77 + i * 20, 116, 12, "#a9d1df1c");
+      }
+    }
+    ctx.restore();
+  }
+  function forest() {
+    const [bright, shadeColor, dark] = map.theme.colors;
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, bright); sky.addColorStop(0.65, shadeColor); sky.addColorStop(1, dark);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    const motion = reduced.matches ? 0 : time;
+    ridge(0.06, H * 0.58, 80, shadeColor + "aa");
+    pineLayer(0.2, H * 0.72, 120, dark + "c0", 7, 46);
+    pineLayer(0.42, H * 0.84, 200, dark, 31, 110);
+    if (enemies.some((e) => e.boss && e.hp <= 2)) { ctx.fillStyle = "#44174b50"; ctx.fillRect(0, 0, W, H); }
+    for (let i = 0; i < 5; i++) {
+      const x = ((120 + i * 208 - camera * 0.26 + Math.sin(motion * 0.43 + i) * 37 + 5000) % (W + 220)) - 90;
+      path([[x, 0], [x + 53, 0], [x + 177, H - 70], [x + 93, H - 70]], bright + "1e");
+    }
+    bushes(0.66, H * 0.94, map.theme.moss);
     weather(motion);
   }
-  function weather(motion){
-    const level=game.level, rain=level===4||level===5, snow=level===7, sand=level===6;
-    const wrap=(n,span)=>((n%span)+span)%span;
-    const layers=rain?[48,34]:snow?[45,31]:[26,16];
-    ctx.save();
-    for(let layer=0;layer<layers.length;layer++){
-      const depth=layer===0?.27:.67, speed=layer===0?1:1.7;
-      for(let i=0;i<layers[layer];i++){
-        const seed=i*97+layer*329;
-        const y=wrap(seed+motion*speed*(rain?215:snow?34:11)+elevation*depth,H+25)-12;
-        const drift=rain?-75:snow?21:sand?-124:-15;
-        const x=wrap(i*137+layer*421+motion*speed*drift-camera*depth+Math.sin(motion+i)*10,W+32)-16;
-        if(rain){
-          line(x,y,x-6*speed,y+16*speed,layer?"#b5dcf561":"#b5dcf535",layer?1.1:.7);
-        }else if(sand){
-          line(x,y,x-11*speed,y+2,layer?"#ffdb9b85":"#ffdb9b40",layer?1.2:.7);
-        }else if(snow){
-          oval(x,y,(i%5?1.3:2.7)*speed,(i%5?1.3:2.7)*speed,layer?"#f5fbffc2":"#d5f5ff68");
-        }else if(i%5===0&&layer){
-          oval(x,y,5,2.4,level===3?"#ffb055a0":"#c5d87982",motion*1.3+i);
-        }else{
-          const opacity=.22+.33*Math.abs(Math.sin(motion*1.3+i*2));
-          ctx.globalAlpha=opacity;
-          oval(x,y,i%7?1.3:2.7,i%7?1.3:2.7,"#ffeb9a");
-          ctx.globalAlpha=1;
-        }
-      }
-    }
-    if(level===5){
-      const fog=ctx.createLinearGradient(0,H*.57,0,H);
-      fog.addColorStop(0,"#a5cee100");fog.addColorStop(.77,"#b7d9e52e");fog.addColorStop(1,"#b7d9e508");
-      ctx.fillStyle=fog;ctx.fillRect(0,H*.57,W,H*.43);
-      for(let i=0;i<4;i++){
-        const x=wrap(i*313-camera*.28-motion*22,W+210)-105;
-        oval(x,H*.77+i*20,116,12,"#a9d1df1c");
-      }
-    }
-    ctx.restore();
-  }
-  function drawPlatform(t){
-    const offset=t.collapse>0&&!reduced.matches?Math.sin(t.collapse*65)*2:0;
-    const x=t.x+offset,y=t.y;
-    if(t.type!=="ice"&&TowerArt[t.type](ctx,x-1,y-1,t.w+2,26))return;
-    ctx.fillStyle=t.type==="ice"?"#537f9e":"#624a3d";ctx.fillRect(x,y,t.w,25);
-    ctx.fillStyle=t.type==="ice"?"#a8e8ed":t.type==="rot"?"#987560":"#aa8762";ctx.fillRect(x,y+5,t.w,11);
-    ctx.fillStyle=map.theme.moss;ctx.fillRect(x,y,t.w,5);
-    line(x+8,y+17,x+38,y+14,"#302c3375",1);
-    if(t.type==="rot"){line(x+27,y+2,x+18,y+15,"#322327",2);line(x+18,y+15,x+26,y+23,"#322327",2);}
-  }
-  function drawCone(item){
-    const y=item.y+Math.sin(time*2.6+item.x)*2;
-    if(item.gold){
-      const glow=ctx.createRadialGradient(item.x,y,3,item.x,y,27);
-      glow.addColorStop(0,"#ffdb6690");glow.addColorStop(1,"#ffd03300");
-      ctx.fillStyle=glow;ctx.fillRect(item.x-27,y-27,54,54);
-    }
-    if(TowerArt[item.gold?"gold":"cone"](ctx,item.x-(item.gold?18:12),y-14,item.gold?36:24,28))return;
-    for(let i=0;i<5;i++){
-      const r=[5,7,9,8,6][i];
-      oval(item.x+(i%2?1:-1),y-9+i*4,r,3.6,item.gold?(i%2?"#ffc54e":"#e18b29"):(i%2?"#d89858":"#995a39"),-.15);
-      oval(item.x+(i%2?2:0),y-10+i*4,r*.52,1.1,item.gold?"#fff4a4":"#efd29d",-.15);
-    }
-  }
-  function drawItem(item){
-    const [,color,symbol]=itemStyle[item.type],y=item.y+Math.sin(time*4+item.x)*3;
-    if(TowerArt[item.type](ctx,item.x-14,y-14,28,28))return;
-    oval(item.x,y,12,12,"#13272ae9");oval(item.x,y,9,9,color);
-    ctx.fillStyle="#203433";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(symbol,item.x,y+4);
-  }
-  function drawSquirrel(){
-    ctx.save();ctx.translate(p.x,p.y-20);
-    const movingNow=Math.abs(p.vx)>20&&standing&&!ladder;
-    const airborne=!standing&&!ladder;
-    const squashAmt=p.squash>0?p.squash:0;
-    const stretchY=airborne?clamp(-p.vy/2600,0,.1):0;
-    const breath=!movingNow&&!airborne&&!ladder?Math.sin(time*3.1)*.018:0;
-    const bounce=movingNow?-Math.abs(Math.sin(time*18))*1.6:0;
-    ctx.translate(0,bounce);
-    ctx.rotate(movingNow?clamp(p.vx/walk,-1,1)*.07:airborne?clamp(p.vy/2400,-.08,.08)*p.face:0);
-    ctx.scale(p.face*(1+squashAmt*.9),1-squashAmt*1.1+stretchY+breath);
-    if(fever())oval(0,0,31,31,`hsla(${(time*240)%360},100%,70%,.34)`);
-    if(powers.gold||fever()||shield||powers.magnet){oval(0,0,27,27,powers.gold||fever()?"#ffdf4659":shield?"#e0f5ff48":"#baf57432");}
-    if(p.immune>0&&!reduced.matches)ctx.globalAlpha=.48+.52*Math.abs(Math.cos(p.immune*19));
-    const moving=Math.abs(p.vx)>20;
-    const pose=p.immune>1.24&&p.x>resumeFrom+12?"hurt":p.throwing>0?"throw":ladder?"climb":
-      !standing?"jump":moving?(Math.floor(time*11)%2?"run1":"run2"):"idle";
-    const sizes={idle:41,run1:53,run2:59,jump:47,climb:40,throw:53,hurt:49};
-    const w=sizes[pose];
-    if(TowerArt[pose](ctx,-w*.54,-24,w,44)){
-      if(acorns>0){oval(8,-2,3+acorns,3+acorns*.42,"#f6ba7e");}
-      if(powers.wings){
-        ctx.save();ctx.translate(0,-27);ctx.rotate(reduced.matches?0:time*12);
-        TowerArt.wings(ctx,-9,-9,18,18);ctx.restore();
-      }
-      ctx.restore();return;
-    }
-    const stride=Math.abs(p.vx)>20&&!ladder?Math.sin(time*18)*4:0;
-    if(p.throwing>0)line(7,4,22,0,"#d18450",5);
-    oval(-13,-3,7,16,"#9b492e",-.44);oval(-20,-9,7,11,"#d37a43",-.54);oval(-19,-11,4,8,"#f29f59",-.57);
-    oval(1,4,10,15,"#cf7947",-.23);oval(4,6,6,10,"#ffdbad",-.20);
-    oval(7,-10,11,9,"#de8b54",-.28);oval(4,-18,3,6,"#aa5941",-.34);
-    oval(13,-8,6,4,"#ffdaab");oval(11,-12,2,2,"#1a2529");oval(18,-9,2,1.8,"#4b3533");
-    oval(-2+stride,16,6,3,"#9f5839");oval(9-stride,16,6,3,"#9f5839");
-    ctx.restore();
-  }
-  function drawEnemy(e){
-    if(e.type==="bee"){
-      const wing=reduced.matches||powers.frost||e.stun?4:4+3*Math.abs(Math.sin(time*37));
-      oval(e.x-5,e.y-8,9,wing,"#e5f8ffcf",-.42);
-      oval(e.x+3,e.y-9,8,wing,"#d2edffdc",.37);
-      oval(e.x,e.y,13,7,powers.frost?"#a4eaff":"#f7bb48");
-      for(const stripe of [-6,0,5])oval(e.x+stripe,e.y,1.7,6,"#674439");
-      oval(e.x+9,e.y-2,2.2,2.1,"#171b20");
+  function drawPlatform(t) {
+    const wobble = t.collapse > 0 && !reduced.matches ? Math.sin(t.collapse * 65) * 2 : 0;
+    const x = t.x + wobble, y = t.y, w = t.w;
+    if (t.type === "ice") {
+      const g = ctx.createLinearGradient(0, y, 0, y + 25);
+      g.addColorStop(0, "#f2fdff"); g.addColorStop(1, "#4f88ab");
+      ctx.fillStyle = g; ctx.fillRect(x, y, w, 25);
+      ctx.fillStyle = "#ffffffa0"; ctx.fillRect(x + 3, y + 2, w - 6, 2);
+      ctx.strokeStyle = "#a8e8ed80"; ctx.lineWidth = 1; ctx.beginPath();
+      for (let gx = x + 9; gx < x + w; gx += 13) { ctx.moveTo(gx, y + 8); ctx.lineTo(gx + 4, y + 20); }
+      ctx.stroke();
       return;
     }
-    const frozen=powers.frost||e.stun>0;
-    const type=e.type==="beetle"&&e.stun>0?"stunned":e.type;
-    const w=e.boss?120:type==="owl"?64:type==="hedgehog"?47:type==="spider"?39:42;
-    const h=e.boss?61:type==="owl"?34:type==="spider"?39:29;
-    ctx.save();
-    ctx.translate(e.x,e.y);
-    if(type!=="owl"&&type!=="spider"&&e.vx<0)ctx.scale(-1,1);
-    const rendered=TowerArt[type](ctx,-w/2,-h+13,w,h);
+    const rot = t.type === "rot";
+    const g = ctx.createLinearGradient(0, y, 0, y + 25);
+    g.addColorStop(0, rot ? "#8c6a52" : "#bc9462"); g.addColorStop(1, rot ? "#3d2c22" : "#5b412c");
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, 25);
+    ctx.strokeStyle = rot ? "#2a1d16aa" : "#3d2a1c80"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let gx = x + 6; gx < x + w; gx += 11) { ctx.moveTo(gx, y + 7); ctx.quadraticCurveTo(gx + 2, y + 15, gx + 1, y + 24); }
+    ctx.stroke();
+    ctx.fillStyle = rot ? "#5f6b3f" : map.theme.moss; ctx.fillRect(x, y, w, 5);
+    ctx.fillStyle = "#ffffff26"; ctx.fillRect(x, y + 5, w, 1);
+    if (rot) { ctx.strokeStyle = "#2b1e18"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 27, y + 2); ctx.lineTo(x + 18, y + 15); ctx.lineTo(x + 26, y + 23); ctx.stroke(); }
+  }
+  function drawVine(l) {
+    const wave = (y, phase) => l.x + Math.sin(y * 0.085 + phase) * 6;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#3f6a32"; ctx.lineWidth = 5; ctx.beginPath();
+    for (let y = l.top; y <= l.bottom; y += 4) (y === l.top ? ctx.moveTo(wave(y, 0), y) : ctx.lineTo(wave(y, 0), y));
+    ctx.stroke();
+    ctx.strokeStyle = "#8cc86a"; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let y = l.top; y <= l.bottom; y += 4) (y === l.top ? ctx.moveTo(wave(y, 2.1), y) : ctx.lineTo(wave(y, 2.1), y));
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    for (let y = l.top + 12; y < l.bottom; y += 18) {
+      const side = Math.round(y / 18) % 2 ? 1 : -1;
+      oval(l.x + side * 11, y, 6.5, 2.8, map.theme.moss, side * 0.6);
+    }
+  }
+  function drawResin(sap) {
+    const g = ctx.createLinearGradient(0, sap.y - 12, 0, sap.y);
+    g.addColorStop(0, "#ffd27acc"); g.addColorStop(1, "#c9822e");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sap.x + sap.w / 2, sap.y - 4, sap.w / 2, 7, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  function drawSpring(s) {
+    ctx.fillStyle = "#f3e2c2"; ctx.fillRect(s.x - 4, s.y - 13, 8, 13);
+    const cap = ctx.createLinearGradient(0, s.y - 30, 0, s.y - 14);
+    cap.addColorStop(0, "#ff9a7e"); cap.addColorStop(1, "#c63a2e");
+    ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(s.x, s.y - 15, 20, 12, 0, Math.PI, 0); ctx.fill();
+    oval(s.x - 7, s.y - 22, 3, 2, "#fff3da"); oval(s.x + 6, s.y - 20, 2.2, 1.6, "#fff3da");
+  }
+  function drawFlag(x, y, reached) {
+    line(x, y, x, y - 58, "#e3c685", 3);
+    path([[x, y - 58], [x + 30, y - 50], [x, y - 40]], reached ? "#ffd26c" : "#796962");
+    oval(x, y, 8, 4, "#3a2a1c");
+  }
+  function drawWall(w) {
+    const g = ctx.createLinearGradient(w.x, 0, w.x + w.w, 0);
+    g.addColorStop(0, "#8a6a4e"); g.addColorStop(1, "#55402f");
+    ctx.fillStyle = g; ctx.fillRect(w.x, w.y, w.w, w.h);
+    line(w.x + 15, w.y, w.x + 7, w.y + w.h, "#2a1c12", 3);
+    line(w.x + 4, w.y + 30, w.x + 20, w.y + 38, "#2a1c12", 1.5);
+  }
+  // 도토리 자물쇠 문: 칸 8개가 도토리로 채워진다.
+  function drawDoor() {
+    const x = DOOR_X, y = GROUND, filled = Math.min(total, collected), open = collected >= total;
+    ctx.fillStyle = "#3d2a1e"; ctx.fillRect(x - 6, y - 134, 38, 134);
+    if (open) {
+      const glow = ctx.createRadialGradient(x + 12, y - 60, 4, x + 12, y - 60, 78);
+      glow.addColorStop(0, "#fff6c4"); glow.addColorStop(1, "#fff6c400");
+      ctx.fillStyle = glow; ctx.fillRect(x - 70, y - 138, 150, 150);
+      ctx.fillStyle = "#24180f"; ctx.fillRect(x + 3, y - 120, 22, 120);
+      const panel = ctx.createLinearGradient(x - 12, 0, x, 0);
+      panel.addColorStop(0, "#c28a52"); panel.addColorStop(1, "#8a5b33");
+      ctx.fillStyle = panel; ctx.fillRect(x - 12, y - 120, 12, 120);
+      return;
+    }
+    const g = ctx.createLinearGradient(x, 0, x + 26, 0);
+    g.addColorStop(0, "#a06c44"); g.addColorStop(1, "#5a3b25");
+    ctx.fillStyle = g; ctx.fillRect(x, y - 120, 26, 120);
+    ctx.strokeStyle = "#2b1b12"; ctx.lineWidth = 2; ctx.strokeRect(x + 3, y - 117, 20, 114);
+    for (let i = 0; i < total; i++) {
+      const sx = x + 8 + (i % 2) * 10, sy = y - 100 + Math.floor(i / 2) * 22;
+      if (i < filled) {
+        oval(sx, sy + 1, 4, 5, "#e0a86a");
+        ctx.fillStyle = "#5b3a1f"; ctx.beginPath(); ctx.ellipse(sx, sy - 3, 4.4, 2.4, 0, Math.PI, 0); ctx.fill();
+      } else {
+        oval(sx, sy, 4, 5, "#2b1b12");
+      }
+    }
+    ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("도토리 " + filled + "/" + total, x + 13, y - 134);
+    ctx.textAlign = "left";
+  }
+  function drawGate() {
+    const x = GATE_X, y = GROUND, final = game.level === stages.length;
+    const boss = enemies.some((e) => e.boss);
+    ctx.fillStyle = "#5a3c27";
+    ctx.fillRect(x - 42, y - 150, 16, 150); ctx.fillRect(x + 26, y - 150, 16, 150);
+    ctx.fillStyle = "#6e4a30"; ctx.beginPath(); ctx.ellipse(x, y - 150, 42, 24, 0, Math.PI, 0); ctx.fill();
+    const portal = ctx.createRadialGradient(x, y - 70, 4, x, y - 70, 44);
+    portal.addColorStop(0, boss ? "#56666f" : "#fff8c8");
+    portal.addColorStop(1, boss ? "#56666f00" : "#ffd45c00");
+    ctx.fillStyle = portal; ctx.fillRect(x - 44, y - 120, 88, 120);
+    ctx.fillStyle = "#ffffffcc"; ctx.font = "bold 14px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(final ? (boss ? "부엉이가 막음" : "겨울 굴") : "나무 굴", x, y - 170);
+    ctx.textAlign = "left";
+  }
+  function drawPinecone(x, y, scale = 1, angle = 0) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+    const g = ctx.createLinearGradient(-9, -12, 9, 12);
+    g.addColorStop(0, "#c8905e"); g.addColorStop(1, "#5b3522");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#3b2216"; ctx.lineWidth = 1;
+    for (let row = -2; row <= 2; row++) {
+      const yy = row * 4.2, half = 8 - Math.abs(row) * 1.8;
+      ctx.beginPath(); ctx.moveTo(-half, yy); ctx.quadraticCurveTo(0, yy + 3.4, half, yy); ctx.stroke();
+    }
+    ctx.fillStyle = "#5b3a1f"; ctx.fillRect(-1.5, -14, 3, 5);
     ctx.restore();
-    if(rendered){
-      if(type==="spider")line(e.x,TOP,e.x,e.y-22,"#d4ddd17f",1);
-      if(powers.frost){ctx.save();ctx.globalAlpha=.53;TowerArt.ice(ctx,e.x-23,e.y-24,46,42);ctx.restore();}
-      if(e.boss){
-        if(e.hp<=2&&!e.stun){oval(e.x-7,e.y-8,2.5,2.5,"#ff563c");oval(e.x+7,e.y-8,2.5,2.5,"#ff563c");}
-        if(e.stun){
-          for(let i=0;i<3;i++){
-            const angle=time*7+Math.PI*2/3*i;
-            oval(e.x+Math.cos(angle)*20,e.y-30+Math.sin(angle)*5,3,2,"#ffe17a");
-          }
-        }
-        if(e.dive?.warning>0){
-          const x=clamp(e.dive.endX,camera+22,camera+W-22);
-          oval(x,88,13,13,"#ae3029");
-          ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 17px system-ui";ctx.fillText("!",x,94);
-        }
-        ctx.fillStyle="#372c3d";ctx.fillRect(e.x-31,e.y-53,62,5);
-        ctx.fillStyle="#ff9b6d";ctx.fillRect(e.x-31,e.y-53,62*e.hp/4,5);
+  }
+  function drawAcorn(spot) {
+    const y = spot.y + Math.sin(time * 2.6 + spot.x) * 2;
+    if (spot.gold) {
+      const glow = ctx.createRadialGradient(spot.x, y, 3, spot.x, y, 28);
+      glow.addColorStop(0, "#ffdb66aa"); glow.addColorStop(1, "#ffd03300");
+      ctx.fillStyle = glow; ctx.fillRect(spot.x - 28, y - 28, 56, 56);
+    }
+    const body = ctx.createLinearGradient(spot.x - 8, y - 6, spot.x + 8, y + 12);
+    if (spot.gold) { body.addColorStop(0, "#fff3a0"); body.addColorStop(1, "#c98a1f"); }
+    else { body.addColorStop(0, "#e0a86a"); body.addColorStop(1, "#8a5428"); }
+    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(spot.x, y + 3, 7.5, 9.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = spot.gold ? "#a86f16" : "#5b3a1f";
+    ctx.beginPath(); ctx.ellipse(spot.x, y - 5, 8.5, 4.6, 0, Math.PI, 0); ctx.fill();
+    ctx.fillRect(spot.x - 1.2, y - 12, 2.4, 4);
+    oval(spot.x - 2.5, y + 1, 1.6, 2.6, "#ffffff55");
+  }
+  function drawItem(item) {
+    if (item.type === "pinecone") { drawPinecone(item.x, item.y + Math.sin(time * 4 + item.x) * 3, 1.05, Math.sin(time * 2 + item.x) * 0.2); return; }
+    const [, color, symbol] = itemStyle[item.type];
+    const y = item.y + Math.sin(time * 4 + item.x) * 3;
+    const g = ctx.createRadialGradient(item.x - 3, y - 3, 2, item.x, y, 13);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, color); g.addColorStop(1, "#13272a");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(item.x, y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#0d1c1f"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#1d2b2a"; ctx.font = "bold 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(symbol, item.x, y + 0.5);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  }
+  function drawHazard(h) {
+    if (h.honey) { oval(h.x, h.y, 5, 9, "#ffae38"); oval(h.x - 1, h.y - 3, 1.4, 2, "#ffefb1"); return; }
+    if (h.icicle) {
+      if (h.warning > 0) {
+        oval(h.x, h.y, 11, 11, "#a22d40");
+        ctx.fillStyle = "#fff"; ctx.font = "bold 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("!", h.x, h.y + 0.5);
+        ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+      } else {
+        path([[h.x - 8, h.y - 14], [h.x + 7, h.y - 14], [h.x + 1, h.y + 17]], "#b2ebff");
+        path([[h.x, h.y - 13], [h.x + 7, h.y - 14], [h.x + 1, h.y + 17]], "#4595c9");
       }
       return;
     }
-    if(e.type==="owl"){
-      const flap=reduced.matches?0:Math.sin(time*8)*9;
-      oval(e.x-27,e.y-5,31,11,"#8e543a",.39+flap*.018);oval(e.x+27,e.y-5,31,11,"#8e543a",-.39-flap*.018);
-      oval(e.x,e.y,19,24,"#ae7250");oval(e.x,e.y-5,16,14,"#e2bc86");
-      for(const side of [-1,1]){oval(e.x+6*side,e.y-8,5,5,"#ffd785");oval(e.x+6*side,e.y-8,2,2,"#2b2431");}
-      if(e.boss){ctx.fillStyle="#372c3d";ctx.fillRect(e.x-31,e.y-39,62,5);ctx.fillStyle="#ff9b6d";ctx.fillRect(e.x-31,e.y-39,62*e.hp/4,5);}
-    }else{
-      if(e.type==="spider")line(e.x,TOP,e.x,e.y,"#d4ddd17f",1);
-      const walking=!frozen&&!(e.rest>0)&&Math.abs(e.vx)>0;
-      for(const side of [-1,1])for(let i=0;i<3;i++){
-        const step=walking?Math.sin(time*(e.charging?22:14)+i*2.1+(side>0?Math.PI:0))*2.6:0;
-        line(e.x-3,e.y+side*5,e.x+i*7-8,e.y+side*13+step,"#332c3c",2.6);
-      }
-      if(e.type==="hedgehog")path([[e.x-18,e.y+5],[e.x-14,e.y-10],[e.x-8,e.y-8],[e.x-4,e.y-17],
-        [e.x+2,e.y-8],[e.x+8,e.y-12],[e.x+14,e.y+4]],"#755041");
-      oval(e.x-4,e.y,13,8,e.type==="spider"?"#715c7a":e.type==="hedgehog"?"#a77a59":"#b4794c");
-      oval(e.x+9,e.y+1,7,6,"#3f3446");
-      oval(e.x+12,e.y,2,2,"#feecb2");
+    if (h.feather) {
+      path([[h.x - 12, h.y + 10], [h.x + 1, h.y - 9], [h.x + 10, h.y - 12], [h.x + 5, h.y + 1]], h.returns ? "#ffee9a" : "#e2b08a");
+      line(h.x - 10, h.y + 10, h.x + 7, h.y - 9, "#935147", 1.5);
+      return;
     }
-    if(frozen){ctx.fillStyle=powers.frost?"#a4eaff5e":"#ffde827c";ctx.fillRect(e.x-20,e.y-16,40,34);}
+    // 굴러오는 통나무
+    const g = ctx.createLinearGradient(0, h.y - 8, 0, h.y + 8);
+    g.addColorStop(0, "#b07a4a"); g.addColorStop(1, "#5e3b22");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(h.x, h.y, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+    oval(h.x + 14, h.y, 3.5, 7, "#e0b07a");
+    ctx.strokeStyle = "#6f4526"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(h.x + 13, h.y, 5, 4, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  function draw(){
-    ctx.save();
-    if(shake>0&&!reduced.matches)ctx.translate((Math.random()-.5)*shake*2.4,(Math.random()-.5)*shake*2.4);
-    forest();
-    if(game.level<=2||game.level===4)TowerArt.shrubs(ctx,camera,H,elevation);
-    ctx.save();ctx.translate(-camera,-(HEIGHT-H));
-    const visible=x=>x>=camera-85&&x<=camera+W+85;
-    for(let i=0;i<platforms.length;i++){
-      const tile=platforms[i],next=platforms[i+1];
-      if(tile.gone)continue;
-      const merge=tile.type==="wood"&&next?.type==="wood"&&tile.y===next.y&&tile.x+TILE===next.x;
-      if(visible(tile.x)||merge&&visible(next.x))drawPlatform(merge?{...tile,w:TILE*2}:tile);
-      if(merge)i++;
-    }
-    for(const l of map.ladders)if(visible(l.x)){
-      if(TowerArt.vine(ctx,l.x-20,l.top,40,l.bottom-l.top))continue;
-      line(l.x-9,l.top,l.x-9,l.bottom,"#654b3b",5);line(l.x+9,l.top,l.x+9,l.bottom,"#654b3b",5);
-      for(let y=l.top+8;y<l.bottom;y+=13){line(l.x-9,y,l.x+9,y,"#ab925d",3);oval(l.x-8,y,6,2,map.theme.moss,-.4);}
-    }
-    for(const sap of map.resin)if(visible(sap.x)&&!TowerArt.resin(ctx,sap.x,sap.y-13,sap.w,18))oval(sap.x+sap.w/2,sap.y-2,sap.w/2,6,"#f4b048");
-    if(game.level===2&&visible(updraftX)){
-      for(let i=0;i<9;i++){
-        const y=GROUND-(i*37+(reduced.matches?0:time*72))%270;
-        const x=updraftX+Math.sin(y*.045)*31;
-        line(x,y,x+9,y-7,"#e0ffcd95",2);
+  function drawCritter(e, frozen) {
+    const flip = e.vx < 0 && e.type !== "spider";
+    const walking = !frozen && !(e.rest > 0) && Math.abs(e.vx) > 0;
+    const stunned = e.type === "beetle" && e.stun > 0;
+    const legSwing = walking ? Math.sin(time * (e.charging ? 22 : 14)) : 0;
+    ctx.save(); ctx.translate(e.x, e.y); if (flip) ctx.scale(-1, 1);
+    if (stunned) ctx.rotate(Math.PI);
+    if (e.type === "beetle") {
+      ctx.strokeStyle = "#2b2232"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) { const s = legSwing * (i % 2 ? 1 : -1) * 2.2; ctx.beginPath(); ctx.moveTo(-6 + i * 6, 1); ctx.lineTo(-7 + i * 6 + s, 9); ctx.stroke(); }
+      ctx.lineCap = "butt";
+      const shell = ctx.createLinearGradient(0, -14, 0, 2); shell.addColorStop(0, "#5b8fb8"); shell.addColorStop(1, "#1d3b57");
+      ctx.fillStyle = shell; ctx.beginPath(); ctx.ellipse(0, -4, 14, 10, 0, Math.PI, 0); ctx.fill();
+      oval(0, -2, 14, 6, "#2c2638");
+      oval(-3, -9, 4, 2, "#9fd4f0");
+      ctx.strokeStyle = "#16283a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, -4); ctx.stroke();
+      oval(12, -2, 4.4, 4.2, "#2a2230"); oval(13.5, -3.2, 1.2, 1.2, "#ffffff");
+    } else if (e.type === "hedgehog") {
+      ctx.strokeStyle = "#5f3d2a"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 2; i++) { const s = legSwing * (i ? 1 : -1) * 2; ctx.beginPath(); ctx.moveTo(-4 + i * 8, 4); ctx.lineTo(-5 + i * 8 + s, 11); ctx.stroke(); }
+      ctx.lineCap = "butt";
+      for (let k = -3; k <= 3; k++) { const cx = k * 3.6 - 1; path([[cx - 3, -8], [cx + 0.4, -18 + Math.abs(k) * 0.8], [cx + 3, -8]], "#5f3d2a"); }
+      oval(0, -4, 13, 9, "#8b5b3f");
+      oval(10, -1, 6, 6, "#c49770"); oval(15, -1.5, 2.2, 2, "#2a2230"); oval(11, -4, 1.5, 1.5, "#1a1a1a");
+    } else {
+      ctx.strokeStyle = "#3b2f47"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 4; i++) {
+        const s = legSwing * (i % 2 ? 1 : -1) * 2;
+        ctx.beginPath(); ctx.moveTo(-2 + i * 2.5, -4); ctx.lineTo(-7 + i * 4.2, 6 + s); ctx.lineTo(-10 + i * 5, 12 + s * 0.5); ctx.stroke();
       }
+      ctx.lineCap = "butt";
+      oval(-7, -5, 7, 6, "#4a3c58"); oval(0, -6, 8, 7, "#715c7a"); oval(-1.5, -8.5, 2.5, 1.6, "#b9a4c9");
+      oval(3.3, -8, 2, 2, "#ffffff"); oval(5.6, -6.6, 2, 2, "#ffffff"); oval(4, -8, 1, 1, "#111111");
     }
-    for(const spring of map.springs)if(visible(spring.x)){
-      if(TowerArt.spring(ctx,spring.x-20,spring.y-35,40,35))continue;
-      oval(spring.x,spring.y-5,7,8,"#edcc9b");oval(spring.x,spring.y-13,19,8,"#f66d59");oval(spring.x-6,spring.y-16,3,2,"#fff1cf");
+    ctx.restore();
+  }
+  function drawEnemy(e) {
+    if (e.type === "bee") {
+      const wing = reduced.matches || powers.frost || e.stun ? 4 : 4 + 3 * Math.abs(Math.sin(time * 37));
+      oval(e.x - 5, e.y - 8, 9, wing, "#e5f8ffcf", -0.42);
+      oval(e.x + 3, e.y - 9, 8, wing, "#d2edffdc", 0.37);
+      oval(e.x, e.y, 13, 7, powers.frost ? "#a4eaff" : "#f7bb48");
+      for (const stripe of [-6, 0, 5]) oval(e.x + stripe, e.y, 1.7, 6, "#674439");
+      oval(e.x + 9, e.y - 2, 2.2, 2.1, "#171b20");
+      return;
     }
-    const flag=map.checkpoint;
-    if(visible(flag.x)&&!(checkpoint&&TowerArt.flag(ctx,flag.x,flag.y-58,45,58))){
-      line(flag.x,flag.y,flag.x,flag.y-56,"#e3c685",3);
-      path([[flag.x,flag.y-56],[flag.x+30,flag.y-49],[flag.x,flag.y-34]],checkpoint?"#ffd26c":"#796962");
+    if (e.type === "owl") {
+      const flap = reduced.matches ? 0 : Math.sin(time * 8) * 9;
+      oval(e.x - 27, e.y - 5, 31, 11, "#8e543a", 0.39 + flap * 0.018); oval(e.x + 27, e.y - 5, 31, 11, "#8e543a", -0.39 - flap * 0.018);
+      oval(e.x, e.y, 19, 24, "#ae7250"); oval(e.x, e.y - 5, 16, 14, "#e2bc86");
+      for (const side of [-1, 1]) { oval(e.x + 6 * side, e.y - 8, 5, 5, "#ffd785"); oval(e.x + 6 * side, e.y - 8, 2, 2, "#2b2431"); }
+      if (e.boss) {
+        if (e.hp <= 2 && !e.stun) { oval(e.x - 7, e.y - 8, 2.5, 2.5, "#ff563c"); oval(e.x + 7, e.y - 8, 2.5, 2.5, "#ff563c"); }
+        if (e.stun) {
+          for (let i = 0; i < 3; i++) { const angle = time * 7 + (Math.PI * 2 / 3) * i; oval(e.x + Math.cos(angle) * 20, e.y - 30 + Math.sin(angle) * 5, 3, 2, "#ffe17a"); }
+        }
+        if (e.dive?.warning > 0) {
+          const x = clamp(e.dive.endX, camera + 22, camera + W - 22);
+          oval(x, 88 + (HEIGHT - H), 13, 13, "#ae3029");
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "bold 17px system-ui"; ctx.fillText("!", x, 94 + (HEIGHT - H)); ctx.textAlign = "left";
+        }
+        ctx.fillStyle = "#372c3d"; ctx.fillRect(e.x - 31, e.y - 39, 62, 5);
+        ctx.fillStyle = "#ff9b6d"; ctx.fillRect(e.x - 31, e.y - 39, (62 * e.hp) / 4, 5);
+      }
+      return;
     }
-    if(wall&&visible(wall.x)){
-      ctx.fillStyle="#6b777d";ctx.fillRect(wall.x,wall.y,wall.w,wall.h);
-      line(wall.x+15,wall.y,wall.x+7,wall.y+wall.h,"#372f39",3);
+    const frozen = powers.frost || e.stun > 0;
+    drawCritter(e, frozen);
+    if (frozen) { ctx.fillStyle = powers.frost ? "#a4eaff5e" : "#ffde827c"; ctx.fillRect(e.x - 20, e.y - 16, 40, 34); }
+  }
+  function legPositions(pose, phase) {
+    const hips = { nearFront: [6, 3], farFront: [4, 2], nearBack: [-6, 4], farBack: [-8, 3.5] };
+    const offsets = { nearFront: 0, farFront: Math.PI, nearBack: 0.6 * Math.PI, farBack: 1.6 * Math.PI };
+    const out = {};
+    for (const name of Object.keys(hips)) {
+      const [hx, hy] = hips[name], front = name.endsWith("Front"), theta = phase + offsets[name];
+      let fx, fy;
+      if (pose === "run") {
+        fx = hx + Math.sin(theta) * 6;
+        fy = 19 - Math.max(0, Math.cos(theta)) * 4.5;
+      } else if (pose === "air") {
+        fx = hx + (front ? 5 : -7); fy = front ? 14 : 17;
+      } else if (pose === "climb") {
+        fx = hx + (front ? 2 : -2);
+        fy = hy + (front ? -6 : -1) + Math.sin(phase + (front ? 0 : Math.PI)) * 3.2;
+      } else {
+        fx = hx + (front ? 1 : -1); fy = 19;
+      }
+      out[name] = [hx, hy, fx, fy];
     }
-    const exit=map.exit;
-        if(visible(exit.x)){
-      ctx.save();ctx.filter="brightness(.68)";
-      const doorPainted=TowerArt.door(ctx,exit.x-34,exit.y-72,69,72);
+    return out;
+  }
+  function drawLeg(leg, color) {
+    const [hx, hy, fx, fy] = leg;
+    ctx.strokeStyle = color; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo((hx + fx) / 2 + (fx < hx ? -1 : 1) * 0.8, (hy + fy) / 2); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.lineCap = "butt";
+    oval(fx + 1.2, fy + 0.6, 2.6, 1.8, color);
+  }
+  function drawTail(pose, phase) {
+    const sway = pose === "run" ? Math.sin(phase * 0.5) * 3.2 : pose === "air" ? -4 : Math.sin(time * 2.2) * 1.6;
+    const lift = pose === "air" ? -10 : 0;
+    const tip = [-30, -14 + lift + sway * 0.6], ctrl = [-22, -4 + lift + sway];
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#8f4a24"; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(-8, -1); ctx.quadraticCurveTo(ctrl[0], ctrl[1], tip[0], tip[1]); ctx.stroke();
+    ctx.strokeStyle = "#dd8446"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-8, -1); ctx.quadraticCurveTo(ctrl[0], ctrl[1], tip[0], tip[1]); ctx.stroke();
+    ctx.strokeStyle = "#f3bb7c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.quadraticCurveTo(ctrl[0] + 1, ctrl[1] - 2, tip[0] + 1, tip[1] - 2); ctx.stroke();
+    ctx.lineCap = "butt";
+  }
+  function drawSquirrel() {
+    const running = standing && !ladder && Math.abs(p.vx) > 20;
+    const airborne = !standing && !ladder;
+    const climbing = !!ladder;
+    const squash = p.squash > 0 ? p.squash : 0;
+    const phase = p.gait;
+    const lean = running ? clamp(p.vx / walk, -1, 1) * 0.1 : airborne ? clamp(p.vy / 2200, -0.22, 0.22) : 0;
+    const bob = running ? -Math.abs(Math.sin(phase)) * 2.2 : airborne ? 0 : Math.sin(time * 3.1) * 0.6;
+    const pose = climbing ? "climb" : airborne ? "air" : running ? "run" : "idle";
+    ctx.save();
+    ctx.translate(p.x, p.y - 20 + bob);
+    ctx.scale(p.face * (1 + squash * 0.8), 1 - squash * 0.9);
+    if (fever()) oval(0, 0, 31, 31, `hsla(${(time * 240) % 360},100%,70%,.34)`);
+    if (powers.gold || fever() || shield || powers.magnet) oval(0, 0, 27, 27, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
+    if (p.immune > 0 && !reduced.matches) ctx.globalAlpha = 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19));
+    ctx.rotate(lean);
+    const legs = legPositions(pose, phase);
+    drawLeg(legs.farBack, "#7a3c1f");
+    drawLeg(legs.farFront, "#7a3c1f");
+    drawTail(pose, phase);
+    const body = ctx.createLinearGradient(0, -10, 0, 9);
+    body.addColorStop(0, "#f2a060"); body.addColorStop(1, "#a25a2b");
+    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, -2, 12.5, 8.8, 0, 0, Math.PI * 2); ctx.fill();
+    oval(1.5, 3, 8, 4.6, "#f6d6a2");
+    drawLeg(legs.nearBack, "#a85a2c");
+    drawLeg(legs.nearFront, "#b8652f");
+    const head = ctx.createRadialGradient(10, -12, 1, 12, -9, 8.5);
+    head.addColorStop(0, "#ffd09a"); head.addColorStop(1, "#c06a34");
+    ctx.fillStyle = head; ctx.beginPath(); ctx.arc(12, -9, 7.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#b8643a"; ctx.beginPath(); ctx.moveTo(7.5, -14.5); ctx.lineTo(8.8, -21); ctx.lineTo(12.5, -15.2); ctx.fill();
+    oval(15.2, -10, 1.9, 2.3, "#1b1f24"); oval(15.8, -10.8, 0.7, 0.7, "#ffffff");
+    oval(19.4, -7.2, 1.3, 1.1, "#3b2a25"); oval(13.5, -5.4, 2.4, 1.4, "#ffb89a99");
+    if (ammo > 0) drawPinecone(9, 3, 0.5, 0.3);
+    if (p.throwing > 0) line(7, 3, 21, 1, "#d18450", 4.5);
+    if (powers.wings) {
+      ctx.save(); ctx.translate(0, -27); ctx.rotate(reduced.matches ? 0 : time * 12);
+      oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
       ctx.restore();
-      if(!doorPainted){
-      ctx.fillStyle=doorOpen()?"#ffcf64":"#685041";ctx.beginPath();ctx.roundRect(exit.x-26,exit.y-68,52,68,[24,24,2,2]);ctx.fill();
-      ctx.fillStyle="#53392d";ctx.beginPath();ctx.roundRect(exit.x-19,exit.y-60,38,60,[17,17,1,1]);ctx.fill();
-      line(exit.x,exit.y-56,exit.x,exit.y,doorOpen()?"#e5b659":"#3a2929",2);
-      oval(exit.x-6,exit.y-20,2.5,2.5,"#d0a465");oval(exit.x+6,exit.y-20,2.5,2.5,"#d0a465");
-      }
-    }
-    for(const item of cones)if(visible(item.x)&&(!item.hidden||powers.lantern)&&(!item.locked||!wall))drawCone(item);
-    for(const item of items)if(visible(item.x))drawItem(item);
-    for(const e of enemies)if(visible(e.x))drawEnemy(e);
-    for(const shot of shots)if(visible(shot.x)&&!TowerArt.acorn(ctx,shot.x-8,shot.y-8,16,16))oval(shot.x,shot.y,7,6,"#e0a461");
-    for(const h of [...falling,...rolls])if(visible(h.x)){
-      if(h.honey){
-        oval(h.x,h.y,5,9,"#ffae38");
-        oval(h.x-1,h.y-3,1.4,2,"#ffefb1");
-      }else if(h.icicle){
-        if(h.warning>0){
-          oval(h.x,h.y,11,11,"#a22d40");
-          ctx.fillStyle="#fff";ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillText("!",h.x,h.y+5);
-        }else{
-          path([[h.x-8,h.y-14],[h.x+7,h.y-14],[h.x+1,h.y+17]],"#b2ebff");
-          path([[h.x,h.y-13],[h.x+7,h.y-14],[h.x+1,h.y+17]],"#4595c9");
-        }
-      }else if(h.feather){
-        path([[h.x-12,h.y+10],[h.x+1,h.y-9],[h.x+10,h.y-12],[h.x+5,h.y+1]],h.returns?"#ffee9a":"#e2b08a");
-        line(h.x-10,h.y+10,h.x+7,h.y-9,"#935147",1.5);
-      }else oval(h.x,h.y,13,7,"#a35d3a");
-    }
-    for(const f of particles){
-      for(let i=0;i<7;i++){
-        const r=5+(.52-f.life)*41;
-        ctx.globalAlpha=f.life/.52;oval(f.x+Math.cos(i*.9)*r,f.y+Math.sin(i*.9)*r,2,2,f.color);
-      }
-    }
-    for(const t of trail){ctx.globalAlpha=t.life/t.max*.8;oval(t.x,t.y,3+6*t.life/t.max,3+6*t.life/t.max,t.color);}
-    ctx.globalAlpha=1;drawSquirrel();
-    ctx.font="900 15px system-ui";ctx.textAlign="center";ctx.lineWidth=4;ctx.strokeStyle="#16222acc";
-    for(const t of texts){ctx.globalAlpha=Math.min(1,t.life/.25);ctx.strokeText(t.text,t.x,t.y);ctx.fillStyle=t.color;ctx.fillText(t.text,t.x,t.y);}
-    ctx.globalAlpha=1;ctx.restore();
-    if(game.level===5){
-      const vignette=ctx.createRadialGradient(p.x-camera,p.y-22-(HEIGHT-H),powers.lantern?143:64,
-        p.x-camera,p.y-22-(HEIGHT-H),powers.lantern?355:210);
-      vignette.addColorStop(0,"#10142a00");vignette.addColorStop(1,"#10142abb");
-      ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
     }
     ctx.restore();
-    if(resultUntil&&performance.now()>=resultUntil){results.hidden=true;resultUntil=0;}
-    const active=[...Object.keys(powers),...(shield?["shield"]:[])];
-    if(powerMeter.dataset.active!==active.join(",")){
-      powerMeter.dataset.active=active.join(",");
-      powerMeter.replaceChildren(...active.map(key=>{
-        const elem=document.createElement("span");
-        elem.dataset.power=key;elem.textContent=icons[key];
-        return elem;
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0 && !reduced.matches) ctx.translate((Math.random() - 0.5) * shake * 2.4, (Math.random() - 0.5) * shake * 2.4);
+    forest();
+    ctx.save();
+    ctx.translate(-camera, -(HEIGHT - H));
+    const visible = (x) => x >= camera - 85 && x <= camera + W + 85;
+    for (let i = 0; i < platforms.length; i++) {
+      const tile = platforms[i], next = platforms[i + 1];
+      if (tile.gone) continue;
+      const merge = tile.type === "wood" && next?.type === "wood" && tile.y === next.y && tile.x + TILE === next.x && !next.gone;
+      if (visible(tile.x) || (merge && visible(next.x))) drawPlatform(merge ? { ...tile, w: TILE * 2 } : tile);
+      if (merge) i++;
+    }
+    for (const l of map.ladders) if (visible(l.x)) drawVine(l);
+    for (const sap of map.resin) if (visible(sap.x)) drawResin(sap);
+    if (game.level === 2 && visible(updraftX)) {
+      for (let i = 0; i < 9; i++) {
+        const y = GROUND - ((i * 37 + (reduced.matches ? 0 : time * 72)) % 270);
+        const x = updraftX + Math.sin(y * 0.045) * 31;
+        line(x, y, x + 9, y - 7, "#e0ffcd95", 2);
+      }
+    }
+    for (const spring of map.springs) if (visible(spring.x)) drawSpring(spring);
+    map.checkpoints.forEach((flag, index) => { if (visible(flag.x)) drawFlag(flag.x, flag.y, checkpointIndex > index); });
+    if (wall && visible(wall.x)) drawWall(wall);
+    if (visible(DOOR_X)) drawDoor();
+    if (visible(GATE_X)) drawGate();
+    for (const spot of acornSpots) if (visible(spot.x) && (!spot.hidden || powers.lantern)) drawAcorn(spot);
+    for (const item of items) if (visible(item.x)) drawItem(item);
+    for (const e of enemies) if (visible(e.x)) drawEnemy(e);
+    for (const shot of shots) if (visible(shot.x)) drawPinecone(shot.x, shot.y, 0.9, shot.spin + time * 9);
+    for (const h of [...falling, ...rolls]) if (visible(h.x)) drawHazard(h);
+    for (const d of dust) {
+      const k = Math.max(0, d.life / d.max);
+      ctx.globalAlpha = k * 0.55; oval(d.x, d.y, 2.5 + (1 - k) * 3, 1.8 + (1 - k) * 1.6, "#e8d3ac");
+    }
+    ctx.globalAlpha = 1;
+    for (const f of particles) {
+      for (let i = 0; i < 7; i++) {
+        const r = 5 + (0.52 - f.life) * 41;
+        ctx.globalAlpha = Math.max(0, f.life / 0.52);
+        oval(f.x + Math.cos(i * 0.9) * r, f.y + Math.sin(i * 0.9) * r, 2, 2, f.color);
+      }
+    }
+    for (const t of trail) { ctx.globalAlpha = (t.life / t.max) * 0.8; oval(t.x, t.y, 3 + (6 * t.life) / t.max, 3 + (6 * t.life) / t.max, t.color); }
+    ctx.globalAlpha = 1;
+    drawSquirrel();
+    ctx.font = "900 15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineWidth = 4; ctx.strokeStyle = "#16222acc";
+    for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life / 0.25); ctx.strokeText(t.text, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); }
+    ctx.globalAlpha = 1; ctx.textAlign = "left";
+    ctx.restore();
+    if (map.theme.weather === "fog") {
+      const vignette = ctx.createRadialGradient(p.x - camera, p.y - 22 - (HEIGHT - H), powers.lantern ? 143 : 64, p.x - camera, p.y - 22 - (HEIGHT - H), powers.lantern ? 355 : 210);
+      vignette.addColorStop(0, "#10142a00"); vignette.addColorStop(1, "#10142abb");
+      ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+    if (resultUntil && performance.now() >= resultUntil) { results.hidden = true; resultUntil = 0; }
+    const active = [...Object.keys(powers), ...(shield ? ["shield"] : [])];
+    if (powerMeter.dataset.active !== active.join(",")) {
+      powerMeter.dataset.active = active.join(",");
+      powerMeter.replaceChildren(...active.map((key) => {
+        const el = document.createElement("span");
+        el.dataset.power = key; el.textContent = icons[key];
+        return el;
       }));
     }
-    for(const elem of powerMeter.children){
-      const key=elem.dataset.power, remaining=key==="shield"?1:powers[key]/powerDuration[key];
-      elem.style.setProperty("--remaining",remaining);
-      elem.title=key==="shield"?"도토리 방패 1회":(itemStyle[key]?.[0]??"황금 피버")+" "+Math.ceil(powers[key])+"초";
+    for (const el of powerMeter.children) {
+      const key = el.dataset.power;
+      const remaining = key === "shield" ? 1 : powers[key] / powerDuration[key];
+      el.style.setProperty("--remaining", remaining);
+      el.title = key === "shield" ? "나뭇잎 방패 1회" : label(key) + " " + Math.ceil(powers[key]) + "초";
     }
-    metric("objective",collected+"/8");
-    metric("tower-clock",Math.floor(timer/60)+":"+String(Math.floor(timer%60)).padStart(2,"0"));
-    metric("tower-acorns",acorns);
-    metric("tower-stars",gold+"/3");
-    metric("tower-name",map.theme.name);
-    if(!finish){
-      const status=Object.keys(powers).map(key=>(itemStyle[key]?.[0]??"황금 피버")+" "+Math.ceil(powers[key])+"초");
-      if(shield)status.unshift("방패 1회");
-      if(sapSlow>0)status.unshift("벌꿀 감속");
-      if(combo>1&&time-lastCollected<=3.5)status.unshift(combo+" 콤보");
-      metric("tower-effects",status.join(" · ")||(doorOpen()?"황금 출구가 열렸습니다":checkpoint?"체크포인트 저장":"솔방울 8개를 모으세요"));
-    }
+    metric("objective", Math.min(collected, total) + "/" + total);
+    metric("tower-clock", Math.floor(timer / 60) + ":" + String(Math.floor(timer % 60)).padStart(2, "0"));
+    metric("tower-acorns", ammo);
+    metric("tower-stars", gold + "/3");
+    metric("tower-name", map.theme.season + " · " + map.theme.name);
+    if (!finish) metric("tower-effects", hint());
   }
-  game.attach({brandIntro:true,simulationStep:1/60,actionKeys:["KeyZ"],levelCount:total,setup,respawn,update,draw,
-    selected:()=>Number(selectedStage.value)||1,
-    unlock(next){if(next>unlocked){unlocked=next;game.save("unlocked",next);stageChoices(next);}},
-    press(key){if(key==="Space")jump();if(key==="KeyZ")toss();}});
+
+  function hint() {
+    const status = [];
+    if (combo > 1 && time - lastCollected <= 3.5) status.push(combo + "콤보");
+    if (sapSlow > 0) status.push("벌꿀에 끈적임");
+    if (shield) status.push("나뭇잎 방패");
+    for (const key of Object.keys(powers)) status.push(label(key) + " " + Math.ceil(powers[key]) + "초");
+    if (status.length) return status.join(" · ");
+    if (collected < total) return "도토리 " + (total - collected) + "개를 더 모으면 자물쇠 문이 열립니다";
+    if (p.x < DOOR_X) return "자물쇠가 열렸습니다. 문을 지나세요";
+    if (p.x < GATE_X - 12) return "장애물을 피해 나무 굴로 가세요";
+    if (enemies.some((e) => e.boss)) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
+    return "나무 굴에 도착했습니다";
+  }
+
+  game.attach({
+    simulationStep: 1 / 60, actionKeys: ["KeyZ"], levelCount: stages.length,
+    setup, respawn, update, draw,
+    selected: () => Number(selectedStage.value) || 1,
+    unlock(next) { if (next > unlocked) { unlocked = next; game.save("unlocked", next); stageChoices(next); } },
+    press(key) { if (key === "Space") jump(); if (key === "KeyZ") toss(); }
+  });
 })();
