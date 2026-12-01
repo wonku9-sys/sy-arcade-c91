@@ -181,6 +181,47 @@ def read_folders(plan_path, out):
     (out / "read-log.txt").write_text(text, encoding="utf-8")
 
 
+CONTENT_TYPES = {
+    ".txt": "text/plain; charset=utf-8",
+    ".md": "text/plain; charset=utf-8",
+    ".json": "application/json",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
+
+
+def put(plan_path, out):
+    """저장소의 파일을 NAS 폴더에 올린다. 같은 이름이 이미 있으면 건너뛴다(overwrite가 true일 때만 덮어씀)."""
+    spec = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
+    log = []
+    failed = False
+    for folder in spec.get("mkcol", []):
+        parts = folder.split("/")
+        for i in range(1, len(parts) + 1):
+            status, _ = call("MKCOL", url_for(parts[:i], folder=True))
+            log.append(f"폴더 {'/'.join(parts[:i])} -> {status} (201=새로 만듦, 405=이미 있음)")
+    for item in spec.get("put", []):
+        local = pathlib.Path(item["local"])
+        data = local.read_bytes()
+        segments = item["remote"].split("/")
+        parent, name = segments[:-1], segments[-1]
+        names = {e["name"] for e in list_dir(parent)}
+        if name in names and not item.get("overwrite", False):
+            log.append(f"건너뜀 (이미 있음): {item['remote']}")
+            continue
+        ctype = CONTENT_TYPES.get(local.suffix.lower(), "application/octet-stream")
+        status, _ = call("PUT", url_for(segments), headers={"Content-Type": ctype}, body=data)
+        ok = status in (200, 201, 204)
+        failed = failed or not ok
+        log.append(f"{'올림' if ok else '실패'} {status}: {item['remote']} ({len(data):,}바이트)")
+    text = "\n".join(log) + "\n"
+    print(text)
+    (out / "put-log.txt").write_text(text, encoding="utf-8")
+    if failed:
+        raise SystemExit("일부 파일을 올리지 못했습니다. 위 로그를 확인하세요.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="NAS 자료실 도구")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -196,6 +237,9 @@ def main():
     p_read = sub.add_parser("read")
     p_read.add_argument("--plan", required=True)
     p_read.add_argument("--out", required=True)
+    p_put = sub.add_parser("put")
+    p_put.add_argument("--plan", required=True)
+    p_put.add_argument("--out", required=True)
     args = parser.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -205,6 +249,8 @@ def main():
         export(args.plan, out)
     elif args.cmd == "read":
         read_folders(args.plan, out)
+    elif args.cmd == "put":
+        put(args.plan, out)
     else:
         organize(args.plan, out, args.dry_run)
 
