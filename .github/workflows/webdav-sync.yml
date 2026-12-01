@@ -1,0 +1,37 @@
+name: WebDAV sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package arcade build (internal reference art excluded)
+        run: |
+          cd arcade
+          zip -qr "$RUNNER_TEMP/sy-arcade-c91-build.zip" . -x "시안/*"
+          ls -la "$RUNNER_TEMP/sy-arcade-c91-build.zip"
+
+      - name: Upload to WebDAV
+        env:
+          WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
+          WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
+          WEBDAV_PASS: ${{ secrets.WEBDAV_PASS }}
+          DEST_DIR: "004"
+        run: |
+          set -euo pipefail
+          base="${WEBDAV_URL%/}/"
+          # Create the folder if missing (ignore "already exists").
+          curl -sS -u "$WEBDAV_USER:$WEBDAV_PASS" -X MKCOL "${base}${DEST_DIR}/" -o /dev/null || true
+          curl -sS --fail -u "$WEBDAV_USER:$WEBDAV_PASS" \
+            -T "$RUNNER_TEMP/sy-arcade-c91-build.zip" \
+            "${base}${DEST_DIR}/sy-arcade-c91-build.zip"
+          echo "Uploaded to ${DEST_DIR}/ on WebDAV"
