@@ -4,10 +4,16 @@
   const canvas=document.getElementById("board"),ctx=canvas.getContext("2d");
   const status=document.getElementById("turn"),select=document.getElementById("theme");
   const computer=document.getElementById("computer"),undo=document.getElementById("undo");
-  // 고해상도 화면에서도 바둑알이 흐려지지 않도록 실제 픽셀 수를 맞춘다 (최대 2.5배).
-  const scale=Math.min(2.5,window.devicePixelRatio||1);
-  canvas.width=Math.round(480*scale);canvas.height=Math.round(480*scale);
-  ctx.setTransform(scale,0,0,scale,0,0);
+  // 캔버스 픽셀 수를 화면에 실제로 그려지는 크기 × 기기 배율에 맞춘다.
+  // 판 좌표는 항상 480 기준으로 그리고, 픽셀 수만 화면 크기에 따라 바뀐다.
+  function fit(){
+    const shown=canvas.getBoundingClientRect().width||480;
+    const pixels=Math.round(Math.min(2400,Math.max(480,shown*(window.devicePixelRatio||1))));
+    if(canvas.width!==pixels){canvas.width=pixels;canvas.height=pixels;}
+    const k=pixels/480;ctx.setTransform(k,0,0,k,0,0);
+  }
+  fit();
+  window.addEventListener("resize",()=>{fit();draw();});
   const skins=[
     ["카야 원목","#c69359","#663c25"],["검정 무광과 금","#263039","#c9aa68"],
     ["사이버펑크 네온","#10182e","#42dff1"],["파스텔 크림","#f4e9d5","#9b806e"],
@@ -101,6 +107,7 @@
     ctx.fillStyle=black?"#ffffff3a":"#ffffffb8";ctx.fill();
   }
   function draw() {
+    fit();
     const index=Number(select.value);
     const [,base,grid]=skins[index];
     paintBoard(base,grid);

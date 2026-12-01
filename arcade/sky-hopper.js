@@ -742,7 +742,7 @@ function gameOver(reason) {
   const parts = [`${reason}`, `고도 ${alt}m`, `별 조각 ${P.stars}개`, `점수 ${fmt(score)}`];
   if (newBest) parts.push("새 최고 고도!");
   if (alt >= target && readStr("dailyDay", "") === todayKey()) parts.push("오늘의 목표 달성!");
-  screen("over", "게임 종료", parts.join(" · "), "한 판 더 (Space)");
+  screen("over", "게임 종료", parts.join(" · "), "한 판 더 (스페이스)");
   $("pause").disabled = true;
   updateHud();
 }

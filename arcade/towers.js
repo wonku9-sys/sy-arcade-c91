@@ -6,18 +6,18 @@
 //   도토리: 다람쥐의 겨울 식량이라 모아야 하는 목표다.
 //   솔방울: 먹지 않고 던지는 무기다. 적을 기절시키고, 쓰러진 가지 벽을 부수고, 부엉이를 쫓는다.
 //   층 문: 도토리 자물쇠다. 칸 8개를 도토리로 채워야 열리고, 채워지는 칸이 문에 보인다.
-//   문 뒤 구간: 나무에 사는 위험이다. 떨어지는 통나무, 벌, 덩굴 거미, 고드름, 부엉이.
+//   문 뒤 구간: 나무에 사는 위험이다. 굴러오는 통나무, 벌, 딱정벌레, 고슴도치, 고드름(7·8층), 부엉이. 덩굴 거미는 중간 층의 덩굴에 있다.
 //   계절: 나무는 위로 갈수록 추워서 아래는 봄, 꼭대기는 겨울이다.
 //   제한 시간: 겨울이 오기까지 남은 시간이다. 0이 되면 겨울이 와서 나무 표식으로 돌아간다.
 //   꼭대기: 겨울 굴은 부엉이 대장이 차지했다. 쓰러뜨려야 들어갈 수 있다.
 
 const SquirrelTower = (() => {
-  const TILE = 48, COLUMNS = 186, ROWS = 12, WIDTH = TILE * COLUMNS, HEIGHT = TILE * ROWS;
+  const TILE = 48, COLUMNS = 312, ROWS = 12, WIDTH = TILE * COLUMNS, HEIGHT = TILE * ROWS;
   const GROUND = 528, MIDDLE = 432, TOP = 336;
-  const DOOR_COL = 147, GATE_COL = 183;
+  const DOOR_COL = 244, GATE_COL = 300;
   const DOOR_X = DOOR_COL * TILE, GATE_X = GATE_COL * TILE + 24;
   const LOCK_SLOTS = 8;
-  const SECTIONS = [4, 16, 28, 40, 52, 64, 76, 88, 100, 112, 124, 135];
+  const SECTIONS = [4, 16, 28, 40, 52, 64, 76, 88, 100, 112, 124, 135, 147, 159, 171, 183, 195, 207, 219, 231];
 
   // 층 = 계절. 아래(봄)에서 위(겨울)로 갈수록 추워진다.
   const stages = [
@@ -32,24 +32,24 @@ const SquirrelTower = (() => {
   ];
   // [종류, 열, 높이(ground/middle)]
   const ITEMS = [
-    [["pinecone", 7, "ground"], ["magnet", 21, "middle"], ["wings", 56, "ground"]],
-    [["wings", 17, "middle"], ["magnet", 44, "middle"], ["pinecone", 55, "ground"], ["wings", 79, "ground"]],
-    [["pinecone", 7, "ground"], ["magnet", 33, "middle"], ["shield", 44, "middle"], ["pinecone", 75, "ground"]],
-    [["wings", 17, "middle"], ["pinecone", 31, "ground"], ["frost", 44, "middle"], ["shield", 65, "middle"], ["poison", 79, "ground"]],
-    [["lantern", 8, "ground"], ["frost", 31, "ground"], ["lantern", 65, "middle"], ["pinecone", 64, "ground"], ["poison", 79, "ground"]],
-    [["shield", 7, "ground"], ["pinecone", 31, "ground"], ["wings", 64, "ground"], ["shield", 79, "ground"]],
-    [["frost", 7, "ground"], ["wings", 17, "middle"], ["pinecone", 40, "ground"], ["frost", 64, "ground"], ["shield", 79, "ground"]],
-    [["pinecone", 7, "ground"], ["wings", 17, "middle"], ["magnet", 44, "middle"], ["shield", 90, "middle"], ["pinecone", 92, "ground"]]
+    [["pinecone", 7, "ground"], ["magnet", 21, "middle"], ["wings", 56, "ground"], ["pinecone", 188, "ground"], ["shield", 236, "middle"]],
+    [["wings", 17, "middle"], ["magnet", 44, "middle"], ["pinecone", 55, "ground"], ["wings", 79, "ground"], ["frost", 200, "middle"], ["pinecone", 224, "ground"]],
+    [["pinecone", 7, "ground"], ["magnet", 33, "middle"], ["shield", 44, "middle"], ["pinecone", 75, "ground"], ["magnet", 212, "middle"], ["pinecone", 229, "ground"]],
+    [["wings", 17, "middle"], ["pinecone", 31, "ground"], ["frost", 44, "middle"], ["shield", 65, "middle"], ["poison", 79, "ground"], ["lantern", 209, "ground"], ["wings", 233, "middle"]],
+    [["lantern", 8, "ground"], ["frost", 31, "ground"], ["lantern", 65, "middle"], ["pinecone", 64, "ground"], ["poison", 79, "ground"], ["frost", 217, "ground"], ["pinecone", 237, "ground"]],
+    [["shield", 7, "ground"], ["pinecone", 31, "ground"], ["wings", 64, "ground"], ["shield", 79, "ground"], ["shield", 201, "ground"], ["pinecone", 225, "ground"]],
+    [["frost", 7, "ground"], ["wings", 17, "middle"], ["pinecone", 40, "ground"], ["frost", 64, "ground"], ["shield", 79, "ground"], ["frost", 197, "ground"], ["wings", 221, "middle"]],
+    [["pinecone", 7, "ground"], ["wings", 17, "middle"], ["magnet", 44, "middle"], ["shield", 90, "middle"], ["pinecone", 92, "ground"], ["pinecone", 205, "ground"], ["shield", 234, "middle"]]
   ];
   const PATROLS = [
-    ["beetle", "beetle", "beetle", "beetle", "hedgehog"],
-    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog"],
-    ["beetle", "hedgehog", "beetle", "hedgehog", "beetle"],
-    ["beetle", "hedgehog", "hedgehog", "beetle", "hedgehog"],
-    ["beetle", "beetle", "hedgehog", "beetle", "beetle"],
-    ["hedgehog", "hedgehog", "beetle", "hedgehog", "hedgehog"],
-    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog"],
-    ["hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"]
+    ["beetle", "beetle", "beetle", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"],
+    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"],
+    ["beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle"],
+    ["beetle", "hedgehog", "hedgehog", "beetle", "hedgehog", "beetle", "beetle", "hedgehog", "beetle"],
+    ["beetle", "beetle", "hedgehog", "beetle", "beetle", "hedgehog", "beetle", "beetle", "hedgehog"],
+    ["hedgehog", "hedgehog", "beetle", "hedgehog", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"],
+    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "beetle"],
+    ["hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"]
   ];
 
   function makeMap(level) {
@@ -62,8 +62,9 @@ const SquirrelTower = (() => {
 
     fill(0, COLUMNS - 1, 11, plank);
     if (level >= 2) for (const col of [19, 42, 67, 86, 109, 128]) hole(col);
-    hole(157);
-    hole(170);
+    hole(DOOR_COL + 10);
+    hole(DOOR_COL + 23);
+    hole(DOOR_COL + 44);
 
     SECTIONS.forEach((col, index) => {
       const span = 7 + ((index + level) % 3);
@@ -76,20 +77,24 @@ const SquirrelTower = (() => {
       if (index === 1 || index === 5 || index === 9) acorns.push({ x: (col + 3) * TILE + 24, y: TOP - 36, gold: true });
       if (index >= 2 && index % 2 === 0)
         enemies.push({ type: PATROLS[level - 1][index / 2 - 1], x: (col + 3) * TILE, y: MIDDLE - 12, low: (col + 1) * TILE, high: (col + span) * TILE, vx: 72 + level * 10 });
-      if ((level === 5 && [2, 4, 5, 7, 9, 10].includes(index)) || ((level === 4 || level === 8) && [5, 9].includes(index)))
+      if ((level === 5 && [2, 4, 5, 7, 9, 10, 13, 16].includes(index)) || ((level === 4 || level === 8) && [5, 9, 13, 17].includes(index)))
         enemies.push({ type: "spider", x: (col + span - 1) * TILE + 24, y: TOP + 16, low: TOP + 12, high: MIDDLE - 12, vx: 62 });
       if (level >= 4 && [3, 7, 10].includes(index)) tilemap[9][col + 3] = "rot";
       if (index === 1 || index === 4 || index === 6 || index === 9) springs.push({ x: (col + 2) * TILE + 24, y: GROUND });
       if ((level === 3 || level === 5) && index >= 3 && index % 2 === 1) resin.push({ x: (col + 1) * TILE, y: GROUND, w: 82 });
     });
 
-    // 문 뒤 장애물 구간: 징검다리, 구덩이, 튀는 버섯, 통나무, 벌, 고드름
-    for (const [from, to, row] of [[151, 153, 9], [160, 162, 9], [163, 165, 7], [167, 169, 9], [175, 177, 9]]) fill(from, to, row, plank);
-    if (level >= 4) tilemap[9][161] = "rot";
-    springs.push({ x: 164 * TILE + 24, y: GROUND });
-    enemies.push({ type: "beetle", x: 155 * TILE, y: GROUND - 12, low: 153 * TILE, high: 156 * TILE, vx: 84 + level * 6 });
-    enemies.push({ type: "hedgehog", x: 173 * TILE, y: GROUND - 12, low: 172 * TILE, high: 179 * TILE, vx: 70 + level * 5 });
-    if (level >= 3) enemies.push({ type: "bee", x: 166 * TILE, y: TOP - 43, low: 160 * TILE, high: 176 * TILE, vx: 94, next: 1.2 });
+    // 문 뒤 장애물 구간 (문 열부터 나무 굴까지 56칸): 징검다리, 구덩이, 튀는 버섯, 통나무, 벌, 고드름, 굴러오는 딱정벌레와 고슴도치
+    const G = DOOR_COL;
+    for (const [from, to, row] of [[4, 6, 9], [13, 15, 9], [16, 18, 7], [20, 22, 9], [28, 30, 9], [33, 35, 9], [38, 40, 9], [41, 43, 7], [46, 48, 9], [51, 53, 9]]) fill(G + from, G + to, row, plank);
+    if (level >= 4) tilemap[9][G + 14] = "rot";
+    if (level >= 6) tilemap[9][G + 40] = "rot";
+    springs.push({ x: (G + 17) * TILE + 24, y: GROUND }, { x: (G + 36) * TILE + 24, y: GROUND });
+    enemies.push({ type: "beetle", x: (G + 8) * TILE, y: GROUND - 12, low: (G + 6) * TILE, high: (G + 9) * TILE, vx: 84 + level * 6 });
+    enemies.push({ type: "hedgehog", x: (G + 26) * TILE, y: GROUND - 12, low: (G + 25) * TILE, high: (G + 32) * TILE, vx: 70 + level * 5 });
+    enemies.push({ type: "hedgehog", x: (G + 50) * TILE, y: GROUND - 12, low: (G + 49) * TILE, high: (G + 54) * TILE, vx: 74 + level * 5 });
+    if (level >= 3) enemies.push({ type: "bee", x: (G + 19) * TILE, y: TOP - 43, low: (G + 13) * TILE, high: (G + 29) * TILE, vx: 94, next: 1.2 });
+    if (level >= 4) enemies.push({ type: "bee", x: (G + 40) * TILE, y: TOP - 43, low: (G + 33) * TILE, high: (G + 46) * TILE, vx: 100, next: 1.6 });
     if (level === 3) for (const col of [28, 60, 80]) enemies.push({ type: "bee", x: col * TILE, y: TOP - 43, low: (col - 1) * TILE, high: (col + 3) * TILE, vx: 94, next: 1.2 });
     if ([5, 7, 8].includes(level)) {
       const boss = level === 8;
@@ -101,7 +106,7 @@ const SquirrelTower = (() => {
     const platforms = tilemap.flatMap((row, y) => row.flatMap((type, x) => (type ? [{ x: x * TILE, y: y * TILE, w: TILE, type }] : [])));
     return {
       level, theme, tilemap, platforms, ladders, acorns, items, enemies, resin, springs,
-      checkpoints: [{ x: 92 * TILE + 24, y: GROUND }, { x: 149 * TILE + 24, y: GROUND }],
+      checkpoints: [{ x: 92 * TILE + 24, y: GROUND }, { x: (DOOR_COL + 2) * TILE + 24, y: GROUND }, { x: (DOOR_COL + 12) * TILE + 24, y: GROUND }],
       door: { x: DOOR_X, y: GROUND - 120, w: 26, h: 120 },
       exit: { x: GATE_X, y: GROUND },
       // 쓰러진 가지 벽: 솔방울을 던져 부순다. 벽 뒤에 황금 도토리가 있다.
@@ -116,7 +121,7 @@ if (typeof module !== "undefined") module.exports = SquirrelTower;
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
     "다람쥐 탑 등반",
-    "겨울이 오기 전에 폭풍에 흩어진 도토리를 되찾아 나무 꼭대기의 겨울 굴로 옮기세요. 층마다 도토리 8개로 자물쇠 문을 열고, 문 뒤의 장애물 구간을 지나 나무 굴에 닿으면 다음 층입니다. 솔방울은 던져서 적을 막습니다. ↑↓ 덩굴 타기 · 스페이스 점프 · Z 솔방울 던지기",
+    "다람쥐의 겨울 식량인 도토리가 폭풍에 창고와 함께 흩어졌습니다. 층마다 창고 문은 도토리 8개를 채워야 열리는 자물쇠로 잠겨 있고, 문 뒤의 긴 장애물 구간을 지나 나무 굴에 닿으면 다음 층입니다. 솔방울은 먹지 않고 던져서 적을 기절시키고 가지 벽을 부숩니다. ← → 이동 · ↑↓ 덩굴 타기 · 스페이스 점프 · Z 솔방울 던지기",
     "Squirrel Tower Climb"
   );
   const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
@@ -271,7 +276,7 @@ if (typeof window !== "undefined") (() => {
     if (standing && Math.abs(p.vx) > 20) {
       // 다리 동작은 실제 이동 거리에 맞춰 진행한다.
       const before = Math.floor(p.gait / Math.PI);
-      p.gait += Math.abs(p.vx) * dt * 0.062;
+      p.gait += Math.abs(p.vx) * dt * 0.078;
       if (Math.floor(p.gait / Math.PI) !== before && !sticky) puff(p.x - p.face * 7, p.y);
     }
     p.grace = standing ? 0.1 : Math.max(0, p.grace - dt);
@@ -910,8 +915,8 @@ if (typeof window !== "undefined") (() => {
       const [hx, hy] = hips[name], front = name.endsWith("Front"), theta = phase + offsets[name];
       let fx, fy;
       if (pose === "run") {
-        fx = hx + Math.sin(theta) * 6;
-        fy = 19 - Math.max(0, Math.cos(theta)) * 4.5;
+        fx = hx + Math.sin(theta) * 9.5;
+        fy = 19.5 - Math.max(0, Math.cos(theta)) * 7;
       } else if (pose === "air") {
         fx = hx + (front ? 5 : -7); fy = front ? 14 : 17;
       } else if (pose === "climb") {
@@ -932,7 +937,7 @@ if (typeof window !== "undefined") (() => {
     oval(fx + 1.2, fy + 0.6, 2.6, 1.8, color);
   }
   function drawTail(pose, phase) {
-    const sway = pose === "run" ? Math.sin(phase * 0.5) * 3.2 : pose === "air" ? -4 : Math.sin(time * 2.2) * 1.6;
+    const sway = pose === "run" ? Math.sin(phase) * 4.6 : pose === "air" ? -4 : Math.sin(time * 2.2) * 1.6;
     const lift = pose === "air" ? -10 : 0;
     const tip = [-30, -14 + lift + sway * 0.6], ctrl = [-22, -4 + lift + sway];
     ctx.lineCap = "round";
@@ -947,8 +952,8 @@ if (typeof window !== "undefined") (() => {
     const climbing = !!ladder;
     const squash = p.squash > 0 ? p.squash : 0;
     const phase = p.gait;
-    const lean = running ? clamp(p.vx / walk, -1, 1) * 0.1 : airborne ? clamp(p.vy / 2200, -0.22, 0.22) : 0;
-    const bob = running ? -Math.abs(Math.sin(phase)) * 2.2 : airborne ? 0 : Math.sin(time * 3.1) * 0.6;
+    const lean = running ? clamp(p.vx / walk, -1, 1) * 0.16 : airborne ? clamp(p.vy / 2200, -0.22, 0.22) : 0;
+    const bob = running ? -Math.abs(Math.sin(phase)) * 3.4 : airborne ? 0 : Math.sin(time * 3.1) * 0.6;
     const pose = climbing ? "climb" : airborne ? "air" : running ? "run" : "idle";
     ctx.save();
     ctx.translate(p.x, p.y - 20 + bob);
@@ -978,6 +983,15 @@ if (typeof window !== "undefined") (() => {
     if (powers.wings) {
       ctx.save(); ctx.translate(0, -27); ctx.rotate(reduced.matches ? 0 : time * 12);
       oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
+      ctx.restore();
+    }
+    // 빠르게 달릴 때 몸 뒤로 나는 바람 줄
+    if (running && Math.abs(p.vx) > 190 && !reduced.matches) {
+      ctx.save(); ctx.strokeStyle = "#ffffff70"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        const y = p.y - 30 + i * 10 + Math.sin(p.gait + i) * 1.2, x = p.x - p.face * (20 + i * 6);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.face * (14 + i * 5), y); ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.restore();
@@ -1074,8 +1088,10 @@ if (typeof window !== "undefined") (() => {
     if (status.length) return status.join(" · ");
     if (collected < total) return "도토리 " + (total - collected) + "개를 더 모으면 자물쇠 문이 열립니다";
     if (p.x < DOOR_X) return "자물쇠가 열렸습니다. 문을 지나세요";
+    const bossAlive = enemies.some((e) => e.boss);
+    if (bossAlive && p.x > GATE_X - 420) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
     if (p.x < GATE_X - 12) return "장애물을 피해 나무 굴로 가세요";
-    if (enemies.some((e) => e.boss)) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
+    if (bossAlive) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
     return "나무 굴에 도착했습니다";
   }
 

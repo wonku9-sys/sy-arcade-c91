@@ -8,7 +8,7 @@
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
     "중력 슬링샷",
-    "중력이 휘는 우주에서 혜성을 쏘아 적 편대를 무너뜨리세요. 화면을 누른 채 아래로 당겼다 놓으면 발사되며, Space로 키보드 조준 발사도 됩니다. 행성과 블랙홀이 궤적을 휘게 합니다. 편대가 붉은 선을 넘으면 기회를 잃습니다.",
+    "중력이 휘는 우주에서 혜성을 쏘아 적 편대를 무너뜨리세요. 화면을 누른 채 아래로 당겼다 놓으면 발사되며, 스페이스로 키보드 조준 발사도 됩니다. 행성과 블랙홀이 궤적을 휘게 합니다. 편대가 붉은 선을 넘으면 기회를 잃습니다.",
     "Gravity Slingshot"
   );
   const { ctx, keys, W, H, clamp, tone, score, metric, lose, advance } = game;

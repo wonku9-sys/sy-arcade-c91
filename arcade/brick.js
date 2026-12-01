@@ -87,7 +87,7 @@ const BrickStages = (() => {
 if (typeof module !== "undefined") module.exports = BrickStages;
 
 if (typeof window !== "undefined") (() => {
-  const game = Arcade.create("프리즘 벽돌깨기","빛을 잃은 프리즘 성채. 공을 튕겨 벽돌을 깨고 빛을 되찾으세요. 100개 스테이지. 마름모가 있는 프리즘을 맞혀 공의 방향을 틀고 통로를 공략하세요. 주황색 폭탄을 맞히면 주변 벽돌도 터집니다. 화면을 누르거나 Space로 공을 발사하세요.","Prism Brick Breaker");
+  const game = Arcade.create("프리즘 벽돌깨기","빛을 잃은 프리즘 성채. 공을 튕겨 벽돌을 깨고 빛을 되찾으세요. 100개 스테이지. 마름모가 있는 프리즘을 맞혀 공의 방향을 틀고 통로를 공략하세요. 주황색 폭탄을 맞히면 주변 벽돌도 터집니다. 화면을 누르거나 스페이스로 공을 발사하세요.","Prism Brick Breaker");
   const {ctx,keys,W,H,clamp,score,tone,lose,advance,gainLife,metric} = game;
   const select = document.getElementById("stage-select");
   const normalRadius=6,paddleY=490;
@@ -587,7 +587,7 @@ if (typeof window !== "undefined") (() => {
     const orbColor=powers.bomb?"#ff9748":powers.pierce?"#ff86ce":powers.large?"#ffb260":powers.slow?"#62edbb":refraction>0?"#ffe292":theme.orb;
     for(const ball of balls)drawBall(ball,orbColor);
     if(balls.some(ball=>ball.held)&&game.mode==="playing"){
-      ctx.textAlign="center";ctx.font="14px system-ui";ctx.fillStyle="#a8cacc";ctx.fillText("SPACE / 터치로 발사",W/2,518);
+      ctx.textAlign="center";ctx.font="14px system-ui";ctx.fillStyle="#a8cacc";ctx.fillText("스페이스 / 터치로 발사",W/2,518);
     }
     ctx.restore();
   }
