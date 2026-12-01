@@ -4,6 +4,7 @@
 fetch    : 004 게임폴더 아래의 목록을 만들고 파일을 내려받습니다. 읽기만 합니다.
 organize : 계획 파일(JSON)대로 폴더를 만들고 파일을 옮깁니다.
            파일은 지우지 않습니다. 같은 이름이 이미 있으면 덮어쓰지 않고 건너뜁니다(Overwrite: F).
+export   : 계획 파일의 "export" 목록에 적힌 파일만 내려받습니다. 읽기만 합니다.
 """
 import argparse
 import base64
@@ -141,6 +142,18 @@ def organize(plan_path, out, dry_run):
         print("\n".join(lines))
 
 
+def export(plan_path, out):
+    spec = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
+    for item in spec.get("export", []):
+        status, data = call("GET", url_for(item["from"].split("/")))
+        if status != 200:
+            raise SystemExit(f"내려받기 실패 {status}: {item['from']}")
+        target = out / item["to"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        print(f"받음 {len(data):,}바이트: {item['to']}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="NAS 자료실 도구")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -150,11 +163,16 @@ def main():
     p_org.add_argument("--plan", required=True)
     p_org.add_argument("--out", required=True)
     p_org.add_argument("--dry-run", action="store_true")
+    p_exp = sub.add_parser("export")
+    p_exp.add_argument("--plan", required=True)
+    p_exp.add_argument("--out", required=True)
     args = parser.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     if args.cmd == "fetch":
         fetch(out)
+    elif args.cmd == "export":
+        export(args.plan, out)
     else:
         organize(args.plan, out, args.dry_run)
 

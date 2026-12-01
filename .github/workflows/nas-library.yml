@@ -1,20 +1,24 @@
-name: NAS library (fetch / organize)
+name: NAS library (fetch / organize / export)
 
-# 수동 실행만 합니다. fetch는 읽기만 하고, organize는 계획 파일대로 옮기기만 합니다(지우지 않음).
+# 수동 실행만 합니다.
+# fetch: 목록과 파일 받기(읽기만). organize-dry-run: 이동 미리보기. organize: 계획대로 옮기기(지우지 않음).
+# export: 계획 파일의 export 목록만 받아 임시 가지 nas-export에 올립니다. main은 건드리지 않습니다.
+
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "fetch: 목록과 파일 받기 / organize-dry-run: 이동 미리보기 / organize: 계획대로 폴더 정리"
+        description: "fetch: 목록과 파일 받기 / organize-dry-run: 이동 미리보기 / organize: 계획대로 폴더 정리 / export: 지정한 파일을 nas-export 가지로 올리기"
         type: choice
         options:
           - fetch
           - organize-dry-run
           - organize
+          - export
         default: fetch
         required: true
       plan:
-        description: "정리 계획 파일 (저장소 안 경로)"
+        description: "계획 파일 (저장소 안 경로). export는 export 목록이 든 파일을 씁니다"
         type: string
         default: tools/nas-plan.json
         required: false
@@ -24,6 +28,7 @@ permissions:
 
 jobs:
   library:
+    if: inputs.mode != 'export'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,3 +59,33 @@ jobs:
           name: nas-library-${{ inputs.mode }}
           path: out/
           retention-days: 14
+
+  export:
+    if: inputs.mode == 'export'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # 임시 가지 nas-export에만 올립니다
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download files listed in the export plan
+        env:
+          WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
+          WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
+          WEBDAV_PASS: ${{ secrets.WEBDAV_PASS }}
+          PLAN: ${{ inputs.plan }}
+        run: |
+          set -euo pipefail
+          python3 tools/nas_library.py export --plan "$PLAN" --out export-out
+
+      - name: Push to temporary branch nas-export
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan nas-export
+          git rm -r -q -f . || true
+          cp -r export-out nas-export-files
+          git add -f nas-export-files
+          git commit -q -m "임시: NAS에서 내보낸 파일"
+          git push -f origin nas-export
