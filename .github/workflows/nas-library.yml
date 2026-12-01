@@ -8,13 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "fetch: 목록과 파일 받기 / organize-dry-run: 이동 미리보기 / organize: 계획대로 폴더 정리 / export: 지정한 파일을 nas-export 가지로 올리기"
+        description: "fetch: 목록과 파일 받기 / organize-dry-run: 이동 미리보기 / organize: 계획대로 폴더 정리 / export: 지정한 파일을 nas-export 가지로 올리기 / read: 폴더 안 text 파일 내용을 로그에 출력"
         type: choice
         options:
           - fetch
           - organize-dry-run
           - organize
           - export
+          - read
         default: fetch
         required: true
       plan:
@@ -50,6 +51,8 @@ jobs:
               python3 tools/nas_library.py organize --plan "$PLAN" --out out --dry-run ;;
             organize)
               python3 tools/nas_library.py organize --plan "$PLAN" --out out ;;
+            read)
+              python3 tools/nas_library.py read --plan "$PLAN" --out out ;;
           esac
 
       - name: Save results

@@ -5,6 +5,7 @@ fetch    : 004 게임폴더 아래의 목록을 만들고 파일을 내려받습
 organize : 계획 파일(JSON)대로 폴더를 만들고 파일을 옮깁니다.
            파일은 지우지 않습니다. 같은 이름이 이미 있으면 덮어쓰지 않고 건너뜁니다(Overwrite: F).
 export   : 계획 파일의 "export" 목록에 적힌 파일만 내려받습니다. 읽기만 합니다.
+read     : 계획 파일의 "read" 목록 폴더 안의 목록과 text 파일 내용을 로그에 출력합니다. 읽기만 합니다.
 """
 import argparse
 import base64
@@ -154,6 +155,32 @@ def export(plan_path, out):
         print(f"받음 {len(data):,}바이트: {item['to']}")
 
 
+def read_folders(plan_path, out):
+    """읽기 전용: 폴더 목록과 작은 text 파일(.txt, .md) 내용을 로그에 출력한다."""
+    spec = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
+    chunks = []
+    for folder in spec.get("read", []):
+        items = collect(folder.split("/"), max_depth=3)
+        chunks.append(f"[폴더] {folder}")
+        chunks.extend(listing_lines(items))
+        for it in items:
+            if it["dir"] or not it["path"].lower().endswith((".txt", ".md")):
+                continue
+            if it["size"] > 200_000:
+                chunks.append(f"(큰 파일이라 건너뜀: {it['path']})")
+                continue
+            status, data = call("GET", url_for(it["segments"]))
+            if status != 200:
+                chunks.append(f"읽기 실패 {status}: {it['path']}")
+                continue
+            chunks.append(f"===== 시작: {it['path']} =====")
+            chunks.append(data.decode("utf-8", errors="replace").rstrip("\n"))
+            chunks.append(f"===== 끝: {it['path']} =====")
+    text = "\n".join(chunks) + "\n"
+    print(text)
+    (out / "read-log.txt").write_text(text, encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description="NAS 자료실 도구")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -166,6 +193,9 @@ def main():
     p_exp = sub.add_parser("export")
     p_exp.add_argument("--plan", required=True)
     p_exp.add_argument("--out", required=True)
+    p_read = sub.add_parser("read")
+    p_read.add_argument("--plan", required=True)
+    p_read.add_argument("--out", required=True)
     args = parser.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -173,6 +203,8 @@ def main():
         fetch(out)
     elif args.cmd == "export":
         export(args.plan, out)
+    elif args.cmd == "read":
+        read_folders(args.plan, out)
     else:
         organize(args.plan, out, args.dry_run)
 
