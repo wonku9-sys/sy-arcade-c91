@@ -1,0 +1,56 @@
+name: NAS library (fetch / organize)
+
+# 수동 실행만 합니다. fetch는 읽기만 하고, organize는 계획 파일대로 옮기기만 합니다(지우지 않음).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "fetch: 목록과 파일 받기 / organize-dry-run: 이동 미리보기 / organize: 계획대로 폴더 정리"
+        type: choice
+        options:
+          - fetch
+          - organize-dry-run
+          - organize
+        default: fetch
+        required: true
+      plan:
+        description: "정리 계획 파일 (저장소 안 경로)"
+        type: string
+        default: tools/nas-plan.json
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run NAS library task
+        env:
+          WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
+          WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
+          WEBDAV_PASS: ${{ secrets.WEBDAV_PASS }}
+          MODE: ${{ inputs.mode }}
+          PLAN: ${{ inputs.plan }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          case "$MODE" in
+            fetch)
+              python3 tools/nas_library.py fetch --out out ;;
+            organize-dry-run)
+              python3 tools/nas_library.py organize --plan "$PLAN" --out out --dry-run ;;
+            organize)
+              python3 tools/nas_library.py organize --plan "$PLAN" --out out ;;
+          esac
+
+      - name: Save results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nas-library-${{ inputs.mode }}
+          path: out/
+          retention-days: 14

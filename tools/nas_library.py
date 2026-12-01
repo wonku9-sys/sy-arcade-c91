@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""NAS 자료실 도구 (GitHub Actions에서만 실행합니다).
+
+fetch    : 004 게임폴더 아래의 목록을 만들고 파일을 내려받습니다. 읽기만 합니다.
+organize : 계획 파일(JSON)대로 폴더를 만들고 파일을 옮깁니다.
+           파일은 지우지 않습니다. 같은 이름이 이미 있으면 덮어쓰지 않고 건너뜁니다(Overwrite: F).
+"""
+import argparse
+import base64
+import json
+import os
+import pathlib
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ROOT = "004 게임폴더"
+DAV = "{DAV:}"
+PROPFIND_BODY = (
+    b'<?xml version="1.0" encoding="utf-8"?>'
+    b'<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>'
+)
+
+
+def base_url():
+    return os.environ["WEBDAV_URL"].rstrip("/") + "/"
+
+
+def auth_value():
+    raw = f'{os.environ["WEBDAV_USER"]}:{os.environ["WEBDAV_PASS"]}'.encode("utf-8")
+    return "Basic " + base64.b64encode(raw).decode("ascii")
+
+
+def url_for(segments, folder=False):
+    url = base_url() + "/".join(urllib.parse.quote(s, safe="") for s in segments)
+    return url + "/" if folder else url
+
+
+def call(method, url, headers=None, body=None):
+    req_headers = {"Authorization": auth_value()}
+    req_headers.update(headers or {})
+    req = urllib.request.Request(url, data=body, method=method, headers=req_headers)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()
+
+
+def list_dir(segments):
+    status, body = call(
+        "PROPFIND",
+        url_for(segments, folder=True),
+        headers={"Depth": "1", "Content-Type": "application/xml; charset=utf-8"},
+        body=PROPFIND_BODY,
+    )
+    if status not in (200, 207):
+        raise SystemExit(f"목록 읽기 실패 {status}: {'/'.join(segments)}")
+    target = "/".join(segments)
+    entries = []
+    for resp in ET.fromstring(body).findall(DAV + "response"):
+        href = urllib.parse.unquote(resp.findtext(DAV + "href") or "").rstrip("/")
+        if href == target or href.endswith("/" + target):
+            continue  # 폴더 자기 자신은 건너뜀
+        prop = resp.find(f"{DAV}propstat/{DAV}prop")
+        is_dir = prop is not None and prop.find(f"{DAV}resourcetype/{DAV}collection") is not None
+        size = prop.findtext(f"{DAV}getcontentlength") if prop is not None else None
+        entries.append({"name": href.split("/")[-1], "dir": is_dir, "size": int(size or 0)})
+    return entries
+
+
+def collect(segments, depth=0, max_depth=5):
+    found = []
+    for entry in list_dir(segments):
+        child = segments + [entry["name"]]
+        found.append({"path": "/".join(child), "segments": child, "dir": entry["dir"], "size": entry["size"]})
+        if entry["dir"] and depth + 1 < max_depth:
+            found.extend(collect(child, depth + 1, max_depth))
+    return found
+
+
+def listing_lines(items):
+    return [
+        ("[폴더] " if it["dir"] else f"[파일 {it['size']:,}바이트] ") + it["path"]
+        for it in items
+    ]
+
+
+def fetch(out):
+    items = collect([ROOT])
+    lines = listing_lines(items)
+    (out / "listing.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+    total = 0
+    for it in items:
+        if it["dir"]:
+            continue
+        status, data = call("GET", url_for(it["segments"]))
+        if status != 200:
+            print(f"내려받기 실패 {status}: {it['path']}")
+            continue
+        dest = out / "files" / it["path"]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        total += len(data)
+    print(f"파일 내려받기 완료: {total:,} bytes")
+
+
+def organize(plan_path, out, dry_run):
+    plan = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
+    existing = set()
+    if dry_run:
+        existing = {it["path"] for it in collect([ROOT]) if not it["dir"]}
+    log = []
+    for folder in plan.get("folders", []):
+        parts = folder.split("/")
+        for i in range(1, len(parts) + 1):
+            here = parts[:i]
+            if dry_run:
+                log.append(f"[미리보기] 폴더 확인/만들기: {'/'.join(here)}")
+                continue
+            status, _ = call("MKCOL", url_for(here, folder=True))
+            log.append(f"폴더 {'/'.join(here)} -> {status} (201=새로 만듦, 405=이미 있음)")
+    for move in plan.get("moves", []):
+        src = move["from"].split("/")
+        dst = move["to"].split("/")
+        if dry_run:
+            state = "있음" if move["from"] in existing else "없음(건너뜀)"
+            log.append(f"[미리보기] {state}: {move['from']}  ->  {move['to']}")
+            continue
+        status, _ = call("MOVE", url_for(src), headers={"Destination": url_for(dst), "Overwrite": "F"})
+        log.append(f"이동 {move['from']}  ->  {move['to']} -> {status} (201/204=완료, 412=같은 이름 있음)")
+    text = "\n".join(log) + "\n"
+    print(text)
+    (out / "organize-log.txt").write_text(text, encoding="utf-8")
+    if not dry_run:
+        lines = listing_lines(collect([ROOT]))
+        (out / "listing-after.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("정리 후 목록:")
+        print("\n".join(lines))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="NAS 자료실 도구")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p_fetch = sub.add_parser("fetch")
+    p_fetch.add_argument("--out", required=True)
+    p_org = sub.add_parser("organize")
+    p_org.add_argument("--plan", required=True)
+    p_org.add_argument("--out", required=True)
+    p_org.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    out = pathlib.Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if args.cmd == "fetch":
+        fetch(out)
+    else:
+        organize(args.plan, out, args.dry_run)
+
+
+if __name__ == "__main__":
+    main()
