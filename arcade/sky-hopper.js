@@ -39,7 +39,7 @@ const BADGES = [
 const canvas = $("board");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1096,6 +1096,9 @@ function frame(now) {
   updateHud();
   requestAnimationFrame(frame);
 }
+
+/* ---------------- test hook (read-only view for automated checks) ---------------- */
+window.SkyHopper = { P, platforms, items, mode: () => mode, cam: () => camY };
 
 /* ---------------- boot ---------------- */
 setHero(charSelect.value === "pilot" && read("bestAlt") >= CHAR_UNLOCK ? "pilot" : "explorer");

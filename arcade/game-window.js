@@ -1,7 +1,8 @@
 "use strict";
 
 (() => {
-  const en=document.documentElement.lang==="en";
+  if(new URL(location.href).searchParams.has("window"))document.documentElement.classList.add("window-mode");
+const en=document.documentElement.lang==="en";
   const main=document.querySelector("main"), header=main.querySelector("header");
   const tools=document.createElement("div");
   tools.className="game-window-tools";

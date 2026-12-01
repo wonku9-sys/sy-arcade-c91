@@ -122,3 +122,13 @@ body[data-game="omok"] .stage { width:100%;aspect-ratio:1;max-height:none;min-he
 body[data-game="omok"] .equipment { display:block;padding:7px 9px;border-color:#e2b875; }
 body[data-game="omok"] .utility { flex-wrap:wrap;align-items:center; }
 body[data-game="omok"] main:fullscreen .stage { width:min(100%,max(200px,calc(100dvh - 205px))); }
+
+/* ---- window mode (창 모드): the game fills the popup window, page chrome hidden ---- */
+html.window-mode, html.window-mode body { margin:0; height:100%; background:#040b12; overflow:hidden; }
+html.window-mode main { position:relative; max-width:none; width:100%; height:100dvh; padding:0; margin:0; display:flex; flex-direction:column; justify-content:center; }
+html.window-mode header, html.window-mode footer, html.window-mode .arcade-help, html.window-mode .equipment,
+html.window-mode .hint, html.window-mode .utility, html.window-mode .sh-badges, html.window-mode .game-window-tools,
+html.window-mode #touch, html.window-mode .objective-bar { display:none !important; }
+html.window-mode .meters { position:absolute; top:6px; left:6px; right:6px; z-index:3; margin:0; background:#06121cc0; border-radius:10px; pointer-events:none; }
+html.window-mode .stage { flex:1 1 auto; width:100%; height:100dvh; min-height:0; max-height:none; aspect-ratio:auto; margin:0; border:0; border-radius:0; box-shadow:none; background:#000; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+html.window-mode .stage canvas { height:100dvh !important; width:auto !important; max-width:100%; aspect-ratio:auto !important; border-radius:0 !important; }
