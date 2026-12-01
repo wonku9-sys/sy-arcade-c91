@@ -937,7 +937,7 @@ if (typeof window !== "undefined") (() => {
     oval(fx + 1.2, fy + 0.6, 2.6, 1.8, color);
   }
   function drawTail(pose, phase) {
-    const sway = pose === "run" ? Math.sin(phase) * 4.6 : pose === "air" ? -4 : Math.sin(time * 2.2) * 1.6;
+    const sway = pose === "run" ? Math.sin(phase * 0.5) * 3.2 : pose === "air" ? -4 : Math.sin(time * 2.2) * 1.6;
     const lift = pose === "air" ? -10 : 0;
     const tip = [-30, -14 + lift + sway * 0.6], ctrl = [-22, -4 + lift + sway];
     ctx.lineCap = "round";
@@ -946,13 +946,58 @@ if (typeof window !== "undefined") (() => {
     ctx.strokeStyle = "#f3bb7c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.quadraticCurveTo(ctrl[0] + 1, ctrl[1] - 2, tip[0] + 1, tip[1] - 2); ctx.stroke();
     ctx.lineCap = "butt";
   }
+  // 표정: 평온·기쁨·신남·충격·결의·걱정·공포. 게임 상태에 따라 바뀐다.
+  function squirrelMood() {
+    if (p.immune > 1.2) return "surprised";                  // 맞았거나 되살아난 직후
+    if (fever()) return "excited";                           // 연속 채집 피버
+    if (time - lastCollected < 0.5) return "happy";          // 방금 도토리를 모았다
+    if (p.throwing > 0) return "determined";                 // 솔방울을 던졌다
+    if (!standing && !ladder && p.vy > 380) return "scared"; // 높은 곳에서 떨어지는 중
+    if (timer < 20) return "worried";                        // 겨울이 가까워졌다
+    return "calm";
+  }
+  function drawFace(mood) {
+    const ink = "#1b1f24", mouthInk = "#4a1d1a";
+    oval(19.4, -7.2, 1.3, 1.1, "#3b2a25");                   // 코
+    oval(13.5, -5.4, 2.4, 1.4, mood === "happy" || mood === "excited" ? "#ff9e8acc" : "#ffb89a99"); // 볼
+    if (mood === "happy") {
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(15.3, -9.4, 1.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.lineCap = "butt";
+    } else if (mood === "determined") {
+      oval(15.2, -9.9, 1.9, 1.05, ink);
+      ctx.strokeStyle = "#4a2f1d"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(13.2, -11.6); ctx.lineTo(17.2, -10.9); ctx.stroke();
+    } else if (mood === "surprised" || mood === "scared") {
+      oval(15.2, -10, 2.5, 2.7, "#ffffff"); oval(15.6, -10, 1.25, 1.5, ink); oval(16.1, -10.6, 0.5, 0.5, "#ffffff");
+    } else {
+      oval(15.2, -10, 1.9, 2.3, ink); oval(15.8, -10.8, 0.7, 0.7, "#ffffff");
+    }
+    // 입
+    if (mood === "happy" || mood === "excited") {
+      ctx.fillStyle = mouthInk; ctx.beginPath(); ctx.arc(17.4, -4.6, 2.1, 0, Math.PI); ctx.fill();
+    } else if (mood === "surprised") {
+      oval(17.4, -4.2, 1.3, 1.5, mouthInk);
+    } else if (mood === "scared") {
+      oval(17.4, -4.2, 1.6, 2, mouthInk);
+    } else if (mood === "worried") {
+      ctx.strokeStyle = mouthInk; ctx.lineWidth = 1.1; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(17.6, -1.6, 2.2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.lineCap = "butt";
+    } else if (mood === "determined") {
+      ctx.strokeStyle = mouthInk; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(16.2, -4.2); ctx.lineTo(18.8, -4.2); ctx.stroke();
+    } else {
+      ctx.strokeStyle = mouthInk; ctx.lineWidth = 1; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(17.6, -4.8, 1.9, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); ctx.lineCap = "butt";
+    }
+    // 땀방울: 걱정과 공포
+    if (mood === "worried" || mood === "scared") path([[21.4, -16], [22.8, -12.6], [20, -12.6]], "#9fd8ff");
+  }
   function drawSquirrel() {
     const running = standing && !ladder && Math.abs(p.vx) > 20;
     const airborne = !standing && !ladder;
     const climbing = !!ladder;
     const squash = p.squash > 0 ? p.squash : 0;
     const phase = p.gait;
-    const lean = running ? clamp(p.vx / walk, -1, 1) * 0.16 : airborne ? clamp(p.vy / 2200, -0.22, 0.22) : 0;
+    // 몸은 이미 진행 방향으로 뒤집혀 있으므로, 달릴 때는 방향과 상관없이 항상 앞으로 숙인다.
+    const lean = running ? clamp(Math.abs(p.vx) / walk, 0, 1) * 0.12 : airborne ? clamp(p.vy / 2200, -0.22, 0.22) : 0;
     const bob = running ? -Math.abs(Math.sin(phase)) * 3.4 : airborne ? 0 : Math.sin(time * 3.1) * 0.6;
     const pose = climbing ? "climb" : airborne ? "air" : running ? "run" : "idle";
     ctx.save();
@@ -969,23 +1014,57 @@ if (typeof window !== "undefined") (() => {
     const body = ctx.createLinearGradient(0, -10, 0, 9);
     body.addColorStop(0, "#f2a060"); body.addColorStop(1, "#a25a2b");
     ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, -2, 12.5, 8.8, 0, 0, Math.PI * 2); ctx.fill();
+    // 가죽 재킷: 등과 옆구리를 덮고, 앞가슴은 열어 둔다
+    const jacket = ctx.createLinearGradient(0, -11, 0, 7);
+    jacket.addColorStop(0, "#7a5233"); jacket.addColorStop(1, "#3a2517");
+    ctx.fillStyle = jacket; ctx.beginPath();
+    ctx.moveTo(-1.5, -10.5); ctx.quadraticCurveTo(-8, -9.6, -11.2, -5.6); ctx.quadraticCurveTo(-12.8, -2, -11.8, 2.4);
+    ctx.quadraticCurveTo(-10.6, 6.4, -5.4, 6.9); ctx.quadraticCurveTo(-2.4, 7.4, -1.2, 5.6);
+    ctx.quadraticCurveTo(-2.9, 1.5, -1.5, -10.5); ctx.closePath(); ctx.fill();
     oval(1.5, 3, 8, 4.6, "#f6d6a2");
+    // 허리띠와 황동 버클
+    ctx.fillStyle = "#2a1a10"; ctx.fillRect(-12.2, 1.2, 22, 2.4);
+    ctx.fillStyle = "#e0b255"; ctx.fillRect(-2.4, 0.6, 3.6, 4);
+    ctx.fillStyle = "#3a2518"; ctx.fillRect(-1.4, 1.6, 1.6, 2);
     drawLeg(legs.nearBack, "#a85a2c");
     drawLeg(legs.nearFront, "#b8652f");
+    // 허리 주머니 두 개 (뒤쪽은 어둡게)
+    ctx.fillStyle = "#2e1d13"; ctx.fillRect(-4.6, 4.4, 4.8, 6);
+    ctx.fillStyle = "#4a2f1d"; ctx.fillRect(-10.6, 3.6, 6, 6.6);
+    ctx.fillStyle = "#6b4529"; ctx.fillRect(-10.6, 3.6, 6, 2.2);
+    oval(-7.6, 5.6, 0.9, 0.9, "#e0b255");
+    // 앞 팔: 가죽 소매와 털 달린 손. 솔방울은 이 손에 쥔다.
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#4a2f1d"; ctx.lineWidth = 4.4;
+    ctx.beginPath(); ctx.moveTo(4, -4); ctx.lineTo(9.4, 1.6); ctx.stroke();
+    ctx.strokeStyle = "#d27a3e"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(9.4, 1.6); ctx.lineTo(11.2, 3); ctx.stroke();
+    ctx.lineCap = "butt";
+    oval(11.6, 3.2, 1.9, 1.7, "#d27a3e");
     const head = ctx.createRadialGradient(10, -12, 1, 12, -9, 8.5);
     head.addColorStop(0, "#ffd09a"); head.addColorStop(1, "#c06a34");
     ctx.fillStyle = head; ctx.beginPath(); ctx.arc(12, -9, 7.6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#b8643a"; ctx.beginPath(); ctx.moveTo(7.5, -14.5); ctx.lineTo(8.8, -21); ctx.lineTo(12.5, -15.2); ctx.fill();
-    oval(15.2, -10, 1.9, 2.3, "#1b1f24"); oval(15.8, -10.8, 0.7, 0.7, "#ffffff");
-    oval(19.4, -7.2, 1.3, 1.1, "#3b2a25"); oval(13.5, -5.4, 2.4, 1.4, "#ffb89a99");
-    if (ammo > 0) drawPinecone(9, 3, 0.5, 0.3);
+    // 고글: 가죽 머리띠와 황동 테두리의 파란 렌즈 두 개
+    ctx.strokeStyle = "#4a2f1d"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(4.8, -13.4); ctx.quadraticCurveTo(12, -19.4, 19.6, -13); ctx.stroke();
+    ctx.lineCap = "butt";
+    oval(8.4, -13.8, 2.6, 2.6, "#2a5f7e");
+    ctx.strokeStyle = "#d8a94b"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(8.4, -13.8, 2.6, 0, Math.PI * 2); ctx.stroke();
+    const lens = ctx.createRadialGradient(13.4, -14.6, 0.6, 13.4, -14.6, 3.2);
+    lens.addColorStop(0, "#eefcff"); lens.addColorStop(0.45, "#7fd3ff"); lens.addColorStop(1, "#1f5f8f");
+    ctx.fillStyle = lens; ctx.beginPath(); ctx.arc(13.4, -14.6, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#d8a94b"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(13.4, -14.6, 3.2, 0, Math.PI * 2); ctx.stroke();
+    drawFace(squirrelMood());
+    if (ammo > 0) drawPinecone(12.6, 2.6, 0.42, 0.3);
     if (p.throwing > 0) line(7, 3, 21, 1, "#d18450", 4.5);
     if (powers.wings) {
       ctx.save(); ctx.translate(0, -27); ctx.rotate(reduced.matches ? 0 : time * 12);
       oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
       ctx.restore();
     }
-    // 빠르게 달릴 때 몸 뒤로 나는 바람 줄
+    ctx.restore();
+    // 빠르게 달릴 때 몸 뒤로 나는 바람 줄: 몸의 변환 밖, 월드 좌표로 그린다.
     if (running && Math.abs(p.vx) > 190 && !reduced.matches) {
       ctx.save(); ctx.strokeStyle = "#ffffff70"; ctx.lineWidth = 2; ctx.lineCap = "round";
       for (let i = 0; i < 3; i++) {
@@ -994,7 +1073,6 @@ if (typeof window !== "undefined") (() => {
       }
       ctx.restore();
     }
-    ctx.restore();
   }
 
   function draw() {
