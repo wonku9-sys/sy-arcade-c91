@@ -43,3 +43,10 @@ jobs:
             -T "arcade/설명서.txt" \
             "${base}${enc}/${manual_enc}"
           echo "Uploaded 설명서.txt to ${DEST_DIR}/ on WebDAV"
+          # Place the GPT drawing instructions (PDF) in the same folder.
+          guide_name="다람쥐-그림-지시서.pdf"
+          guide_enc=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$guide_name")
+          curl -sS --fail -u "$WEBDAV_USER:$WEBDAV_PASS" \
+            -T "docs/$guide_name" \
+            "${base}${enc}/${guide_enc}"
+          echo "Uploaded ${guide_name} to ${DEST_DIR}/ on WebDAV"
