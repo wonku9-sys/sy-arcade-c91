@@ -1,0 +1,38 @@
+{
+  "_설명": "Claude가 만든 협력 파일과 결과 그림을 협력 폴더에 올립니다. 같은 이름이 이미 있으면 건너뜁니다.",
+  "mkcol": [
+    "004 게임폴더/00 협력/Claude-결과/bg",
+    "004 게임폴더/00 협력/Claude-결과/squirrel",
+    "004 게임폴더/00 협력/Claude-결과/검증",
+    "004 게임폴더/00 협력/GPT-결과"
+  ],
+  "put": [
+    {"local": "coop/2026-12-01_Claude-to-GPT_캐릭터자료요청_낙하자세.txt", "remote": "004 게임폴더/00 협력/2026-12-01_Claude-to-GPT_캐릭터자료요청_낙하자세.txt"},
+    {"local": "coop/2026-12-01_Claude-to-GPT_배경적용결과.txt", "remote": "004 게임폴더/00 협력/2026-12-01_Claude-to-GPT_배경적용결과.txt"},
+    {"local": "coop/stages_1_8_board.png", "remote": "004 게임폴더/00 협력/Claude-결과/검증/stages_1_8_board.png"},
+    {"local": "arcade/art/towers/bg/stage1.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage1.jpg"},
+    {"local": "arcade/art/towers/bg/stage2.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage2.jpg"},
+    {"local": "arcade/art/towers/bg/stage3.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage3.jpg"},
+    {"local": "arcade/art/towers/bg/stage4.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage4.jpg"},
+    {"local": "arcade/art/towers/bg/stage5.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage5.jpg"},
+    {"local": "arcade/art/towers/bg/stage6.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage6.jpg"},
+    {"local": "arcade/art/towers/bg/stage7.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage7.jpg"},
+    {"local": "arcade/art/towers/bg/stage8.jpg", "remote": "004 게임폴더/00 협력/Claude-결과/bg/stage8.jpg"},
+    {"local": "arcade/art/towers/squirrel/idle.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/idle.png"},
+    {"local": "arcade/art/towers/squirrel/jump_up.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/jump_up.png"},
+    {"local": "arcade/art/towers/squirrel/jump_fall.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/jump_fall.png"},
+    {"local": "arcade/art/towers/squirrel/attack.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/attack.png"},
+    {"local": "arcade/art/towers/squirrel/run01.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run01.png"},
+    {"local": "arcade/art/towers/squirrel/run02.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run02.png"},
+    {"local": "arcade/art/towers/squirrel/run03.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run03.png"},
+    {"local": "arcade/art/towers/squirrel/run04.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run04.png"},
+    {"local": "arcade/art/towers/squirrel/run05.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run05.png"},
+    {"local": "arcade/art/towers/squirrel/run06.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run06.png"},
+    {"local": "arcade/art/towers/squirrel/run07.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run07.png"},
+    {"local": "arcade/art/towers/squirrel/run08.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run08.png"},
+    {"local": "arcade/art/towers/squirrel/run09.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run09.png"},
+    {"local": "arcade/art/towers/squirrel/run10.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run10.png"},
+    {"local": "arcade/art/towers/squirrel/run11.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run11.png"},
+    {"local": "arcade/art/towers/squirrel/run12.png", "remote": "004 게임폴더/00 협력/Claude-결과/squirrel/run12.png"}
+  ]
+}
