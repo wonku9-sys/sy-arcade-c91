@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SY 오목</title><link rel="stylesheet" href="arcade.css">
+<script src="reference-art.js" defer></script><script src="omok.js" defer></script><script src="game-window.js" defer></script><script src="game-window.js" defer></script></head>
+<body data-game="omok"><main>
+<header><h1>SY <span>오목</span></h1></header>
+<p id="turn" role="status" class="equipment"></p>
+<div class="stage"><canvas id="board" width="480" height="480" tabindex="0" aria-label="오목판"></canvas></div>
+<footer><div class="utility"><select id="theme" aria-label="오목판 테마"></select>
+<label><input id="computer" type="checkbox" checked> 컴퓨터와 대국</label>
+<button id="undo" type="button">무르기</button><button id="reset" type="button">새 대국</button></div></footer>
+<details class="arcade-help"><summary>사용설명</summary>
+<p>흑돌부터 교차점에 돌을 놓습니다. 마우스와 터치, 방향키와 Enter로 착수할 수 있습니다. 가로·세로·대각선으로 돌을 5개 이상 이으면 이깁니다.</p>
+<p><a href="시안/11.jpg" target="_blank" rel="noopener">오목판 디자인 20종 원본</a></p></details>
+</main></body></html>

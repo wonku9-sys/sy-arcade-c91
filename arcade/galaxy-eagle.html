@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SY Galaxy Eagle</title>
+  <link rel="stylesheet" href="arcade.css">
+  <link rel="stylesheet" href="galaxy-eagle.css">
+  <script src="arcade.js" defer></script>
+  <script src="galaxy-eagle-perspective.js" defer></script>
+  <script src="galaxy-eagle-effects.js" defer></script>
+  <script src="galaxy-eagle-music.js" defer></script>
+  <script src="galaxy-eagle.js" defer></script>
+<script src="game-window.js" defer></script></head>
+<body data-game="galaxy-eagle">
+<main>
+  <header>
+    <h1>SY Galaxy <span>Eagle</span></h1>
+    <button id="sound" type="button" aria-pressed="true">Sound On</button>
+  </header>
+  <section class="meters" aria-label="Game Status">
+    <div>Stage<strong id="level">1</strong></div>
+    <div>Score<strong id="score">0</strong></div>
+    <div>Stage Target<strong id="stage-progress">0 / 1720</strong></div>
+    <div>Ships Left<strong id="lives">3</strong></div>
+    <div>High Score<strong id="best">0</strong></div>
+  </section>
+  <section class="flight-hud" aria-label="Flight Status">
+    <label for="energy">Energy <span id="energy-value">100</span><span class="energy-gauge"><progress id="energy" max="100" value="100"></progress></span></label>
+    <div><output id="weapon">Standard Laser</output><output id="bomb-stock">B Bomb 1</output><output id="clear-stock">X Nova 0</output></div>
+  </section>
+  <div class="stage">
+    <canvas id="board" tabindex="-1" width="440" height="530" aria-label="SY Galaxy Eagle Game Screen"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="box">
+        <span id="game-brand">SY GAMES</span>
+        <h2 id="message">SY Galaxy Eagle</h2>
+        <p id="detail"></p>
+        <button id="action" type="button">Start</button>
+      </div>
+    </div>
+  </div>
+  <footer><p class="hint">↑ ↓ ← → Move · Space Fire · C Recover Module · B Bomb · X Nova · P Pause</p>
+    <div class="utility"><button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button><button id="pause" type="button" disabled>Pause</button></div>
+  </footer>
+  <div id="touch" aria-label="Touch Controls">
+    <button type="button" data-key="ArrowLeft" aria-label="Move Left">◀</button>
+    <button type="button" data-key="ArrowRight" aria-label="Move Right">▶</button>
+    <button type="button" data-key="ArrowUp" aria-label="Fly Up">▲</button>
+    <button type="button" data-key="ArrowDown" aria-label="Fly Down">▼</button>
+    <button type="button" data-key="KeyC">Recover</button>
+    <button type="button" data-key="Space">Fire</button>
+    <button type="button" data-key="KeyB">Bomb</button>
+    <button type="button" data-key="KeyX">Nova</button>
+  </div>
+  <output id="status" aria-live="polite"></output>
+  <output id="life-award" aria-live="polite"></output>
+<details class="arcade-help"><summary>사용설명</summary><p>Move with the arrow keys. Press Space to fire, C to recover a module, B for a bomb, X for Nova, and P to pause.</p></details></main>
+</body>
+</html>
