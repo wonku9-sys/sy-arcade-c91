@@ -27,6 +27,19 @@ body[data-game="towers"] #touch .actions{display:flex;gap:12px;flex:none}
 body[data-game="towers"] #touch .act{width:64px;height:64px;min-height:0;padding:0;margin:0;border-radius:50%;border:3px solid #2ee6ea;background:radial-gradient(circle at 40% 32%,#7d95d6,#2a3c63 78%);color:#f4fbff;font-size:14px;font-weight:800;box-shadow:0 0 12px #2ee6ea66,inset 0 -4px 8px #0008;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body[data-game="towers"] #touch .act:active{background:radial-gradient(circle at 40% 32%,#a9c1f5,#3a5282 78%);box-shadow:0 0 18px #5ff3f5,inset 0 -4px 8px #0008}
 @media(pointer:coarse){body[data-game="towers"] .hint{display:none}}
+/* towers on a phone held sideways: the stage fills the height and the pad sits beside it, so nothing scrolls off screen */
+@media(pointer:coarse) and (orientation:landscape){
+  body[data-game="towers"]{padding:6px 8px;--side:140px}
+  body[data-game="towers"] header,body[data-game="towers"] details.arcade-help{display:none}
+  body[data-game="towers"] .meters{margin:0 0 6px}
+  body[data-game="towers"] .meters div{padding:3px 2px 2px;line-height:1.15}
+  body[data-game="towers"] .meters strong{font-size:clamp(11px,2.8vw,14px);margin-top:0}
+  body[data-game="towers"] main .stage{width:min(calc(100vw - 2 * var(--side)),calc((100dvh - 62px) * 16 / 9));height:auto;aspect-ratio:16/9;min-height:0}
+  body[data-game="towers"] footer{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:4;margin:0}
+  body[data-game="towers"] #touch{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;padding:0 10px 6px;align-items:flex-end;pointer-events:none}
+  body[data-game="towers"] #touch .dpad{transform:scale(.8);transform-origin:0 100%;pointer-events:auto}
+  body[data-game="towers"] #touch .actions{transform:scale(.85);transform-origin:100% 100%;pointer-events:auto}
+}
 @media(max-width:360px){body{padding-inline:8px}.meters div{padding-inline:3px}.hint{font-size:11px}}
 
 body[data-game="brick"] { --hud-accent:#90deff; --hud-glow:#277eb943; --mint:#9bdeff; }
