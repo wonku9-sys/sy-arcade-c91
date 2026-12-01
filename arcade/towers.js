@@ -157,7 +157,7 @@ if (typeof window !== "undefined") (() => {
   const stageArt = Array.from({ length: stages.length }, (_, i) => artImage(`bg/stage${i + 1}.jpg`));
   const runArt = Array.from({ length: 12 }, (_, i) => artImage(`squirrel/run${String(i + 1).padStart(2, "0")}.png`));
   const poseArt = { idle: artImage("squirrel/idle.png"), jump_up: artImage("squirrel/jump_up.png"), jump_fall: artImage("squirrel/jump_fall.png"), attack: artImage("squirrel/attack.png") };
-  const SQ_W = 206, SQ_H = 157, SQ_SCALE = 0.38; // 다람쥐 그림 칸 크기와 게임 화면에서의 배율
+  const SQ_W = 206, SQ_H = 157, SQ_SCALE = 0.6; // 다람쥐 그림 칸 크기와 게임 화면에서의 배율 (화면에서 잘 보이도록 0.38에서 키움)
   const moodArt = { calm: artImage("face/calm.png"), happy: artImage("face/happy.png"), excited: artImage("face/excited.png"), determined: artImage("face/determined.png"), scared: artImage("face/scared.png"), worried: artImage("face/worried.png"), surprised: artImage("face/surprised.png") };
   const enemyArt = { beetle: artImage("enemy/beetle.png"), hedgehog: artImage("enemy/boar.png"), bee: artImage("enemy/wisp.png"), spider: artImage("enemy/vine.png"), owl: artImage("enemy/owl.png") };
   const itemArt = { wings: artImage("item/wings.png"), frost: artImage("item/frost.png"), magnet: artImage("item/magnet.png"), lantern: artImage("item/lantern.png"), shield: artImage("item/shield.png"), poison: artImage("item/poison.png"), gold: artImage("item/gold.png"), fever: artImage("item/fever.png") };
@@ -1056,11 +1056,15 @@ if (typeof window !== "undefined") (() => {
     ctx.save();
     ctx.translate(p.x, p.y + bob);
     ctx.scale(p.face * (1 + squash * 0.8), 1 - squash * 0.9);
-    if (fever()) oval(0, -28, 30, 30, `hsla(${(time * 240) % 360},100%,70%,.34)`);
-    if (powers.gold || fever() || shield || powers.magnet) oval(0, -28, 26, 26, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
+    const k = s / 0.38; // 예전 배율 대비 키운 비율: 빛 고리와 그림자도 같이 키운다
+    if (fever()) oval(0, -28 * k, 30 * k, 30 * k, `hsla(${(time * 240) % 360},100%,70%,.34)`);
+    if (powers.gold || fever() || shield || powers.magnet) oval(0, -28 * k, 26 * k, 26 * k, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
     if (p.immune > 0 && !reduced.matches) ctx.globalAlpha = 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19));
     ctx.rotate(lean);
+    // 어두운 테두리 그림자: 숲 배경 위에서 다람쥐 윤곽이 잘 보이도록
+    ctx.shadowColor = "#0a1d14b8"; ctx.shadowBlur = 9 * k;
     ctx.drawImage(frame, -(SQ_W / 2) * s, -(SQ_H - 4) * s, SQ_W * s, SQ_H * s);
+    ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
     if (powers.wings) {
       ctx.save(); ctx.translate(0, -(SQ_H - 4) * s * 0.95); ctx.rotate(reduced.matches ? 0 : time * 12);
       oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
