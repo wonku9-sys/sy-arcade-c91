@@ -1,4 +1,4 @@
-name: WebDAV sync
+name: WebDAV 동기화
 
 on:
   push:
@@ -10,17 +10,19 @@ permissions:
 
 jobs:
   upload:
+    name: NAS 업로드
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
 
-      - name: Package arcade build (internal reference art excluded)
+      - name: 게임 빌드 묶기 (내부 참고 그림 제외)
         run: |
           cd arcade
           zip -qr "$RUNNER_TEMP/sy-arcade-c91-build.zip" . -x "시안/*"
           ls -la "$RUNNER_TEMP/sy-arcade-c91-build.zip"
 
-      - name: Upload to WebDAV
+      - name: WebDAV에 올리기
         env:
           WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
           WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
@@ -29,21 +31,21 @@ jobs:
         run: |
           set -euo pipefail
           base="${WEBDAV_URL%/}/"
-          # Percent-encode the folder name (spaces and Korean characters).
+          # 폴더 이름의 공백과 한글을 URL 형식으로 바꿉니다.
           enc=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$DEST_DIR")
-          # Create the folder if missing (ignore "already exists").
+          # 폴더가 없으면 만듭니다(이미 있으면 무시합니다).
           curl -sS -u "$WEBDAV_USER:$WEBDAV_PASS" -X MKCOL "${base}${enc}/" -o /dev/null || true
           curl -sS --fail -u "$WEBDAV_USER:$WEBDAV_PASS" \
             -T "$RUNNER_TEMP/sy-arcade-c91-build.zip" \
             "${base}${enc}/sy-arcade-c91-build.zip"
           echo "Uploaded to ${DEST_DIR}/ on WebDAV"
-          # Place the Korean manual beside the ZIP as a plain text file.
+          # 설명서.txt를 ZIP 옆에 텍스트 파일로 둡니다.
           manual_enc=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "설명서.txt")
           curl -sS --fail -u "$WEBDAV_USER:$WEBDAV_PASS" \
             -T "arcade/설명서.txt" \
             "${base}${enc}/${manual_enc}"
           echo "Uploaded 설명서.txt to ${DEST_DIR}/ on WebDAV"
-          # Place the GPT drawing instructions (PDF) in the same folder.
+          # GPT용 그림 지시서(PDF)를 같은 폴더에 둡니다.
           guide_name="다람쥐-그림-지시서.pdf"
           guide_enc=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$guide_name")
           curl -sS --fail -u "$WEBDAV_USER:$WEBDAV_PASS" \

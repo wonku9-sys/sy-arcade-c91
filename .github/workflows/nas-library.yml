@@ -1,4 +1,4 @@
-name: NAS library (fetch / organize / export)
+name: NAS 자료실 (수동 실행)
 
 # 수동 실행만 합니다.
 # fetch: 목록과 파일 받기(읽기만). organize-dry-run: 이동 미리보기. organize: 계획대로 옮기기(지우지 않음).
@@ -30,12 +30,14 @@ permissions:
 
 jobs:
   library:
+    name: 자료실 작업
     if: inputs.mode != 'export'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
 
-      - name: Run NAS library task
+      - name: NAS 자료실 작업 실행
         env:
           WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
           WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
@@ -58,7 +60,7 @@ jobs:
               python3 tools/nas_library.py put --plan "$PLAN" --out out ;;
           esac
 
-      - name: Save results
+      - name: 결과 저장
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -67,14 +69,16 @@ jobs:
           retention-days: 14
 
   export:
+    name: 내보내기
     if: inputs.mode == 'export'
     runs-on: ubuntu-latest
     permissions:
       contents: write  # 임시 가지 nas-export에만 올립니다
     steps:
-      - uses: actions/checkout@v4
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
 
-      - name: Download files listed in the export plan
+      - name: 내보내기 목록의 파일 받기
         env:
           WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
           WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
@@ -84,7 +88,7 @@ jobs:
           set -euo pipefail
           python3 tools/nas_library.py export --plan "$PLAN" --out export-out
 
-      - name: Push to temporary branch nas-export
+      - name: 임시 가지 nas-export에 올리기
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
