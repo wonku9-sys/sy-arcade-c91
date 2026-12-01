@@ -151,6 +151,26 @@ if (typeof window !== "undefined") (() => {
   const updraftX = 18 * TILE + 24;
   const fever = () => powers.fever > 0;
   const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  // ---------- 그림 파일 (arcade/art/towers/). 그림을 아직 못 읽었으면 코드 그림을 그대로 쓴다 ----------
+  const artImage = (path) => { const img = new Image(); img.src = "art/towers/" + path; return img; };
+  const ready = (img) => Boolean(img && img.complete && img.naturalWidth > 0);
+  const stageArt = Array.from({ length: stages.length }, (_, i) => artImage(`bg/stage${i + 1}.jpg`));
+  const runArt = Array.from({ length: 12 }, (_, i) => artImage(`squirrel/run${String(i + 1).padStart(2, "0")}.png`));
+  const poseArt = { idle: artImage("squirrel/idle.png"), jump_up: artImage("squirrel/jump_up.png"), jump_fall: artImage("squirrel/jump_fall.png"), attack: artImage("squirrel/attack.png") };
+  const SQ_W = 206, SQ_H = 157, SQ_SCALE = 0.38; // 다람쥐 그림 칸 크기와 게임 화면에서의 배율
+  const moodArt = { calm: artImage("face/calm.png"), happy: artImage("face/happy.png"), excited: artImage("face/excited.png"), determined: artImage("face/determined.png"), scared: artImage("face/scared.png"), worried: artImage("face/worried.png"), surprised: artImage("face/surprised.png") };
+  const enemyArt = { beetle: artImage("enemy/beetle.png"), hedgehog: artImage("enemy/boar.png"), bee: artImage("enemy/wisp.png"), spider: artImage("enemy/vine.png"), owl: artImage("enemy/owl.png") };
+  const itemArt = { wings: artImage("item/wings.png"), frost: artImage("item/frost.png"), magnet: artImage("item/magnet.png"), lantern: artImage("item/lantern.png"), shield: artImage("item/shield.png"), poison: artImage("item/poison.png"), gold: artImage("item/gold.png"), fever: artImage("item/fever.png") };
+  const logArt = artImage("hazard/log.png");
+  // 그림을 (cx, cy) 가운데에 세로 height로 그린다. 그림이 없으면 false.
+  function drawArt(img, cx, cy, height, flip = false) {
+    if (!ready(img)) return false;
+    const width = height * img.naturalWidth / img.naturalHeight;
+    ctx.save(); ctx.translate(cx, cy); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -width / 2, -height / 2, width, height);
+    ctx.restore();
+    return true;
+  }
 
   let map, p, camera = 0, finish = false, time = 0, timer = 180, powers = {};
   let acornSpots = [], items = [], enemies = [], platforms = [], standing = null, ladder = null, climbGrace = 0;
@@ -647,10 +667,19 @@ if (typeof window !== "undefined") (() => {
   }
   function forest() {
     const [bright, shadeColor, dark] = map.theme.colors;
+    const motion = reduced.matches ? 0 : time;
+    const backdrop = stageArt[Math.max(1, game.level) - 1];
+    if (ready(backdrop)) {
+      // 그림 배경: 레벨이 나아갈수록 화면이 천천히 옆으로 움직인다
+      const pan = clamp(camera / (WIDTH - W), 0, 1), bw = W * 1.08, bh = H * 1.08;
+      ctx.drawImage(backdrop, -pan * (bw - W), -(bh - H) / 2, bw, bh);
+      if (enemies.some((e) => e.boss && e.hp <= 2)) { ctx.fillStyle = "#44174b50"; ctx.fillRect(0, 0, W, H); }
+      weather(motion);
+      return;
+    }
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, bright); sky.addColorStop(0.65, shadeColor); sky.addColorStop(1, dark);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    const motion = reduced.matches ? 0 : time;
     ridge(0.06, H * 0.58, 80, shadeColor + "aa");
     pineLayer(0.2, H * 0.72, 120, dark + "c0", 7, 46);
     pineLayer(0.42, H * 0.84, 200, dark, 31, 110);
@@ -801,8 +830,9 @@ if (typeof window !== "undefined") (() => {
   }
   function drawItem(item) {
     if (item.type === "pinecone") { drawPinecone(item.x, item.y + Math.sin(time * 4 + item.x) * 3, 1.05, Math.sin(time * 2 + item.x) * 0.2); return; }
-    const [, color, symbol] = itemStyle[item.type];
     const y = item.y + Math.sin(time * 4 + item.x) * 3;
+    if (drawArt(itemArt[item.type], item.x, y, 34)) return;
+    const [, color, symbol] = itemStyle[item.type];
     const g = ctx.createRadialGradient(item.x - 3, y - 3, 2, item.x, y, 13);
     g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, color); g.addColorStop(1, "#13272a");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(item.x, y, 12, 0, Math.PI * 2); ctx.fill();
@@ -830,7 +860,8 @@ if (typeof window !== "undefined") (() => {
       line(h.x - 10, h.y + 10, h.x + 7, h.y - 9, "#935147", 1.5);
       return;
     }
-    // 굴러오는 통나무
+    // 굴러오는 통나무 (그림 파일이 있으면 가시 통나무 그림으로)
+    if (drawArt(logArt, h.x, h.y, 28)) return;
     const g = ctx.createLinearGradient(0, h.y - 8, 0, h.y + 8);
     g.addColorStop(0, "#b07a4a"); g.addColorStop(1, "#5e3b22");
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(h.x, h.y, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
@@ -873,8 +904,13 @@ if (typeof window !== "undefined") (() => {
     }
     ctx.restore();
   }
+  // 딱정벌레·멧돼지는 왼쪽을 보는 그림이라 오른쪽으로 갈 때 뒤집는다. 덩굴은 뒤집지 않는다.
+  function drawCritterArt(e) {
+    return drawArt(enemyArt[e.type], e.x, e.y - 1, e.type === "spider" ? 46 : 36, e.type !== "spider" && e.vx > 0);
+  }
   function drawEnemy(e) {
     if (e.type === "bee") {
+      if (drawArt(enemyArt.bee, e.x, e.y, 42)) return;
       const wing = reduced.matches || powers.frost || e.stun ? 4 : 4 + 3 * Math.abs(Math.sin(time * 37));
       oval(e.x - 5, e.y - 8, 9, wing, "#e5f8ffcf", -0.42);
       oval(e.x + 3, e.y - 9, 8, wing, "#d2edffdc", 0.37);
@@ -885,9 +921,11 @@ if (typeof window !== "undefined") (() => {
     }
     if (e.type === "owl") {
       const flap = reduced.matches ? 0 : Math.sin(time * 8) * 9;
-      oval(e.x - 27, e.y - 5, 31, 11, "#8e543a", 0.39 + flap * 0.018); oval(e.x + 27, e.y - 5, 31, 11, "#8e543a", -0.39 - flap * 0.018);
-      oval(e.x, e.y, 19, 24, "#ae7250"); oval(e.x, e.y - 5, 16, 14, "#e2bc86");
-      for (const side of [-1, 1]) { oval(e.x + 6 * side, e.y - 8, 5, 5, "#ffd785"); oval(e.x + 6 * side, e.y - 8, 2, 2, "#2b2431"); }
+      if (!drawArt(enemyArt.owl, e.x, e.y, 70)) {
+        oval(e.x - 27, e.y - 5, 31, 11, "#8e543a", 0.39 + flap * 0.018); oval(e.x + 27, e.y - 5, 31, 11, "#8e543a", -0.39 - flap * 0.018);
+        oval(e.x, e.y, 19, 24, "#ae7250"); oval(e.x, e.y - 5, 16, 14, "#e2bc86");
+        for (const side of [-1, 1]) { oval(e.x + 6 * side, e.y - 8, 5, 5, "#ffd785"); oval(e.x + 6 * side, e.y - 8, 2, 2, "#2b2431"); }
+      }
       if (e.boss) {
         if (e.hp <= 2 && !e.stun) { oval(e.x - 7, e.y - 8, 2.5, 2.5, "#ff563c"); oval(e.x + 7, e.y - 8, 2.5, 2.5, "#ff563c"); }
         if (e.stun) {
@@ -904,8 +942,14 @@ if (typeof window !== "undefined") (() => {
       return;
     }
     const frozen = powers.frost || e.stun > 0;
-    drawCritter(e, frozen);
-    if (frozen) { ctx.fillStyle = powers.frost ? "#a4eaff5e" : "#ffde827c"; ctx.fillRect(e.x - 20, e.y - 16, 40, 34); }
+    if (frozen) {
+      // 얼음·기절 표시는 네모 상자 대신 둥근 빛으로 그리고, 그림보다 먼저 깔아 그림 색을 가리지 않게 한다.
+      const tint = powers.frost ? "#a4eaff" : "#ffde82", center = e.y - 8;
+      const aura = ctx.createRadialGradient(e.x, center, 2, e.x, center, 27);
+      aura.addColorStop(0, tint + "8a"); aura.addColorStop(0.6, tint + "38"); aura.addColorStop(1, tint + "00");
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(e.x, center, 27, 0, Math.PI * 2); ctx.fill();
+    }
+    if (!drawCritterArt(e, frozen)) drawCritter(e, frozen);
   }
   function legPositions(pose, phase) {
     const hips = { nearFront: [6, 3], farFront: [4, 2], nearBack: [-6, 4], farBack: [-8, 3.5] };
@@ -989,6 +1033,62 @@ if (typeof window !== "undefined") (() => {
     }
     // 땀방울: 걱정과 공포
     if (mood === "worried" || mood === "scared") path([[21.4, -16], [22.8, -12.6], [20, -12.6]], "#9fd8ff");
+  }
+  // 달리기 그림 프레임 고르기: 걸음 위상에 따라 12장을 돌려 쓴다
+  function cycleIndex(phase, count) {
+    const turn = Math.PI * 2, cycle = ((phase % turn) + turn) % turn;
+    return Math.floor((cycle / turn) * count) % count;
+  }
+  // 그림 파일 다람쥐: 달리기·점프·대기·던지기 중 지금 상황의 그림을 그린다. 그림이 없으면 false.
+  function drawSquirrelArt() {
+    const running = standing && !ladder && Math.abs(p.vx) > 20;
+    const airborne = !standing && !ladder;
+    let frame;
+    if (p.throwing > 0) frame = poseArt.attack;
+    else if (ladder || running) frame = runArt[cycleIndex(p.gait, runArt.length)];
+    else if (airborne) frame = p.vy > 120 ? poseArt.jump_fall : poseArt.jump_up;
+    else frame = poseArt.idle;
+    if (!ready(frame)) return false;
+    const squash = p.squash > 0 ? p.squash : 0;
+    const lean = running ? clamp(Math.abs(p.vx) / walk, 0, 1) * 0.05 : airborne ? clamp(p.vy / 2600, -0.1, 0.1) : 0;
+    const bob = running ? -Math.abs(Math.sin(p.gait)) * 1.8 : airborne ? 0 : Math.sin(time * 3.1) * 0.5;
+    const s = SQ_SCALE;
+    ctx.save();
+    ctx.translate(p.x, p.y + bob);
+    ctx.scale(p.face * (1 + squash * 0.8), 1 - squash * 0.9);
+    if (fever()) oval(0, -28, 30, 30, `hsla(${(time * 240) % 360},100%,70%,.34)`);
+    if (powers.gold || fever() || shield || powers.magnet) oval(0, -28, 26, 26, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
+    if (p.immune > 0 && !reduced.matches) ctx.globalAlpha = 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19));
+    ctx.rotate(lean);
+    ctx.drawImage(frame, -(SQ_W / 2) * s, -(SQ_H - 4) * s, SQ_W * s, SQ_H * s);
+    if (powers.wings) {
+      ctx.save(); ctx.translate(0, -(SQ_H - 4) * s * 0.95); ctx.rotate(reduced.matches ? 0 : time * 12);
+      oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
+      ctx.restore();
+    }
+    ctx.restore();
+    // 빠르게 달릴 때 몸 뒤로 나는 바람 줄 (월드 좌표)
+    if (running && Math.abs(p.vx) > 190 && !reduced.matches) {
+      ctx.save(); ctx.strokeStyle = "#ffffff70"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        const y = p.y - 26 + i * 9 + Math.sin(p.gait + i) * 1.2, x = p.x - p.face * (18 + i * 6);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.face * (13 + i * 5), y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    return true;
+  }
+  // 왼쪽 위 얼굴 그림: 다람쥐의 지금 표정(기쁨, 공포 등)을 보여 준다.
+  function drawPortrait() {
+    const img = moodArt[squirrelMood()];
+    if (!ready(img)) return;
+    const box = 66, x = 12, y = 12;
+    ctx.save();
+    ctx.fillStyle = "#141a22a6"; ctx.fillRect(x, y, box, box);
+    ctx.strokeStyle = "#ffffff59"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, box - 2, box - 2);
+    const h = box - 10, w = h * img.naturalWidth / img.naturalHeight;
+    ctx.drawImage(img, x + (box - w) / 2, y + 5, w, h);
+    ctx.restore();
   }
   function drawSquirrel() {
     const running = standing && !ladder && Math.abs(p.vx) > 20;
@@ -1122,7 +1222,7 @@ if (typeof window !== "undefined") (() => {
     }
     for (const t of trail) { ctx.globalAlpha = (t.life / t.max) * 0.8; oval(t.x, t.y, 3 + (6 * t.life) / t.max, 3 + (6 * t.life) / t.max, t.color); }
     ctx.globalAlpha = 1;
-    drawSquirrel();
+    if (!drawSquirrelArt()) drawSquirrel();
     ctx.font = "900 15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineWidth = 4; ctx.strokeStyle = "#16222acc";
     for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life / 0.25); ctx.strokeText(t.text, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); }
     ctx.globalAlpha = 1; ctx.textAlign = "left";
@@ -1132,6 +1232,7 @@ if (typeof window !== "undefined") (() => {
       vignette.addColorStop(0, "#10142a00"); vignette.addColorStop(1, "#10142abb");
       ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
     }
+    drawPortrait();
     ctx.restore();
     if (resultUntil && performance.now() >= resultUntil) { results.hidden = true; resultUntil = 0; }
     const active = [...Object.keys(powers), ...(shield ? ["shield"] : [])];

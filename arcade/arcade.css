@@ -81,7 +81,7 @@ body[data-game="towers"] .stage{
   border-color:#638d74;background:#173f43
 }
 .tower-activity{
-  position:absolute;left:2%;top:3%;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;
+  position:absolute;left:9.2%;top:2.2%;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;
   color:#ffe4a0;background:#143b3bd9;border:1px solid #9da66b;border-radius:8px;
   padding:6px 10px;pointer-events:none;font-size:clamp(10px,2.1vw,14px);max-width:96%
 }

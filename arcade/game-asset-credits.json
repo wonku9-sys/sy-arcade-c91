@@ -1,7 +1,7 @@
 {
   "release": "SY Arcade C91",
   "date": "2026-12-01",
-  "policy": "게임 그림은 모두 코드로 그립니다. 효과음은 Web Audio로 합성합니다. 이 빌드에는 그림과 음원 파일이 없습니다. 예외는 three.js 라이브러리뿐입니다.",
+  "policy": "다람쥐 탑 등반(towers)의 배경, 다람쥐, 적, 아이템, 얼굴, 통나무 그림은 그림 파일(art/towers/)을 씁니다. 그림 파일을 읽지 못하면 코드로 그린 그림을 대신 씁니다. 나머지 게임의 그림은 모두 코드로 그립니다. 효과음은 Web Audio로 합성합니다. 음원 파일은 없습니다. 예외는 three.js 라이브러리뿐입니다.",
   "assets": [
     {
       "runtime_path": "vendor/three/three.module.js",
@@ -14,16 +14,29 @@
       "source": "three.js 코어 모듈 (MIT License)",
       "license_file": "vendor/three/LICENSE-three.txt",
       "used_by": "vendor/three/three.module.js"
+    },
+    {
+      "runtime_path": "art/towers/",
+      "source": "사용자가 제공한 참고 그림에서 잘라 낸 그림 파일입니다. 배경 8장(bg/), 다람쥐 달리기·대기·점프·던지기(squirrel/), 얼굴 7장(face/), 적(enemy/), 아이템(item/), 통나무(hazard/). 참고 그림은 AI 생성 그림으로 보이며, 작가와 생성 도구는 확인되지 않았습니다.",
+      "license_file": null,
+      "rights_status": "미확인. 상업 배포 전에 권리 검토가 필요합니다.",
+      "used_by": "towers.js"
     }
   ],
   "procedural_art": [
     "arcade.js",
-    "towers.js",
     "brick.js",
     "squadron.js",
     "omok.js",
     "galaxy-eagle.js",
     "sky-hopper.js"
+  ],
+  "image_art": [
+    {
+      "file": "towers.js",
+      "path": "art/towers/",
+      "note": "그림 파일을 기본으로 쓰고, 읽지 못하면 코드 그림으로 대신합니다."
+    }
   ],
   "procedural_audio": [
     "arcade.js",
