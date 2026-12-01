@@ -25,7 +25,7 @@ jobs:
           WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
           WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
           WEBDAV_PASS: ${{ secrets.WEBDAV_PASS }}
-          DEST_DIR: "004"
+          DEST_DIR: "004 게임폴더"
         run: |
           set -euo pipefail
           base="${WEBDAV_URL%/}/"
