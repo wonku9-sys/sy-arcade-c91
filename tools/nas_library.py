@@ -6,12 +6,14 @@ organize : 계획 파일(JSON)대로 폴더를 만들고 파일을 옮깁니다.
            파일은 지우지 않습니다. 같은 이름이 이미 있으면 덮어쓰지 않고 건너뜁니다(Overwrite: F).
 export   : 계획 파일의 "export" 목록에 적힌 파일만 내려받습니다. 읽기만 합니다.
 read     : 계획 파일의 "read" 목록 폴더 안의 목록과 text 파일 내용을 로그에 출력합니다. 읽기만 합니다.
+put      : 계획 파일의 "put" 목록대로 저장소 파일을 NAS 폴더에 올립니다. 같은 이름이 있으면 건너뜁니다(덮어쓰지 않음).
 """
 import argparse
 import base64
 import json
 import os
 import pathlib
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -191,8 +193,13 @@ CONTENT_TYPES = {
 }
 
 
+def nfc(text):
+    """한글 자모 조합 방식(NFC/NFD)이 달라도 같은 이름으로 비교하도록 맞춘다."""
+    return unicodedata.normalize("NFC", text)
+
+
 def put(plan_path, out):
-    """저장소의 파일을 NAS 폴더에 올린다. 같은 이름이 이미 있으면 건너뛴다(overwrite가 true일 때만 덮어씀)."""
+    """저장소의 파일을 NAS 폴더에 올린다. 같은 이름이 이미 있으면 덮어쓰지 않고 건너뛴다."""
     spec = json.loads(pathlib.Path(plan_path).read_text(encoding="utf-8"))
     log = []
     failed = False
@@ -206,8 +213,8 @@ def put(plan_path, out):
         data = local.read_bytes()
         segments = item["remote"].split("/")
         parent, name = segments[:-1], segments[-1]
-        names = {e["name"] for e in list_dir(parent)}
-        if name in names and not item.get("overwrite", False):
+        names = {nfc(e["name"]) for e in list_dir(parent)}
+        if nfc(name) in names:
             log.append(f"건너뜀 (이미 있음): {item['remote']}")
             continue
         ctype = CONTENT_TYPES.get(local.suffix.lower(), "application/octet-stream")
