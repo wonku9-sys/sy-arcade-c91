@@ -1,0 +1,6 @@
+{
+  "_설명": "GPT가 낙하 자세 재작업으로 올린 결과 그림을 가져옵니다. NAS는 읽기만 합니다.",
+  "export": [
+    {"from": "004 게임폴더/00 협력/GPT-결과/jump_fall_v2.png", "to": "GPT-결과/jump_fall_v2.png"}
+  ]
+}
