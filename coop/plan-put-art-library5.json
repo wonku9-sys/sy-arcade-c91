@@ -1,0 +1,104 @@
+{
+ "_설명": "GPT가 만든 열매·둥지·벌집·빗방울을 잘라 자료실에 올립니다. 같은 이름은 건너뜁니다.",
+ "mkcol": [
+  "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울"
+ ],
+ "put": [
+  {
+   "local": "arcade/art/towers/nature/apple.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/apple.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/blueberry.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/blueberry.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/cherry.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/cherry.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/chestnut.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/chestnut.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/drop_fall.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/drop_fall.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/drop_leaf.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/drop_leaf.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/drop_long.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/drop_long.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/drop_splash.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/drop_splash.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/gold_apple.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/gold_apple.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/grape.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/grape.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/hazelnut.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/hazelnut.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/hive_bell.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/hive_bell.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/hive_honey.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/hive_honey.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/hive_small.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/hive_small.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/leaf_shake.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/leaf_shake.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/leaf_wet.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/leaf_wet.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/mulberry.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/mulberry.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/nest_chick.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/nest_chick.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/nest_eggs.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/nest_eggs.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/nest_empty.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/nest_empty.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/peach.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/peach.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/pear.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/pear.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/persimmon.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/persimmon.png"
+  },
+  {
+   "local": "arcade/art/towers/nature/raspberry.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/14 열매·둥지·벌집·빗방울/raspberry.png"
+  }
+ ]
+}

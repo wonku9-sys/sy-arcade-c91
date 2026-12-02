@@ -61,6 +61,9 @@
     bat:   { w: 1.1,  fps: 12, vx: [1.6, 2.4], hx: 0.6,  hy: 0.6,  left: false, wob: t => Math.sin(t * 3.5) * 0.45, name: "박쥐" },
     crow:  { w: 1.05, fps: 9,  vx: [2.6, 3.4], hx: 0.55, hy: 0.6,  left: true,  wob: t => Math.sin(t * 2) * 0.1, name: "까마귀" },
   };
+  const NAT_NAMES = ["raspberry", "cherry", "apple", "grape", "blueberry", "persimmon", "pear", "peach", "chestnut", "hazelnut", "mulberry", "gold_apple", "nest_eggs", "nest_empty", "nest_chick", "hive_small", "hive_bell", "hive_honey", "drop_leaf", "drop_long", "drop_fall", "drop_splash", "leaf_wet", "leaf_shake"];
+  const FRUITS = { raspberry: ["산딸기", 30], cherry: ["체리", 30], blueberry: ["블루베리", 30], apple: ["사과", 50], pear: ["배", 50], peach: ["복숭아", 50], grape: ["포도", 60], persimmon: ["감", 60], chestnut: ["밤", 40, 1], hazelnut: ["개암", 40, 1], mulberry: ["오디", 40], gold_apple: ["황금 사과", 300, 0, true] };
+  const FRUIT_KEYS = Object.keys(FRUITS), HIVES = { hive_small: 0.8, hive_bell: 0.7, hive_honey: 1.1 };
   const ALL_IMGS = [];
   const loadImg = path => { const im = new Image(); im.src = ART_DIR + path; ALL_IMGS.push(im); return im; };
   const SPR = {
@@ -68,6 +71,7 @@
     wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun), wingA: ART.wingA.map(loadImg),
     run: ART.run.map(loadImg),
     foe: Object.fromEntries(Object.entries(ART.foe).map(([k, v]) => [k, loadImg(v)])),
+    nat: Object.fromEntries(NAT_NAMES.map(k => [k, loadImg(`nature/${k}.png`)])),
     walk: Object.fromEntries(["spider","beetle","worm","snail"].map(k => [k, Array.from({ length: 6 }, (_, i) => loadImg(`foe_anim/${k}_${i + 1}.png`))])),
     fly: Object.fromEntries(Object.keys(FLY).map(k => [k, Array.from({ length: 6 }, (_, i) => loadImg(`foe_anim/${k}_${i + 1}.png`))])),
     acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings), fairy: loadImg("foe/fairy.png"),
@@ -148,7 +152,14 @@
     return pl;
   }
   const plX = pl => [pl.bx1 + pl.dx, pl.bx2 + pl.dx];
-  function addItem(type, x, y) { items.push({ type, x, y, t: rand(0, 6), alive: true }); }
+  function addItem(type, x, y, kind) { items.push({ type, kind, x, y, t: rand(0, 6), alive: true }); }
+  function addHive(cx, y) {
+    const skin = ["hive_small", "hive_bell", "hive_honey"][Math.floor(Math.random() * 3)];
+    owls.push({ kind: "hive", skin, x: cx, y: y + 1.25, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.5, angry: false, alive: true });
+  }
+  function addDrop() {
+    owls.push({ kind: "drop", x: clamp(P.x + rand(-1.7, 1.7), -2.8, 2.8), y: camY + VIEW_H - 0.5, vx: 0, vy: 0, warn: 0.9, t: rand(0, 6), t2: 0, dy: 0, hx: -1, hy: 0.32, alive: true });
+  }
   function addOwl(y, diff, kind = "owl") {
     const dir = Math.random() < 0.5 ? -1 : 1, f = FLY[kind];
     owls.push({ kind, x: -dir * (HALF_W + 0.6), y, vx: dir * rand(f.vx[0], f.vx[1]) * (1 + diff * 0.5), t: rand(0, 6), t2: 0, dy: 0, hx: f.hx, hy: f.hy, alive: true });
@@ -187,6 +198,9 @@
       });
       const cx = (bx1 + bx2) / 2;
       if (kind !== "spring" && Math.random() < 0.45) addItem("acorn", cx + rand(-0.35, 0.35), y + 1.0);
+      if (Math.random() < 0.2) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
+      if (y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3);
+      if (y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
@@ -364,6 +378,19 @@
         burst(it.x, it.y, "#ffd45a", 14, 3, 4);
         tone(990, 0.1, "sine", 1480);
         floatText("+50 도토리", "#ffe36a");
+      } else if (it.type === "fruit") {
+        const [nm, pts, ac, sh] = FRUITS[it.kind];
+        P.bonus += pts; if (ac) P.acorns += ac; if (sh) P.shield = true;
+        burst(it.x, it.y, it.kind === "gold_apple" ? "#ffd45a" : "#ff8a7a", 12, 3, 4);
+        tone(820, 0.1, "sine", 1240);
+        floatText(`${nm} +${pts}`, "#ffd6a0");
+        if (sh) banner("황금 사과! 보호막", "#ffe36a");
+      } else if (it.type === "nest") {
+        P.bonus += 100; P.acorns += 3;
+        burst(it.x, it.y, "#f2e6c8", 12, 3, 4);
+        tone(600, 0.15, "triangle", 900);
+        floatText("알을 주웠어요 +100", "#fff0c8");
+        if (Math.random() < 0.5) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3;
         burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
@@ -404,7 +431,7 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : FLY[f.kind].name}에 맞았어요!`);
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "hive" ? "벌집" : FLY[f.kind].name}에 맞았어요!`);
         return;
       }
     }
@@ -493,12 +520,23 @@
     }
   }
 
+  let dropT = 2;
   function updateOwls(dt) {
+    if (weather.storm && mode === "playing") { dropT -= dt; if (dropT <= 0) { addDrop(); dropT = rand(0.9, 1.7); } }
     for (let i = owls.length - 1; i >= 0; i--) {
       const o = owls[i];
       o.t2 += dt;
       if (o.kind === "cone") { o.vy -= 7 * dt; o.y += o.vy * dt; }
       else if (o.kind === "spider") { o.dy = Math.sin(o.t2 * 1.3 + o.t) * 0.75; }
+      else if (o.kind === "drop") {
+        if (o.warn > 0) { o.warn -= dt; o.y = camY + VIEW_H - 0.5; o.hx = -1; if (o.warn <= 0) { o.hx = 0.2; o.y = camY + VIEW_H - 0.7; } }
+        else { o.vy -= 16 * dt; o.y += o.vy * dt; }
+      }
+      else if (o.kind === "hive") {
+        if (!o.angry && mode === "playing" && Math.abs(P.x - o.x) < 1.6 && Math.abs(P.y - o.y) < 1.6) {
+          o.angry = true; addOwl(o.y, 0.6, "wasp"); addOwl(o.y + 0.4, 0.6, "wasp"); banner("벌집을 건드렸어요! 벌이 나옵니다", "#ffd070");
+        }
+      }
       else { o.x += o.vx * dt; o.dy = FLY[o.kind].wob(o.t2 + o.t); }
       if (!o.alive || Math.abs(o.x) > HALF_W + 1.5 || o.y < camY - 1.5) owls.splice(i, 1);
     }
@@ -763,8 +801,8 @@
     ctx.restore();
   }
   function drawItem(it) {
-    const im = SPR[it.type];
-    if (!im.naturalWidth) return;
+    const im = it.type === "fruit" ? SPR.nat[it.kind] : it.type === "nest" ? SPR.nat.nest_eggs : SPR[it.type];
+    if (!im || !im.naturalWidth) return;
     const yy = it.y + Math.sin(clock * 3 + it.t) * 0.08;
     const cx = sx(it.x), cy = sy(yy);
     if (it.type === "acorn") {
@@ -774,7 +812,7 @@
       ctx.fillStyle = glow;
       ctx.fillRect(cx - 0.55 * PPU, cy - 0.55 * PPU, 1.1 * PPU, 1.1 * PPU);
     }
-    const h = (it.type === "acorn" ? 0.62 : 0.72) * PPU, k = h / im.naturalHeight;
+    const h = (it.type === "acorn" ? 0.62 : it.type === "fruit" ? 0.5 : it.type === "nest" ? 0.62 : 0.72) * PPU, k = h / im.naturalHeight;
     ctx.save();
     ctx.translate(cx, cy);
     if (it.type === "acorn") ctx.rotate(Math.sin(clock * 2 + it.t) * 0.12);
@@ -795,6 +833,18 @@
       } else {
         ctx.translate(sx(o.x), sy(yy)); ctx.rotate(o.t2 * 2.2 + o.t);
       }
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+    if (o.kind === "drop" || o.kind === "hive") {
+      const im = o.kind === "hive" ? SPR.nat[o.skin] : o.warn > 0 ? SPR.nat.leaf_shake : SPR.nat.drop_fall;
+      if (!im || !im.naturalWidth) return;
+      const w = (o.kind === "hive" ? HIVES[o.skin] : o.warn > 0 ? 0.9 : 0.3) * PPU, h = w * im.naturalHeight / im.naturalWidth;
+      ctx.save();
+      ctx.translate(sx(o.x), o.kind === "drop" && o.warn > 0 ? 8 + h / 2 : sy(yy));
+      if (o.kind === "drop" && o.warn > 0) ctx.rotate(Math.sin(clock * 30) * 0.12);
+      if (o.kind === "hive") ctx.rotate(Math.sin(clock * 1.5 + o.t) * 0.03);
       ctx.drawImage(im, -w / 2, -h / 2, w, h);
       ctx.restore();
       return;
@@ -1169,7 +1219,7 @@
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
   window.SkyHopper = {
-    P, platforms, items, owls, beetles, addOwl, addSpider, addCone, addBeetle, addItem,
+    P, platforms, items, owls, beetles, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop,
     mode: () => mode,
     cam: () => camY,
     loaded: () => ALL_IMGS.every(im => im.complete && im.naturalWidth > 0),
