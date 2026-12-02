@@ -33,31 +33,43 @@
   const WALL_X = 2.7;                     // 좌우 이동 한계
   const TRUNK_X = [-2.3, 0, 2.3], TRUNK_HALF = 0.4;
   const GAP = [[-1.9, -0.4], [0.4, 1.9]]; // 가지가 자라는 두 틈: 왼쪽·가운데, 가운데·오른쪽
-  const SQ_SCALE = 0.62;                  // 다람쥐 그림 배율 (원본 206x157)
+  const SQ_SCALE = 0.38;                  // 다람쥐 그림 배율 (원본 256x256, 발은 (128, 236))
   const SEASON_LEN = 500, CHAR_UNLOCK = 300;
   const FLOOR_SPEED = 0.5;                // 가만히 있으면 아래 바닥이 올라옵니다 (m/s)
-  const BEETLE_H = 0.72;                  // 딱정벌레 머리 높이 (가지 위에서 재는 값)
+  const BEETLE_H = 0.5;                   // 딱정벌레 머리 높이 기본값 (가지 위에서 재는 값). 실제로는 b.h를 씁니다
 
   /* ---------------- art (탑 게임의 그림을 그대로 씁니다) ---------------- */
   // 그림 경로는 여기 한 곳에 모아 둡니다. GPT 그림이 생기면 이 경로만 바꾸면 됩니다.
   const ART_DIR = "art/towers/";
   const ART = {
-    idle: "squirrel/idle.png", up: "squirrel/jump_up.png", fall: "squirrel/jump_fall.png",
-    run: Array.from({ length: 12 }, (_, i) => `squirrel/run${String(i + 1).padStart(2, "0")}.png`),
-    owl: "enemy/owl.png", beetle: "enemy/beetle.png",
+    idle: "squirrel2/idle.png", up: "squirrel2/up.png", fall: "squirrel2/fall.png", stun: "squirrel2/stun.png",
+    wingUp: "squirrel2/wing_up.png", wingRun: "squirrel2/wing_run.png",
+    run: Array.from({ length: 16 }, (_, i) => `squirrel2/run${String(i + 1).padStart(2, "0")}.png`),
+    foe: { spider: "foe/spider.png", cone: "foe/cone.png", beetle: "foe/beetle.png", worm: "foe/worm.png", snail: "foe/snail.png", fairy: "foe/fairy.png" },
     acorn: "item/gold.png", shield: "item/shield.png", wings: "item/wings.png",
     trunk: "tree/trunk_bark.jpg",
+    season: ["petal1","petal2","petal_pair","leaf_oak","leaf_maple_green","leaf_round","maple_red","maple_orange","ginkgo","oak_dry","snow_crystal","snowball"],
     branch: { normal: "tree/branch_normal.png", ice: "tree/branch_ice.png", crumble: "tree/branch_crumble.png", spring: "tree/branch_spring.png" },
-    bg: { spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg" },
+    bg: { night: "bg/night.jpg", spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg" },
+  };
+  // 날아다니는 적: 폭(m), 날갯짓 속도(초당 프레임), 속도 범위, 좌우 판정 크기, 위아래 판정 크기, 왼쪽을 보는지, 이름
+  const FLY = {
+    owl:   { w: 1.15, fps: 8,  vx: [1.3, 2.2], hx: 0.6,  hy: 0.8,  left: false, wob: t => Math.sin(t * 3) * 0.18, name: "올빼미" },
+    wasp:  { w: 0.95, fps: 22, vx: [2.2, 3.2], hx: 0.5,  hy: 0.55, left: true,  wob: t => Math.sin(t * 7) * 0.25, name: "말벌" },
+    bat:   { w: 1.1,  fps: 12, vx: [1.6, 2.4], hx: 0.6,  hy: 0.6,  left: false, wob: t => Math.sin(t * 3.5) * 0.45, name: "박쥐" },
+    crow:  { w: 1.05, fps: 9,  vx: [2.6, 3.4], hx: 0.55, hy: 0.6,  left: true,  wob: t => Math.sin(t * 2) * 0.1, name: "까마귀" },
   };
   const ALL_IMGS = [];
   const loadImg = path => { const im = new Image(); im.src = ART_DIR + path; ALL_IMGS.push(im); return im; };
   const SPR = {
-    idle: loadImg(ART.idle), up: loadImg(ART.up), fall: loadImg(ART.fall),
+    idle: loadImg(ART.idle), up: loadImg(ART.up), fall: loadImg(ART.fall), stun: loadImg(ART.stun),
+    wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun),
     run: ART.run.map(loadImg),
-    owl: loadImg(ART.owl), beetle: loadImg(ART.beetle),
-    acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings),
+    foe: Object.fromEntries(Object.entries(ART.foe).map(([k, v]) => [k, loadImg(v)])),
+    fly: Object.fromEntries(Object.keys(FLY).map(k => [k, Array.from({ length: 6 }, (_, i) => loadImg(`foe_anim/${k}_${i + 1}.png`))])),
+    acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings), fairy: loadImg("foe/fairy.png"),
     trunk: loadImg(ART.trunk),
+    season: Object.fromEntries(ART.season.map(n => [n, loadImg(`season/${n}.png`)])),
     branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
   };
@@ -132,12 +144,20 @@
   }
   const plX = pl => [pl.bx1 + pl.dx, pl.bx2 + pl.dx];
   function addItem(type, x, y) { items.push({ type, x, y, t: rand(0, 6), alive: true }); }
-  function addOwl(y, diff) {
-    const dir = Math.random() < 0.5 ? -1 : 1;
-    owls.push({ x: -dir * (HALF_W + 0.6), y, vx: dir * rand(1.3, 2.2) * (1 + diff * 0.5), t: rand(0, 6), alive: true });
+  function addOwl(y, diff, kind = "owl") {
+    const dir = Math.random() < 0.5 ? -1 : 1, f = FLY[kind];
+    owls.push({ kind, x: -dir * (HALF_W + 0.6), y, vx: dir * rand(f.vx[0], f.vx[1]) * (1 + diff * 0.5), t: rand(0, 6), t2: 0, dy: 0, hx: f.hx, hy: f.hy, alive: true });
   }
+  function addSpider(y) {
+    owls.push({ kind: "spider", x: Math.random() < 0.5 ? -1.15 : 1.15, y, base: y, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.55, alive: true });
+  }
+  function addCone() {
+    owls.push({ kind: "cone", x: rand(-2.0, 2.0), y: camY + VIEW_H + 0.6, vx: 0, vy: -2.5, t: rand(0, 6), t2: 0, dy: 0, hx: 0.3, hy: 0.4, alive: true });
+  }
+  const WALKERS = { beetle: { w: 1.0, h: 0.5, speed: [0.7, 1.3], name: "딱정벌레" }, worm: { w: 0.95, h: 0.32, speed: [0.35, 0.7], name: "애벌레" }, snail: { w: 0.8, h: 0.42, speed: [0.2, 0.45], name: "달팽이" } };
   function addBeetle(pl) {
-    beetles.push({ pl, x: (pl.bx1 + pl.bx2) / 2 + rand(-0.25, 0.25), dir: Math.random() < 0.5 ? -1 : 1, speed: rand(0.7, 1.3), alive: true });
+    const r = Math.random(), skin = r < 0.5 ? "beetle" : r < 0.78 ? "worm" : "snail", w = WALKERS[skin];
+    beetles.push({ pl, skin, h: w.h, x: (pl.bx1 + pl.bx2) / 2 + rand(-0.25, 0.25), dir: Math.random() < 0.5 ? -1 : 1, speed: rand(w.speed[0], w.speed[1]), alive: true });
   }
 
   function spawnRows() {
@@ -165,8 +185,14 @@
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
+      else if (roll < 0.085) addItem("fairy", cx, y + 1.0);
       const stormBoost = weather.storm ? 0.06 : 0;
-      if (y0 > 90 && Math.random() < 0.1 + stormBoost) addOwl(y + rand(0.2, 1.0), diff);
+      if (y0 > 90 && Math.random() < 0.1 + stormBoost) {
+        const pool = ["owl"]; if (y0 > 150) pool.push("wasp"); if (y0 > 220) pool.push("bat"); if (y0 > 300) pool.push("crow");
+        addOwl(y + rand(0.2, 1.0), diff, pool[Math.floor(Math.random() * pool.length)]);
+      }
+      if (y0 > 60 && Math.random() < 0.06) addSpider(y + rand(0.8, 1.4));
+      if (y0 > 140 && Math.random() < 0.05) addCone();
       if (y0 > 35 && (kind === "normal" || kind === "ice") && L > 1.1 && Math.random() < 0.12) addBeetle(pl);
     }
   }
@@ -306,7 +332,7 @@
     P.bonus += 30;
     burst(b.x, top + 0.1, "#c9b6ff", 16, 4, 6);
     tone(700, 0.1, "square", 1000);
-    floatText("딱정벌레 처치 +30", "#d9ccff");
+    floatText(`${WALKERS[b.skin].name} 처치 +30`, "#d9ccff");
     kick(0.08);
   }
 
@@ -332,6 +358,11 @@
         burst(it.x, it.y, "#ffd45a", 14, 3, 4);
         tone(990, 0.1, "sine", 1480);
         floatText("+50 도토리", "#ffe36a");
+      } else if (it.type === "fairy") {
+        P.shield = true; P.acorns += 3;
+        burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
+        tone(880, 0.2, "triangle", 1320);
+        banner("요정의 축복! 보호막과 도토리 3개", "#ffd0f0");
       } else if (it.type === "shield") {
         P.shield = true;
         burst(it.x, it.y, "#8fe8ff", 12, 3, 2);
@@ -348,11 +379,11 @@
     for (const f of owls.concat(beetles)) {
       if (!f.alive) continue;
       const isBeetle = !!f.pl;
-      const fy = isBeetle ? f.pl.y + 0.36 : f.y;
+      const fy = isBeetle ? f.pl.y + f.h * 0.6 : f.y + (f.dy || 0);
       if (isBeetle) {
         // 딱정벌레는 머리 위에서 내려오는 것이 밟기이므로, 몸통 높이에 겹칠 때만 부딪힙니다
-        if (Math.abs(P.x - f.x) > 0.6 || P.y >= f.pl.y + BEETLE_H - 0.17 || P.y + 0.9 <= f.pl.y) continue;
-      } else if (Math.abs(P.x - f.x) > 0.6 || Math.abs(P.y + 0.45 - fy) > 0.85) {
+        if (Math.abs(P.x - f.x) > 0.6 || P.y >= f.pl.y + f.h - 0.17 || P.y + 0.9 <= f.pl.y) continue;
+      } else if (Math.abs(P.x - f.x) > f.hx || Math.abs(P.y + 0.45 - fy) > f.hy) {
         continue;
       }
       if (P.jet > 0) {
@@ -367,7 +398,7 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        hit(isBeetle ? "딱정벌레에 부딪혔어요!" : "올빼미에 맞았어요!");
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : FLY[f.kind].name}에 맞았어요!`);
         return;
       }
     }
@@ -412,7 +443,7 @@
         const [x1, x2] = plX(pl);
         if (P.x <= x1 - EDGE || P.x >= x2 + EDGE) continue;
         const b = beetleOn(pl, P.x);
-        const top = b ? pl.y + BEETLE_H : pl.y;   // 딱정벌레가 있으면 머리 위가 발판입니다
+        const top = b ? pl.y + b.h : pl.y;   // 딱정벌레가 있으면 머리 위가 발판입니다
         if (P.prevY >= top - 0.001 && P.y <= top) {
           if (b) stomp(b, top); else land(pl);
           break;
@@ -458,7 +489,10 @@
   function updateOwls(dt) {
     for (let i = owls.length - 1; i >= 0; i--) {
       const o = owls[i];
-      o.x += o.vx * dt;
+      o.t2 += dt;
+      if (o.kind === "cone") { o.vy -= 7 * dt; o.y += o.vy * dt; }
+      else if (o.kind === "spider") { o.dy = Math.sin(o.t2 * 1.3 + o.t) * 0.75; }
+      else { o.x += o.vx * dt; o.dy = FLY[o.kind].wob(o.t2 + o.t); }
       if (!o.alive || Math.abs(o.x) > HALF_W + 1.5 || o.y < camY - 1.5) owls.splice(i, 1);
     }
   }
@@ -513,15 +547,24 @@
 
   function weatherParticles(dt) {
     const s = seasonAt(P.y);
-    const rate = { spring: 6, autumn: 7, winter: 24, summer: 0 }[s] || 0;
+    const rate = { spring: 6, autumn: 7, winter: 24, summer: 2 }[s] || 0;
+    const pick = list => list[Math.floor(Math.random() * list.length)];
     weather.acc += rate * dt;
     while (weather.acc >= 1) {
       weather.acc -= 1;
       const x = rand(-HALF_W - 0.4, HALF_W + 0.4), y = camY + VIEW_H + rand(0.1, 0.5);
       const vx = windForce * 0.7 + rand(-0.3, 0.3);
-      if (s === "spring") spark(x, y, vx, -rand(0.8, 1.4), 0, Math.random() < 0.5 ? "#ffc2d6" : "#ffffff", 9, rand(3, 5), "petal", fx);
-      else if (s === "autumn") spark(x, y, vx, -rand(1.0, 1.8), 0, Math.random() < 0.5 ? "#d9782d" : "#f0b43c", 9, rand(4, 6), "leaf", fx);
-      else if (s === "winter") spark(x, y, vx, -rand(1.2, 2.2), 0, "#ffffff", 9, rand(1.5, 3), "snow", fx);
+      let img = null, size = 0;
+      if (s === "spring") { img = pick(["petal1", "petal2", "petal_pair"]); size = rand(0.16, 0.26); }
+      else if (s === "summer") { img = pick(["leaf_oak", "leaf_maple_green", "leaf_round"]); size = rand(0.22, 0.32); }
+      else if (s === "autumn") { img = pick(["maple_red", "maple_orange", "ginkgo", "oak_dry"]); size = rand(0.26, 0.38); }
+      else if (Math.random() < 0.35) { img = pick(["snow_crystal", "snowball"]); size = rand(0.1, 0.2); }
+      if (img && SPR.season[img].naturalWidth) {
+        spark(x, y, vx, -rand(0.9, 1.9), 0, "#fff", 9, size, "sprite", fx);
+        fx[fx.length - 1].img = SPR.season[img];
+      } else if (s === "winter") {
+        spark(x, y, vx, -rand(1.2, 2.2), 0, "#ffffff", 9, rand(1.5, 3), "snow", fx);
+      }
     }
   }
 
@@ -554,7 +597,8 @@
   }
   function drawNight(night) {
     if (night <= 0.01) return;
-    ctx.fillStyle = `rgba(6, 10, 34, ${night * 0.6})`;
+    if (SPR.bg.night && SPR.bg.night.naturalWidth) drawCover(SPR.bg.night, night);
+    ctx.fillStyle = `rgba(6, 10, 34, ${night * (SPR.bg.night && SPR.bg.night.naturalWidth ? 0.12 : 0.6)})`;
     ctx.fillRect(-10, -10, W + 20, H + 20);
     ctx.fillStyle = "#ffffff";
     for (const s of STARS) {
@@ -680,13 +724,13 @@
     }
   }
   function drawBeetle(b) {
-    const im = SPR.beetle;
-    if (!im.naturalWidth) return;
-    const s = 1.1 * PPU / im.naturalWidth;
+    const im = SPR.foe[b.skin], W0 = WALKERS[b.skin].w;
+    if (!im || !im.naturalWidth) return;
+    const w = W0 * PPU, h = w * im.naturalHeight / im.naturalWidth;
     ctx.save();
     ctx.translate(sx(b.x), sy(b.pl.y + b.pl.drop));
-    if (b.dir < 0) ctx.scale(-1, 1);
-    ctx.drawImage(im, -im.naturalWidth * s / 2, -105 * s, im.naturalWidth * s, im.naturalHeight * s);
+    if (b.dir > 0) ctx.scale(-1, 1);          // 그림은 왼쪽을 보고 있습니다
+    ctx.drawImage(im, -w / 2, -h, w, h);
     ctx.restore();
   }
   function drawItem(it) {
@@ -709,20 +753,37 @@
     ctx.restore();
   }
   function drawOwl(o) {
-    const im = SPR.owl;
-    if (!im.naturalWidth) return;
-    const h = 1.05 * PPU, w = h * im.naturalWidth / im.naturalHeight;
-    const yy = o.y + Math.sin(clock * 3 + o.t) * 0.18;
-    const flap = 1 + Math.sin(clock * 12 + o.t) * 0.05;
+    const yy = o.y + (o.dy || 0);
+    if (o.kind === "spider" || o.kind === "cone") {
+      const im = SPR.foe[o.kind];
+      if (!im.naturalWidth) return;
+      const w = (o.kind === "spider" ? 0.75 : 0.5) * PPU, h = w * im.naturalHeight / im.naturalWidth;
+      ctx.save();
+      if (o.kind === "spider") {
+        ctx.strokeStyle = "rgba(235,240,245,0.75)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(sx(o.x), -10); ctx.lineTo(sx(o.x), sy(yy) - h * 0.35); ctx.stroke();
+        ctx.translate(sx(o.x), sy(yy));
+      } else {
+        ctx.translate(sx(o.x), sy(yy)); ctx.rotate(o.t2 * 2.2 + o.t);
+      }
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+    const f = FLY[o.kind], frames = SPR.fly[o.kind];
+    const im = frames[Math.floor((clock * f.fps + o.t * 3) % 6)];
+    if (!im || !im.naturalWidth) return;
+    const w = f.w * PPU, h = w * im.naturalHeight / im.naturalWidth;
     ctx.save();
     ctx.translate(sx(o.x), sy(yy));
-    ctx.scale(1, flap);
+    if (f.left ? o.vx > 0 : false) ctx.scale(-1, 1);         // 왼쪽을 보는 그림은 오른쪽으로 날 때 뒤집음
     ctx.drawImage(im, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
   function squirrelFrame() {
     const pick = im => skinPilot ? pilotOf(im) : im;
-    if (P.hitT !== null) return pick(SPR.idle);
+    if (P.hitT !== null) return pick(SPR.stun);
+    if (P.jet > 0) return pick(P.vy > 1 ? SPR.wingUp : SPR.wingRun);
     if (P.vy > 3 && P.jet <= 0) return pick(SPR.up);
     if (P.vy < -4 && P.jet <= 0) return pick(SPR.fall);
     if (Math.abs(P.vy) < 4 && Math.abs(P.vx) > 0.5) return pick(SPR.run[Math.floor(P.runT) % SPR.run.length]);
@@ -737,8 +798,8 @@
     if (P.hitT !== null) ctx.rotate(Math.sin(clock * 10) * 0.35);
     ctx.scale(1 + P.sq * 0.12, 1 - P.sq * 0.18);
     if (P.face < 0) ctx.scale(-1, 1);          // 그림은 오른쪽을 보고 있습니다
-    // 그림 안에서 몸통 가운데(x 103)와 발 끝(y 155)을 발 위치에 맞춥니다
-    ctx.drawImage(im, -103 * s, -155 * s, 206 * s, 157 * s);
+    // 그림 안에서 몸통 가운데(x 128)와 발 끝(y 236)을 발 위치에 맞춥니다
+    ctx.drawImage(im, -128 * s, -236 * s, 256 * s, 256 * s);
     ctx.restore();
     if (P.shield) {
       ctx.save();
@@ -774,6 +835,12 @@
       ctx.globalAlpha = clamp(p.life / p.max * 1.5, 0, 0.9);
       ctx.translate(sx(p.x), sy(p.y));
       ctx.rotate(p.r);
+      if (p.kind === "sprite") {
+        const w = p.size * PPU, h = w * p.img.naturalHeight / p.img.naturalWidth;
+        ctx.drawImage(p.img, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        continue;
+      }
       ctx.fillStyle = p.color;
       ctx.beginPath();
       if (p.kind === "snow") ctx.arc(0, 0, p.size, 0, Math.PI * 2);
@@ -1073,7 +1140,7 @@
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
   window.SkyHopper = {
-    P, platforms, items, owls, beetles,
+    P, platforms, items, owls, beetles, addOwl, addSpider, addCone, addBeetle, addItem,
     mode: () => mode,
     cam: () => camY,
     loaded: () => ALL_IMGS.every(im => im.complete && im.naturalWidth > 0),
