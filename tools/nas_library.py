@@ -201,17 +201,23 @@ def nfc(text):
     return unicodedata.normalize("NFC", text)
 
 
-def build_zip(src, exclude, dest):
+def build_zip(src, exclude, dest, wrap=None, extra=()):
     """저장소의 src 폴더를 ZIP 한 개로 묶는다. exclude에 든 맨 위 폴더는 넣지 않는다.
+    wrap을 주면 모든 파일을 그 이름의 폴더 안에 넣는다(예: 게임 파일/).
+    extra는 ZIP 맨 위에 따로 넣을 파일 목록이다({"from": 저장소 파일, "name": ZIP 안의 이름}).
     웹DAV 동기화가 만드는 빌드(zip -x "시안/*")와 같은 구조로 넣는다."""
     root = pathlib.Path(src)
+    prefix = wrap.strip("/") + "/" if wrap else ""
     count = 0
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(root.rglob("*")):
             rel = path.relative_to(root)
             if path.is_dir() or rel.parts[0] in exclude:
                 continue
-            zf.write(path, rel.as_posix())
+            zf.write(path, prefix + rel.as_posix())
+            count += 1
+        for item in extra:
+            zf.write(item["from"], item["name"])
             count += 1
     return count
 
@@ -250,7 +256,8 @@ def put(plan_path, out):
             continue
         with tempfile.TemporaryDirectory() as tmp:
             zip_path = pathlib.Path(tmp) / "build.zip"
-            count = build_zip(item["from"], set(item.get("exclude", [])), zip_path)
+            count = build_zip(item["from"], set(item.get("exclude", [])), zip_path,
+                              wrap=item.get("wrap"), extra=item.get("extra", []))
             if count == 0:
                 raise SystemExit(f"묶을 파일이 없습니다: {item['from']}")
             data = zip_path.read_bytes()

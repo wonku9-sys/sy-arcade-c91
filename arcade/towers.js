@@ -15,6 +15,8 @@ const SquirrelTower = (() => {
   const GROUND_ROW = 11, MID_ROW = 9, TOP_ROW = 7;
   const GROUND = GROUND_ROW * TILE, MIDDLE = MID_ROW * TILE, TOP = TOP_ROW * TILE;
   const FLOORS = 6, LOCK_SLOTS = 8, MID_COUNT = 5, POST_COUNT = 2;
+  // 뱀은 실제 그림이 준비될 때까지 꺼 둔다 (코드는 준비되어 있다)
+  const SNAKE_ENABLED = false;
   // 단계 = 계절. 아래(봄)에서 위(겨울)로 갈수록 추워진다. 6단계 판은 계절 8개 중 6개를 쓴다.
   const THEME_ORDER = [0, 1, 2, 3, 5, 7];
   const stages = [
@@ -59,11 +61,19 @@ const SquirrelTower = (() => {
       const a = x + 2 + Math.floor(r() * 2);
       B.span(a, a + 6, MID_ROW);
       B.ladder(a, GROUND_ROW, MID_ROW);
+      if (SNAKE_ENABLED && B.floor >= 2 && r() < 0.55) B.snake(a, GROUND_ROW, MID_ROW);
       const b = a + 5 + Math.floor(r() * 2);
       B.span(b, b + 5, TOP_ROW);
       B.ladder(b, MID_ROW, TOP_ROW);
       B.acorn(a + 3, MID_ROW); B.acorn(b + 2, TOP_ROW); B.acorn(x + 12, GROUND_ROW);
       if (r() < 0.45) B.item(pick(r, ["wings", "lantern", "pinecone"]), b + 4, TOP_ROW);
+    } },
+    wall: { width: 12, zone: "any", min: 2, build(B, x) {
+      const r = B.random;
+      const c = x + 5 + Math.floor(r() * 2);
+      B.trunk(c); B.trunk(c + 1);
+      B.acorn(c - 2, GROUND_ROW); B.acorn(c + 4, GROUND_ROW); B.acorn(c, TOP_ROW);
+      if (r() < 0.5) B.item(pick(r, ["wings", "pinecone"]), c + 3, GROUND_ROW);
     } },
     vine: { width: 12, zone: "mid", min: 1, build(B, x) {
       const r = B.random;
@@ -102,7 +112,7 @@ const SquirrelTower = (() => {
       for (let c = a + 4; c <= a + 7; c++) B.tile(c, MID_ROW, "rot");
       B.acorn(a + 2, MID_ROW); B.acorn(a + 10, MID_ROW);
       if (r() < 0.6) B.gold(a + 5, MID_ROW);
-      B.flyer("bee", a + 6, a + 1, a + 10, 94 + B.floor * 3, 1.2 + r() * 0.8);
+      B.flyer("bee", a + 6, a + 1, a + 10, 94 + B.floor * 3, 1.2 + r() * 0.8, MID_ROW);
     } },
     ice: { width: 14, zone: "mid", min: 1, ice: true, build(B, x) {
       const r = B.random;
@@ -181,9 +191,14 @@ const SquirrelTower = (() => {
       wind(c0, c1, dir, period, on) { winds.push({ x0: c0 * TILE, x1: (c1 + 1) * TILE, dir, period, on, phase: random() * period }); },
       spawner(kind, c0, c1, every) { spawners.push({ kind, x0: c0 * TILE, x1: (c1 + 1) * TILE, every }); },
       patrol(type, col, row, c0, c1) { enemies.push({ type, x: col * TILE + 24, y: row * TILE - 12, low: c0 * TILE, high: (c1 + 1) * TILE, vx: 70 + floor * 8 }); },
-      flyer(type, col, c0, c1, vx, next) { enemies.push({ type, x: col * TILE + 24, y: TOP - 43, low: c0 * TILE, high: (c1 + 1) * TILE, vx, next }); },
+      // 날아다니는 곤충은 서 있는 다람쥐의 몸 높이에 떠 있다. 걸어가면 닿고, 뛰어넘거나 지팡이로 쳐야 한다.
+      flyer(type, col, c0, c1, vx, next, row = GROUND_ROW) { enemies.push({ type, x: col * TILE + 24, y: row * TILE - 40, base: row * TILE - 40, low: c0 * TILE, high: (c1 + 1) * TILE, vx, next }); },
       owl(col, c0, c1) { enemies.push({ type: "owl", x: col * TILE + 24, y: 255, low: c0 * TILE, high: (c1 + 1) * TILE, vx: 70 + floor * 4, boss: false, hp: 1, next: 1.5, attack: 0 }); },
-      spider(col) { enemies.push({ type: "spider", x: col * TILE + 24, y: TOP + 16, low: TOP + 12, high: GROUND - 12, vx: 60 + floor * 4 }); }
+      spider(col) { enemies.push({ type: "spider", x: col * TILE + 24, y: TOP + 16, low: TOP + 12, high: GROUND - 12, vx: 60 + floor * 4 }); },
+      // 나무 벽: 세 칸 높이로 쌓는다 (위 칸이 발판이 된다)
+      trunk(col) { for (let row = 9; row <= 10; row++) B.tile(col, row, "trunk"); },
+      // 뱀: 넝쿨에 감겨 기다리다가 머리를 뻗어 문다
+      snake(col, low, high) { enemies.push({ type: "snake", x: col * TILE + 24, y: low * TILE - 24, top: high * TILE, bottom: low * TILE, state: "hide", timer: 0.6 + Math.random() * 1.2, reach: 0, dir: 1, vx: 0 }); }
     };
 
     const eligible = (chunk, zone) => chunk.zone !== "none" && chunk.min <= floor && (!chunk.ice || theme.ice) && (chunk.zone === "any" || chunk.zone === zone);
@@ -240,18 +255,18 @@ const SquirrelTower = (() => {
     };
   }
 
-  return { TILE, ROWS, HEIGHT, GROUND, MIDDLE, TOP, FLOORS, LOCK_SLOTS, THEME_ORDER, stages, makeFloor };
+  return { TILE, ROWS, HEIGHT, GROUND, MIDDLE, TOP, FLOORS, LOCK_SLOTS, THEME_ORDER, stages, makeFloor, SNAKE_ENABLED };
 })();
 if (typeof module !== "undefined") module.exports = SquirrelTower;
 
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
     "다람쥐 탑 등반",
-    "다람쥐의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. ← → 이동 · ↑↓ 덩굴 · 스페이스 점프 · Z 솔방울 던지기",
+    "다람쥐의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. ← → 이동 · ↑↓ 덩굴 · 스페이스 점프(공중에서 한 번 더) · Z 솔방울 · X 지팡이",
     "Squirrel Tower Climb"
   );
   const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
-  const { TILE, GROUND, MIDDLE, TOP, HEIGHT, FLOORS, LOCK_SLOTS, stages, makeFloor } = SquirrelTower;
+  const { TILE, GROUND, MIDDLE, TOP, HEIGHT, FLOORS, LOCK_SLOTS, stages, makeFloor, SNAKE_ENABLED } = SquirrelTower;
   const gravity = 1200, walk = 240, jumpSpeed = 520, climbSpeed = 180, halfHit = 14;
   const total = LOCK_SLOTS;
   const BASE_TIMER = 150;
@@ -285,8 +300,13 @@ if (typeof window !== "undefined") (() => {
   const runArt = Array.from({ length: 12 }, (_, i) => artImage(`squirrel/run${String(i + 1).padStart(2, "0")}.png`));
   const poseArt = { idle: artImage("squirrel/idle.png"), jump_up: artImage("squirrel/jump_up.png"), jump_fall: artImage("squirrel/jump_fall.png"), attack: artImage("squirrel/attack.png") };
   const SQ_W = 206, SQ_H = 157, SQ_SCALE = 0.6; // 다람쥐 그림 칸 크기와 게임 화면에서의 배율 (화면에서 잘 보이도록 0.38에서 키움)
+  // 크기의 기준: 다람쥐 몸 높이(화면에서 약 94px). 곤충, 뱀, 지팡이 효과의 크기는 모두 이 값의 비율로 잡는다.
+  const BODY = SQ_H * SQ_SCALE;
   const moodArt = { calm: artImage("face/calm.png"), happy: artImage("face/happy.png"), excited: artImage("face/excited.png"), determined: artImage("face/determined.png"), scared: artImage("face/scared.png"), worried: artImage("face/worried.png"), surprised: artImage("face/surprised.png") };
   const enemyArt = { beetle: artImage("enemy/beetle.png"), hedgehog: artImage("enemy/boar.png"), bee: artImage("enemy/wisp.png"), spider: artImage("enemy/vine.png"), owl: artImage("enemy/owl.png") };
+  // 뱀 그림 파일은 아직 없다. 그림이 준비되면 SNAKE_ENABLED를 켜고 그림 경로를 쓴다. 꺼져 있으면 요청하지 않는다.
+  const snakeArt = SNAKE_ENABLED ? { idle: artImage("enemy/snake_idle.png"), strike: artImage("enemy/snake_strike.png") } : { idle: new Image(), strike: new Image() };
+  const trunkArt = artImage("hazard/trunk_wall.png");
   const itemArt = { wings: artImage("item/wings.png"), frost: artImage("item/frost.png"), magnet: artImage("item/magnet.png"), lantern: artImage("item/lantern.png"), shield: artImage("item/shield.png"), poison: artImage("item/poison.png"), gold: artImage("item/gold.png"), fever: artImage("item/fever.png") };
   const logArt = artImage("hazard/log.png");
   // 그림을 (cx, cy) 가운데에 세로 height로 그린다. 그림이 없으면 false.
@@ -305,12 +325,13 @@ if (typeof window !== "undefined") (() => {
   let spawners = [], winds = [], thorns = [], checkpointIndex = 0, collected = 0, gold = 0, ammo = 2, shield = false;
   let sapSlow = 0, peakCombo = 0, combo = 0, lastCollected = -10, bounces = 0, lastBounce = -10, elevation = 0;
   let resumeFrom = 62, resultUntil = 0, shake = 0, runSeed = 1;
-  let texts = [], trail = [], dust = [], particles = [], shots = [], falling = [], rolls = [];
+  let strike = null, strikeCool = 0, lastStrikeEnd = -10; // 지팡이 동작 (X 키)
+  let texts = [], trail = [], dust = [], particles = [], shots = [], falling = [], rolls = [], impacts = [];
   let perks = {}, choices = [], choosing = false, focus = 1, summary = "";
 
   // 축복 카드: 단계를 깨면 3장 중 1장을 고른다. 고른 능력은 판이 끝날 때까지 간다.
   const CARDS = [
-    { key: "wings", icon: "✣", name: "깃털 날개", lines: ["공중에서 한 번 더 뜁니다.", "이 판 내내 유지됩니다."] },
+    { key: "wings", icon: "✣", name: "깃털 날개", lines: ["공중 점프가 한 번 더 늘어납니다.", "이 판 내내 유지됩니다."] },
     { key: "leaf", icon: "◈", name: "나뭇잎 방패", lines: ["단계를 시작할 때마다", "한 번 막아 주는 방패를 받습니다."], apply() { shield = true; } },
     { key: "pouch", icon: "✸", name: "솔방울 주머니", lines: ["솔방울을 5개까지 들고", "지금 가득 채웁니다."], apply() { ammo = 5; } },
     { key: "swift", icon: "»", name: "가벼운 발걸음", lines: ["걷는 속도가 15% 빨라집니다."] },
@@ -334,7 +355,7 @@ if (typeof window !== "undefined") (() => {
     spawners = map.spawners.map((spawner) => ({ ...spawner, next: 1 + Math.random() * 1.5 }));
     winds = map.winds; thorns = map.thorns;
     collected = 0; gold = 0; ammo = perks.pouch ? 5 : 2; shield = Boolean(perks.leaf); powers = {};
-    texts = []; trail = []; dust = []; particles = []; shots = []; falling = []; rolls = [];
+    texts = []; trail = []; dust = []; particles = []; shots = []; falling = []; rolls = []; impacts = [];
     shake = 0;
     respawn();
   }
@@ -342,9 +363,11 @@ if (typeof window !== "undefined") (() => {
   function respawn() {
     const spot = checkpointIndex ? map.checkpoints[checkpointIndex - 1] : null;
     resumeFrom = spot ? spot.x : 62;
-    p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJump: false, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, squash: 0, gait: 0, springCool: 0 };
+    p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJumps: 0, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, squash: 0, gait: 0, springCool: 0, climbDir: 0, climbAngle: 0, leapVx: 0, leapTime: 0 };
     standing = platformAt(resumeFrom, GROUND);
     ladder = null; climbGrace = 0; rolls = []; falling = []; shots = [];
+    strike = null; strikeCool = 0;
+    for (const e of enemies) if (e.type === "snake") { e.state = "hide"; e.reach = 0; e.timer = 1.2; }
     camera = clamp(p.x - W * 0.35, 0, worldW - W);
     if (timer <= 0) timer = 120;
   }
@@ -355,7 +378,12 @@ if (typeof window !== "undefined") (() => {
   function near(x, y, rx, ry) { return Math.abs(x - p.x) < rx && Math.abs(y - (p.y - 18)) < ry; }
   function jump() {
     p.buffer = 0.1;
-    if (ladder) { ladder = null; climbGrace = 0.2; p.grace = 0.1; }
+    if (ladder) {
+      // 넝쿨에서 방향키를 누른 채 뛰면 그쪽으로 길게 도약한다
+      const dir = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+      p.leapVx = dir * 270; p.leapTime = dir ? 0.26 : 0;
+      ladder = null; climbGrace = 0.2; p.grace = 0.1;
+    }
   }
   function toss() {
     if (ammo <= 0) return;
@@ -363,6 +391,259 @@ if (typeof window !== "undefined") (() => {
     shots.push({ x: p.x + 19 * p.face, y: p.y - 31, vx: p.face * 475, vy: keys.has("ArrowUp") ? -405 : -95, life: 1.3, spin: Math.random() * 6 });
     tone(345, 0.1, "triangle", 610);
   }
+  // ---------- 새 움직임: 공중 점프, 벽 점프 ----------
+  // 공중 점프는 기본 한 번이고, 깃털 날개가 있으면 두 번까지 한다.
+  const airJumpLimit = () => (has("wings") ? 2 : 1);
+  // 나무 벽 옆에 붙어 있으면 -1(왼쪽 벽), 1(오른쪽 벽), 0(벽 없음)
+  function wallSide() {
+    if (standing || ladder) return 0;
+    for (const t of platforms) {
+      if (t.type !== "trunk" || t.gone || !(p.y > t.y + 4 && p.y - 36 < t.y + TILE)) continue;
+      if (Math.abs(p.x + halfHit - t.x) < 2.5) return 1;
+      if (Math.abs(p.x - halfHit - (t.x + TILE)) < 2.5) return -1;
+    }
+    return 0;
+  }
+  // 나무 벽은 옆에서 막는다. 발이 벽 윗면보다 올라가면 위로 걸을 수 있다.
+  function blockByWalls(previousX) {
+    for (const t of platforms) {
+      if (t.type !== "trunk" || t.gone) continue;
+      if (p.y > t.y + 4 && p.y - 36 < t.y + TILE && p.x + halfHit > t.x && p.x - halfHit < t.x + TILE) {
+        p.x = previousX < t.x ? t.x - halfHit : t.x + TILE + halfHit;
+        p.vx = 0;
+      }
+    }
+  }
+  const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+  const easeOut = (t) => 1 - (1 - t) ** 3;
+  const bump = (k, a, b) => Math.sin(Math.PI * clamp((k - a) / (b - a), 0, 1));
+
+  // ---------- 지팡이 무술 (X 키) ----------
+  // 땅에서는 찌르기 → 휩쓸기 → 내려치기 → 회전 베기 순서로 나가고, 공중에서는 회전 내려찍기를 한다.
+  const STRIKES = ["thrust", "sweep", "chop", "spin"];
+  const strikeDur = { thrust: 0.36, sweep: 0.46, chop: 0.52, spin: 0.56, air: 0.6 };
+  const strikeWindow = { thrust: [0.22, 0.62], sweep: [0.3, 0.7], chop: [0.46, 0.66], spin: [0.16, 0.84], air: [0.1, 0.9] };
+  const strikeText = { thrust: "콕!", sweep: "휙!", chop: "탁!", spin: "빙글!", air: "쾅!" };
+  let strikeIndex = 0;
+  function swing() {
+    if (choosing || finish || ladder || strike || strikeCool > 0) return;
+    if (time - lastStrikeEnd > 0.9) strikeIndex = 0;
+    const kind = standing ? STRIKES[strikeIndex++ % STRIKES.length] : "air";
+    strike = { kind, t: 0, dur: strikeDur[kind], hit: new Set() };
+    tone(kind === "thrust" ? 520 : 300, 0.08, "triangle", 180);
+  }
+  // 판정 모양: 상자 또는 원. 다람쥐 몸과 지팡이 끝을 기준으로 한다.
+  function strikeShape(kind) {
+    const f = p.face;
+    const reach = (near, far) => (f > 0 ? [p.x + near, p.x + far] : [p.x - far, p.x - near]);
+    if (kind === "thrust") { const [x0, x1] = reach(8, 72); return { box: [x0, x1, p.y - 38, p.y - 16] }; }
+    if (kind === "sweep") { const [x0, x1] = reach(2, 66); return { box: [x0, x1, p.y - 16, p.y + 4] }; }
+    if (kind === "chop") return { circle: [p.x + 26 * f, p.y - 26, 38] };
+    if (kind === "air") return { circle: [p.x, p.y - 14, 54] };
+    return { circle: [p.x, p.y - 24, 58] };
+  }
+  function enemyBox(e) {
+    if (e.boss) return [e.x - 37, e.x + 37, e.y - 32, e.y + 32];
+    if (e.type === "snake") return [e.x - 22, e.x + 22, e.y - 88, e.y + 10];
+    if (e.type === "owl") return [e.x - 30, e.x + 30, e.y - 24, e.y + 20];
+    return [e.x - 22, e.x + 22, e.y - 20, e.y + 20];
+  }
+  function strikeHits(shape, e) {
+    const [x0, x1, y0, y1] = enemyBox(e);
+    if (shape.box) {
+      const [bx0, bx1, by0, by1] = shape.box;
+      return x1 > bx0 && x0 < bx1 && y1 > by0 && y0 < by1;
+    }
+    const [cx, cy, r] = shape.circle;
+    const nx = clamp(cx, x0, x1), ny = clamp(cy, y0, y1);
+    return (nx - cx) ** 2 + (ny - cy) ** 2 < r * r;
+  }
+  function landStrike(e, kind) {
+    const big = kind === "spin" || kind === "air";
+    if (e.boss) {
+      if (e.stun > 0) { strikeBoss(e); impacts.push({ x: e.x, y: e.y, t: 0, max: 0.3, big: true }); }
+      else { popText(e.x, e.y - 72, "단단하다!", "#cfd8dc"); tone(150, 0.1, "square", 90); impacts.push({ x: e.x, y: e.y, t: 0, max: 0.2, big: false }); }
+      return;
+    }
+    e.defeated = true; score(120);
+    popText(e.x, e.y - 34, strikeText[kind] + " +120", "#fff3c4");
+    spark(e.x, e.y, "#fff3c4"); quake(1.2); tone(260, 0.12, "triangle", 130);
+    impacts.push({ x: e.x, y: e.y, t: 0, max: 0.3, big });
+  }
+  function updateStrike(dt) {
+    strikeCool = Math.max(0, strikeCool - dt);
+    impacts = impacts.filter((f) => (f.t += dt) < f.max); // 충격 불꽃은 지팡이가 끝난 뒤에도 잠깐 남는다
+    if (!strike) return;
+    strike.t += dt;
+    const k = strike.t / strike.dur;
+    if (k >= 1) { strike = null; strikeCool = 0.08; lastStrikeEnd = time; return; }
+    if (strike.kind === "chop" && !strike.puffed && k >= 0.58) { strike.puffed = true; puff(p.x + 26 * p.face, p.y); } // 내려칠 때 먼지가 인다
+    const [a, b] = strikeWindow[strike.kind];
+    if (k < a || k > b) return;
+    const shape = strikeShape(strike.kind);
+    for (const e of enemies) {
+      if (e.defeated || strike.hit.has(e) || !strikeHits(shape, e)) continue;
+      strike.hit.add(e);
+      strike.hitX = e.x; strike.hitY = e.y; strike.hitT = strike.t; // 찌른 곳에 번개가 튄다
+      landStrike(e, strike.kind);
+    }
+  }
+  // 내려치기 각도: 뒤로 젖혔다가(~0.46), 앞으로 내리친 뒤(~0.6), 제자리로 돌아온다
+  function chopAngle(k) {
+    if (k < 0.46) return -0.8 * easeInOut(clamp(k / 0.46, 0, 1));
+    if (k < 0.6) return -0.8 + 1.7 * easeOut((k - 0.46) / 0.14);
+    return 0.9 * (1 - easeInOut(clamp((k - 0.6) / 0.4, 0, 1)));
+  }
+  // 등반과 지팡이 동작: 그림을 몸 중심에서 돌리고 늘여 움직임을 준다. 그림이 없으면 false.
+  function drawActionArt() {
+    const frame = ladder && p.climbDir !== 0 ? runArt[cycleIndex(p.gait, runArt.length)] : poseArt.idle;
+    if (!ready(frame)) return false;
+    const s = SQ_SCALE, f = p.face, centerY = p.y - 44.7;
+    let dx = 0, dy = 0, rot = 0, sx = 1, sy = 1;
+    if (ladder) {
+      const moving = p.climbDir !== 0, step = moving ? Math.sin(p.gait) : 0;
+      const stretch = moving ? 0.05 * Math.sin(p.gait * 2) : 0;
+      rot = p.climbAngle * (Math.PI / 2) * 0.8 * f + 0.09 * Math.sin(p.gait * 0.5) * (moving ? 1 : 0.35);
+      dx = step * 1.6;
+      dy = moving ? -Math.abs(step) * 2.4 : Math.sin(time * 2.4) * 0.8;
+      sx = 1 + stretch; sy = 1 - stretch * 0.6;
+    } else {
+      const k = clamp(strike.t / strike.dur, 0, 1);
+      if (strike.kind === "thrust") { const g = bump(k, 0.08, 0.7); dx = 16 * g * f; rot = 0.14 * g * f; }
+      else if (strike.kind === "sweep") { const g = bump(k, 0.1, 0.8); sy = 1 - 0.12 * g; dy = 4 * g; rot = 0.16 * g * f; }
+      else if (strike.kind === "chop") rot = chopAngle(k) * f;
+      else rot = 2 * Math.PI * easeInOut(k) * f;
+    }
+    const alpha = p.immune > 0 && !reduced.matches ? 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19)) : 1;
+    ctx.save();
+    ctx.translate(p.x + dx, centerY + dy);
+    if (!ladder && strike && (strike.kind === "spin" || strike.kind === "air")) {
+      for (const [lag, a] of [[0.6, 0.12], [0.3, 0.24]]) {
+        ctx.save(); ctx.globalAlpha = a * alpha;
+        ctx.scale(f * sx, sy); ctx.rotate(rot - lag * f);
+        ctx.drawImage(frame, -(SQ_W / 2) * s, -(SQ_H / 2) * s, SQ_W * s, SQ_H * s);
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = alpha;
+    ctx.scale(f * sx, sy); ctx.rotate(rot);
+    ctx.shadowColor = "#0a1d14b8"; ctx.shadowBlur = 9 * s / 0.38;
+    ctx.drawImage(frame, -(SQ_W / 2) * s, -(SQ_H / 2) * s, SQ_W * s, SQ_H * s);
+    ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    ctx.restore();
+    drawStrikeFX();
+    return true;
+  }
+  // 지팡이가 지나간 자리에 남는 잔상 (월드 좌표)
+  function drawStrikeFX() {
+    if (!strike) return;
+    const k = strike.t / strike.dur, [a, b] = strikeWindow[strike.kind];
+    if (k < a) return;
+    const u = clamp((k - a) / (b - a), 0, 1), f = p.face;
+    ctx.save();
+    ctx.globalAlpha = k > b ? clamp(1 - (k - b) / 0.2, 0, 1) : 1;
+    ctx.lineCap = "round";
+    if (strike.kind === "thrust") {
+      const y = p.y - 26, x0 = p.x + 14 * f, x1 = p.x + (14 + 64 * u) * f;
+      line(x0, y, x1, y, "#fff6d8", 6);
+      line(x0 + 8 * f, y - 4, x1, y - 4, "#ffe08a", 2);
+      if (strike.hitT !== undefined && strike.t - strike.hitT < 0.14) drawLightning(p.x + 76 * f, y, strike.hitX, strike.hitY);
+    } else if (strike.kind === "sweep") {
+      ctx.translate(p.x, p.y - 6); ctx.scale(f, 1);
+      ctx.strokeStyle = "#fff1c9"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, 0, 66, Math.PI, Math.PI - Math.PI * u, true); ctx.stroke();
+    } else if (strike.kind === "chop") {
+      ctx.translate(p.x, p.y - 28); ctx.scale(f, 1);
+      ctx.strokeStyle = "#fff1c9"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(0, 0, 50, -Math.PI / 2, -Math.PI / 2 + (Math.PI / 2 + 0.3) * u); ctx.stroke();
+    } else {
+      const air = strike.kind === "air", R = BODY * (air ? 0.57 : 0.62);
+      ctx.translate(p.x, p.y - (air ? 14 : 24));
+      ctx.strokeStyle = "#fff1c9"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * u); ctx.stroke();
+      // 안쪽에 한 바퀴 늦게 도는 가는 호: 소용돌이처럼 겹쳐 보이게 한다
+      ctx.globalAlpha *= 0.5; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.72, -Math.PI / 2 - 0.5, -Math.PI / 2 - 0.5 + 2 * Math.PI * Math.max(0, u - 0.12)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 번개: 지팡이 끝에서 맞은 적까지 떨리는 선을 긋는다 (콘셉트의 전기 지팡이 느낌)
+  function drawLightning(x0, y0, x1, y1) {
+    const pts = [];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6, wobble = i === 0 || i === 6 ? 0 : Math.sin(time * 70 + i * 2.7) * 7;
+      pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + wobble]);
+    }
+    ctx.save();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.shadowColor = "#7fffd4"; ctx.shadowBlur = 12;
+    ctx.strokeStyle = "#c8fff0"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 충격 불꽃: 맞은 자리에 노란 별 모양이 잠깐 터졌다 사라진다 (크기는 다람쥐 몸 높이에 맞춘다)
+  function drawImpacts() {
+    for (const f of impacts) {
+      const k = f.t / f.max, R = BODY * (f.big ? 0.42 : 0.3) * (0.45 + 0.55 * easeOut(k));
+      ctx.save();
+      ctx.globalAlpha = 1 - k;
+      ctx.translate(f.x, f.y);
+      ctx.lineCap = "round";
+      for (let i = 0; i < 6; i++) {
+        const a = i * (Math.PI / 3) + 0.3;
+        line(Math.cos(a) * R * 0.3, Math.sin(a) * R * 0.3, Math.cos(a) * R, Math.sin(a) * R, "#fff4b8", 4);
+      }
+      oval(0, 0, R * 0.28, R * 0.28, "#ffffff");
+      ctx.restore();
+    }
+  }
+
+  // ---------- 뱀 (SNAKE_ENABLED 를 켰을 때만 나온다) ----------
+  // 넝쿨에 감겨 기다리다가, 가까이 오면 "쉬익" 예고 후 머리를 뻗어 문다.
+  function updateSnake(e, dt) {
+    e.timer -= dt;
+    if (e.state === "hide") {
+      if (e.timer <= 0 && !finish && Math.abs(p.x - e.x) < 230 && Math.abs(p.y - 18 - e.y) < 96) {
+        e.state = "warn"; e.timer = 0.6; e.dir = Math.sign(p.x - e.x) || 1;
+        popText(e.x, e.y - 98, "쉬익!", "#ffd27a"); tone(1240, 0.14, "sawtooth", 980);
+      }
+    } else if (e.state === "warn") {
+      if (e.timer <= 0) { e.state = "strike"; e.timer = 0.26; e.dir = Math.sign(p.x - e.x) || e.dir; quake(1.2); }
+    } else if (e.state === "strike") {
+      e.reach = Math.min(1, (0.26 - e.timer) / 0.12);
+      if (e.timer <= 0) { e.state = "retreat"; e.timer = 0.36; }
+    } else if (e.state === "retreat") {
+      e.reach = Math.max(0, e.timer / 0.36);
+      if (e.timer <= 0) { e.state = "hide"; e.reach = 0; e.timer = 1.3 + Math.random() * 1.5; }
+    }
+  }
+  function drawSnake(e) {
+    const dir = e.dir || 1;
+    if (e.stun > 0) oval(e.x, e.y - 52, 30, 14, "#ffde8240");
+    if (e.state === "strike" || e.state === "retreat") {
+      const img = snakeArt.strike, h = 58, w = h * (img.naturalWidth || 2) / (img.naturalHeight || 1);
+      const headX = 14 + BODY * 1.17 * (e.reach || 0);
+      ctx.save(); ctx.translate(e.x, e.y); ctx.scale(dir, 1);
+      if (ready(img)) ctx.drawImage(img, headX - w * 0.96, -h * 0.5, w, h);
+      else { line(0, 0, headX, 0, "#e0bd52", 10); oval(headX, 0, 12, 10, "#e0bd52"); }
+      ctx.restore();
+      return;
+    }
+    const img = snakeArt.idle, h = BODY * 1.06, w = h * (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    const shake = e.state === "warn" ? Math.sin(time * 40) * 2.2 : 0;
+    ctx.save(); ctx.translate(e.x + shake, e.y); ctx.rotate(Math.sin(time * 2.2 + e.x * 0.02) * 0.04);
+    if (ready(img)) ctx.drawImage(img, -w * 0.41, -h * 0.94, w, h);
+    else { oval(0, -h * 0.5, 12, h * 0.5, "#e0bd52"); oval(0, 0, 14, 10, "#e0bd52"); }
+    ctx.restore();
+    if (e.state === "warn") {
+      oval(e.x, e.y - 118, 9, 9, "#ae3029");
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "bold 14px system-ui"; ctx.fillText("!", e.x, e.y - 113); ctx.textAlign = "left";
+    }
+  }
+
   function spark(x, y, color) { particles.push({ x, y, color, life: 0.52 }); }
   function popText(x, y, text, color) { texts.push({ x, y, text, color, life: 0.9 }); }
   function quake(amount) { shake = Math.max(shake, amount); }
@@ -422,22 +703,26 @@ if (typeof window !== "undefined") (() => {
     p.throwing = Math.max(0, p.throwing - dt);
     p.springCool = Math.max(0, p.springCool - dt);
     p.squash = Math.max(0, p.squash - dt);
+    p.leapTime = Math.max(0, p.leapTime - dt);
+    p.climbAngle += ((ladder ? p.climbDir : 0) - p.climbAngle) * Math.min(1, dt * 9);
     climbGrace = Math.max(0, climbGrace - dt);
     if (!ladder && climb && !climbGrace) {
       ladder = map.ladders.find((l) => Math.abs(l.x - p.x) <= 16 && p.y >= l.top - 2 && p.y <= l.bottom + 2 && (climb < 0 ? p.y > l.top + 1 : p.y < l.bottom - 1)) ?? null;
     }
     if (ladder && direction) { ladder = null; climbGrace = 0.18; p.grace = 0.1; standing = platformAt(p.x, p.y); }
     if (ladder) {
-      standing = null; p.x = ladder.x; p.vx = 0; p.vy = 0; p.airJump = false;
+      standing = null; p.x = ladder.x; p.vx = 0; p.vy = 0; p.airJumps = 0; p.climbDir = climb;
       p.y = clamp(p.y + climb * climbSpeed * dt, ladder.top, ladder.bottom);
       p.gait += Math.abs(climb) * dt * 8;
       if ((climb < 0 && p.y === ladder.top) || (climb > 0 && p.y === ladder.bottom)) { standing = platformAt(p.x, p.y); ladder = null; }
       return false;
     }
     if (direction) p.face = direction;
+    p.climbDir = 0;
     const speed = (sticky || sapSlow > 0 ? 110 : walk) * (powers.poison ? 0.77 : 1) * (perks.swift ? 1.15 : 1);
     const target = direction * speed;
-    p.vx = standing?.type === "ice" ? p.vx + (target - p.vx) * Math.min(1, 3.7 * dt) : target;
+    if (p.leapTime > 0 && !standing) p.vx = p.leapVx; // 도약 중에는 방향을 바꿀 수 없다
+    else p.vx = standing?.type === "ice" ? p.vx + (target - p.vx) * Math.min(1, 3.7 * dt) : target;
     const previousX = p.x;
     p.x = clamp(p.x + p.vx * dt, halfHit, worldW - halfHit);
     if (!perks.windproof) {
@@ -446,6 +731,7 @@ if (typeof window !== "undefined") (() => {
       }
     }
     blockByDoor(previousX);
+    blockByWalls(previousX);
     if (standing) standing = platformAt(p.x, p.y);
     if (standing && Math.abs(p.vx) > 20) {
       // 다리 동작은 실제 이동 거리에 맞춰 진행한다.
@@ -454,15 +740,24 @@ if (typeof window !== "undefined") (() => {
       if (Math.floor(p.gait / Math.PI) !== before && !sticky) puff(p.x - p.face * 7, p.y);
     }
     p.grace = standing ? 0.1 : Math.max(0, p.grace - dt);
-    if (p.buffer > 0 && (p.grace > 0 || (has("wings") && !p.airJump))) {
-      p.airJump = p.grace === 0;
+    const wall = !standing && !ladder ? wallSide() : 0;
+    if (p.buffer > 0 && wall !== 0) {
+      // 벽 점프: 벽 반대쪽으로 튕겨 나가며, 공중 점프 횟수를 되돌린다
+      p.buffer = 0; p.grace = 0; p.airJumps = 0; standing = null;
+      p.leapVx = -wall * 290; p.leapTime = 0.24; p.face = -wall;
+      p.vy = -jumpSpeed * 0.95;
+      spark(p.x + wall * halfHit, p.y - 22, "#f9e2be"); tone(420, 0.1, "triangle", 700);
+    } else if (p.buffer > 0 && (p.grace > 0 || p.airJumps < airJumpLimit())) {
+      // 땅에서 뛰면 첫 점프, 공중에서 다시 누르면 추가 점프
+      p.airJumps = p.grace > 0 ? 0 : p.airJumps + 1;
       p.buffer = 0; p.grace = 0; standing = null;
       p.vy = -(sticky ? 285 : jumpSpeed);
-      spark(p.x, p.y - 1, "#f9e2be"); tone(300, 0.1, "triangle", 560);
+      spark(p.x, p.y - 1, "#f9e2be"); tone(p.airJumps ? 380 : 300, 0.1, "triangle", p.airJumps ? 640 : 560);
     }
     if (!standing) {
       const previousY = p.y;
       p.vy += gravity * dt;
+      if (wallSide() !== 0 && p.vy > 150) p.vy = 150; // 벽에 붙어 천천히 미끄러진다
       if (powers.wings && keys.has("Space") && p.vy > 95) p.vy = Math.max(95, p.vy - 1700 * dt);
       p.y += p.vy * dt;
       if (p.vy >= 0) {
@@ -474,7 +769,7 @@ if (typeof window !== "undefined") (() => {
             p.squash = Math.min(0.16, p.vy / 3000);
             if (p.vy > 300) { puff(p.x - 5, landing.y); puff(p.x + 5, landing.y); }
           }
-          p.y = landing.y; p.vy = 0; standing = landing; p.airJump = false;
+          p.y = landing.y; p.vy = 0; standing = landing; p.airJumps = 0;
         }
       }
       if (p.y > HEIGHT + 36) { die(); return true; }
@@ -532,6 +827,7 @@ if (typeof window !== "undefined") (() => {
 
   function updateEnemies(dt) {
     for (const e of enemies) {
+      if (e.type === "snake") { if (e.stun > 0) e.stun = Math.max(0, e.stun - dt); else updateSnake(e, dt); continue; }
       if (e.stun > 0) { e.stun = Math.max(0, e.stun - dt); continue; }
       if (e.type === "spider") {
         e.y += e.vx * dt * (1 + 0.5 * Math.sin(time * 2.2 + e.low * 0.05));
@@ -573,7 +869,7 @@ if (typeof window !== "undefined") (() => {
       e.x += e.vx * dt * (pursuit ? 1.8 : charge ? 1.3 : 1);
       if (e.x > e.high || e.x < e.low) { e.x = clamp(e.x, e.low, e.high); e.vx = -e.vx; }
       if (e.type === "bee") {
-        e.y = TOP - 43 + Math.sin(time * 5 + e.low) * 13;
+        e.y = e.base + Math.sin(time * 5 + e.low) * 6;
         if (Math.abs(p.x - e.x) < 190 && (e.next -= dt) <= 0) {
           e.next = 2;
           falling.push({ x: e.x, y: e.y + 9, vx: 0, vy: 40, honey: true });
@@ -629,11 +925,24 @@ if (typeof window !== "undefined") (() => {
 
   function hitEnemies() {
     for (const e of enemies) {
+      if (e.type === "snake") {
+        // 뱀은 머리를 뻗을 때만 닿는다. 기절한 뱀은 물지 못한다.
+        if (e.state === "strike" && !e.stun) {
+          const hx = e.x + e.dir * (14 + BODY * 1.17 * e.reach), hy = e.y + 2;
+          if (Math.abs(hx - p.x) < 16 + halfHit && hy + 12 > p.y - 38 && hy - 12 < p.y) {
+            e.state = "retreat"; e.timer = 0.36;
+            popText(p.x, p.y - 48, "물렸다!", "#ff9b8a");
+            if (contact()) return true;
+          }
+        }
+        continue;
+      }
       if (e.boss && e.stun && p.vy > 110 && p.y < e.y - 3 && p.y > e.y - 45 && Math.abs(p.x - e.x) < 34) {
         strikeBoss(e); p.vy = -420; spark(e.x, e.y - 18, "#ffed76");
         continue;
       }
-      if (e.stun || !near(e.x, e.y, e.boss ? 37 : 25, e.boss ? 30 : 23)) continue;
+      const box = e.boss ? [37, 30] : e.type === "bee" ? [BODY * 0.34, BODY * 0.32] : [25, 23];
+      if (e.stun || !near(e.x, e.y, box[0], box[1])) continue;
       if ((powers.gold || fever()) && !e.boss) {
         e.defeated = true; score(100); spark(e.x, e.y, "#ffd96a"); popText(e.x, e.y - 26, "+100", "#ffd96a");
         continue;
@@ -791,6 +1100,7 @@ if (typeof window !== "undefined") (() => {
       }
     }
     shots = shots.filter((shot) => shot.life > 0 && shot.y < HEIGHT + 20);
+    updateStrike(dt);
     if (hitEnemies()) return;
     enemies = enemies.filter((enemy) => !enemy.defeated);
     particles = particles.filter((q) => (q.life -= dt) > 0);
@@ -902,6 +1212,14 @@ if (typeof window !== "undefined") (() => {
     weather(motion);
   }
   function drawPlatform(t) {
+    if (t.type === "trunk") {
+      // 나무 벽은 두 칸 높이다. 그림은 세 칸짜리 원본의 위쪽 2/3만 써서 찌그러지지 않게 한다. 맨 위 칸에서 한 번 그린다.
+      if (t.y === 9 * TILE) {
+        if (ready(trunkArt)) ctx.drawImage(trunkArt, 0, 0, trunkArt.naturalWidth, trunkArt.naturalHeight * 2 / 3, t.x, t.y, TILE, 2 * TILE);
+        else { ctx.fillStyle = "#7a4b28"; ctx.fillRect(t.x, t.y, TILE, 2 * TILE); }
+      }
+      return;
+    }
     const wobble = t.collapse > 0 && !reduced.matches ? Math.sin(t.collapse * 65) * 2 : 0;
     const x = t.x + wobble, y = t.y, w = t.w;
     if (t.type === "ice") {
@@ -935,9 +1253,11 @@ if (typeof window !== "undefined") (() => {
     for (let y = l.top; y <= l.bottom; y += 4) (y === l.top ? ctx.moveTo(wave(y, 2.1), y) : ctx.lineTo(wave(y, 2.1), y));
     ctx.stroke();
     ctx.lineCap = "butt";
+    // 올라가는 동안 잎이 아래로 흘러 보이게 한다 (내려갈 때는 위로)
+    const flow = ladder === l && p.climbDir ? (((time * 150 * -p.climbDir) % 18) + 18) % 18 : 0;
     for (let y = l.top + 12; y < l.bottom; y += 18) {
       const side = Math.round(y / 18) % 2 ? 1 : -1;
-      oval(l.x + side * 11, y, 6.5, 2.8, map.theme.moss, side * 0.6);
+      oval(l.x + side * 11, y + flow, 6.5, 2.8, map.theme.moss, side * 0.6);
     }
   }
   function drawResin(sap) {
@@ -1154,8 +1474,9 @@ if (typeof window !== "undefined") (() => {
     return drawArt(enemyArt[e.type], e.x, e.y - 1, e.type === "spider" ? 46 : 36, e.type !== "spider" && e.vx > 0);
   }
   function drawEnemy(e) {
+    if (e.type === "snake") { drawSnake(e); return; }
     if (e.type === "bee") {
-      if (drawArt(enemyArt.bee, e.x, e.y, 42)) return;
+      if (drawArt(enemyArt.bee, e.x, e.y, BODY * 0.9)) return;
       const wing = reduced.matches || powers.frost || e.stun ? 4 : 4 + 3 * Math.abs(Math.sin(time * 37));
       oval(e.x - 5, e.y - 8, 9, wing, "#e5f8ffcf", -0.42);
       oval(e.x + 3, e.y - 9, 8, wing, "#d2edffdc", 0.37);
@@ -1286,6 +1607,7 @@ if (typeof window !== "undefined") (() => {
   }
   // 그림 파일 다람쥐: 달리기·점프·대기·던지기 중 지금 상황의 그림을 그린다. 그림이 없으면 false.
   function drawSquirrelArt() {
+    if (ladder || strike) return drawActionArt();
     const running = standing && !ladder && Math.abs(p.vx) > 20;
     const airborne = !standing && !ladder;
     let frame;
@@ -1449,6 +1771,7 @@ if (typeof window !== "undefined") (() => {
     for (const spot of acornSpots) if (visible(spot.x) && (!spot.hidden || powers.lantern)) drawAcorn(spot);
     for (const item of items) if (visible(item.x)) drawItem(item);
     for (const e of enemies) if (visible(e.x)) drawEnemy(e);
+    drawImpacts();
     for (const shot of shots) if (visible(shot.x)) drawPinecone(shot.x, shot.y, 0.9, shot.spin + time * 9);
     for (const h of [...falling, ...rolls]) if (visible(h.x)) drawHazard(h);
     for (const d of dust) {
@@ -1534,6 +1857,7 @@ if (typeof window !== "undefined") (() => {
     }
     if (key === "Space") jump();
     else if (key === "KeyZ") toss();
+    else if (key === "KeyX") swing();
   }
   // 마우스·터치: 카드에 올리면 강조되고, 누르면 고른다.
   function pointer(x, down, y, phase) {
@@ -1546,7 +1870,7 @@ if (typeof window !== "undefined") (() => {
 
   game.attach({
     simulationStep: 1 / 60,
-    actionKeys: ["KeyZ", "Digit1", "Digit2", "Digit3"],
+    actionKeys: ["KeyZ", "KeyX", "Digit1", "Digit2", "Digit3"],
     levelCount: FLOORS,
     setup, respawn, update, draw,
     selected: () => 1,

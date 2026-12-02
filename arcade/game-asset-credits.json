@@ -21,6 +21,13 @@
       "license_file": null,
       "rights_status": "약관 검토 보고 있음(협력 보고 기준: 타인의 권리를 침해하지 않는 범위에서 상업 게임 사용 가능, 구체적 침해 정황 미발견). 제3자 기존 캐릭터·삽화와의 유사성 전수 검사는 하지 않았습니다. 법률 판단이 아니므로 상업 배포 전 최종 권리 검토가 필요합니다.",
       "used_by": "towers.js"
+    },
+    {
+      "runtime_path": "art/towers/hazard/trunk_wall.png",
+      "source": "Claude가 SVG로 직접 그린 나무 벽 그림을 Chrome에서 투명 PNG로 변환했습니다. 참고 그림, AI가 만든 그림, 사진을 가져오지 않았습니다.",
+      "license_file": null,
+      "rights_status": "직접 그린 그림이므로 제3자 권리 문제가 없습니다. 자체 제작 자산입니다.",
+      "used_by": "towers.js"
     }
   ],
   "procedural_art": [
