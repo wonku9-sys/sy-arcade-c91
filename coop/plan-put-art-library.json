@@ -1,0 +1,93 @@
+{
+  "_설명": "다람쥐의 별빛 점프 나무·적·장애물·요정 그림을 '나무 점프 그림 자료실' 폴더에 종류별로 올립니다. 같은 이름이 있으면 건너뜁니다.",
+  "mkcol": [
+    "004 게임폴더/나무 점프 그림 자료실/0 원본 시트",
+    "004 게임폴더/나무 점프 그림 자료실/1 나무 기둥",
+    "004 게임폴더/나무 점프 그림 자료실/2 나뭇가지",
+    "004 게임폴더/나무 점프 그림 자료실/3 적",
+    "004 게임폴더/나무 점프 그림 자료실/4 장애물",
+    "004 게임폴더/나무 점프 그림 자료실/5 요정"
+  ],
+  "put": [
+    {
+      "local": "coop/gemini-원본/기둥_원본.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/기둥_원본.png"
+    },
+    {
+      "local": "coop/gemini-원본/가지4종_원본시트.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/가지4종_원본시트.png"
+    },
+    {
+      "local": "coop/gemini-원본/적과장애물_원본시트.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/적과장애물_원본시트.png"
+    },
+    {
+      "local": "arcade/art/towers/tree/trunk_bark.jpg",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/1 나무 기둥/trunk_bark.jpg"
+    },
+    {
+      "local": "arcade/art/towers/tree/branch_normal.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/2 나뭇가지/branch_normal.png"
+    },
+    {
+      "local": "arcade/art/towers/tree/branch_ice.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/2 나뭇가지/branch_ice.png"
+    },
+    {
+      "local": "arcade/art/towers/tree/branch_crumble.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/2 나뭇가지/branch_crumble.png"
+    },
+    {
+      "local": "arcade/art/towers/tree/branch_spring.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/2 나뭇가지/branch_spring.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/owl.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/owl.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/wasp.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/wasp.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/bat.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/bat.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/crow.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/crow.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/spider.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/spider.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/beetle.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/beetle.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/worm.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/worm.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/snail.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/3 적/snail.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/cone.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물/cone.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/thorn.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물/thorn.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/hive.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물/hive.png"
+    },
+    {
+      "local": "arcade/art/towers/foe/fairy.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/5 요정/fairy.png"
+    }
+  ]
+}

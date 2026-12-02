@@ -46,7 +46,8 @@
     run: Array.from({ length: 12 }, (_, i) => `squirrel/run${String(i + 1).padStart(2, "0")}.png`),
     owl: "enemy/owl.png", beetle: "enemy/beetle.png",
     acorn: "item/gold.png", shield: "item/shield.png", wings: "item/wings.png",
-    trunk: "hazard/trunk_wall.png",
+    trunk: "tree/trunk_bark.jpg",
+    branch: { normal: "tree/branch_normal.png", ice: "tree/branch_ice.png", crumble: "tree/branch_crumble.png", spring: "tree/branch_spring.png" },
     bg: { spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg" },
   };
   const ALL_IMGS = [];
@@ -57,6 +58,7 @@
     owl: loadImg(ART.owl), beetle: loadImg(ART.beetle),
     acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings),
     trunk: loadImg(ART.trunk),
+    branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
   };
   const pilotCache = new Map();
@@ -562,35 +564,29 @@
     ctx.globalAlpha = 1;
   }
   function drawTrunks() {
-    const TILE = 1.9;                     // 나무 그림 한 장의 높이 (m)
-    const k0 = Math.floor(camY / TILE) - 1, k1 = Math.ceil((camY + VIEW_H) / TILE) + 1;
     const wpx = TRUNK_HALF * 2 * PPU;
     const im = SPR.trunk;
-    for (const tx of TRUNK_X) {
+    for (let ti = 0; ti < TRUNK_X.length; ti++) {
+      const tx = TRUNK_X[ti];
       const left = sx(tx - TRUNK_HALF);
-      ctx.fillStyle = "#6d4727";
+      ctx.fillStyle = "#5d4a36";
       ctx.fillRect(left, 0, wpx, H);
       if (im.naturalWidth) {
-        // 그림 위쪽 풀 부분(24px)은 잘라 내고, 짝수·홀수 장을 좌우로 뒤집어 반복을 줄입니다
-        for (let k = k0; k <= k1; k++) {
-          const top = sy((k + 1) * TILE), bot = sy(k * TILE);
-          ctx.save();
-          if (k & 1) {
-            ctx.translate(left + wpx, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(im, 0, 24, im.naturalWidth, im.naturalHeight - 24, 0, top, wpx, bot - top);
-          } else {
-            ctx.drawImage(im, 0, 24, im.naturalWidth, im.naturalHeight - 24, left, top, wpx, bot - top);
-          }
-          ctx.restore();
-        }
+        // 그림 한 장은 위아래가 이어지는 타일입니다. 줄기마다 시작 위치와 좌우를 달리해 같은 무늬가 나란히 보이지 않게 합니다.
+        const tileH = wpx * im.naturalHeight / im.naturalWidth;         // 화면에서 타일 한 장의 높이(px)
+        const off = ((camY * PPU) + ti * tileH * 0.37) % tileH;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(left, 0, wpx, H); ctx.clip();
+        if (ti === 1) { ctx.translate(left + wpx, 0); ctx.scale(-1, 1); ctx.translate(-left, 0); }
+        for (let y = H + off - tileH; y > -tileH; y -= tileH) ctx.drawImage(im, left, y, wpx, tileH + 1);
+        ctx.restore();
       }
       if (TINT[bgTo]) { ctx.fillStyle = TINT[bgTo]; ctx.fillRect(left, 0, wpx, H); }
       const g = ctx.createLinearGradient(left, 0, left + wpx, 0);
-      g.addColorStop(0, "rgba(0,0,0,0.38)");
-      g.addColorStop(0.3, "rgba(0,0,0,0)");
-      g.addColorStop(0.7, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(0,0,0,0.38)");
+      g.addColorStop(0, "rgba(0,0,0,0.42)");
+      g.addColorStop(0.28, "rgba(0,0,0,0)");
+      g.addColorStop(0.72, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,0.42)");
       ctx.fillStyle = g;
       ctx.fillRect(left, 0, wpx, H);
     }
@@ -605,6 +601,24 @@
       ctx.fill();
     }
   }
+  // 가지 그림 정보 (원본 그림 기준 픽셀): top=윗면 선의 높이, body=몸통 두께
+  const BRANCH_META = {
+    normal: { w: 480, h: 68, top: 7.0, body: 47.6 }, ice: { w: 480, h: 82, top: 10.6, body: 55.1 },
+    crumble: { w: 480, h: 83, top: 6.7, body: 63.3 }, spring: { w: 480, h: 79, top: 7.5, body: 61.6 },
+  };
+  function drawBranchSprite(kind, x0, x1, rootLeft, top, jig) {
+    const im = SPR.branch[kind], m = BRANCH_META[kind];
+    if (!im || !im.naturalWidth) return false;
+    const len = Math.abs(x1 - x0), left = Math.min(x0, x1) + jig;
+    const sy1 = (0.30 * PPU) / m.body;                 // 몸통 두께를 0.30m로 맞춤
+    const dh = m.h * sy1;
+    ctx.save();
+    ctx.translate(left, top - m.top * sy1);
+    if (!rootLeft) { ctx.translate(len, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(im, 0, 0, len, dh);
+    ctx.restore();
+    return true;
+  }
   function drawBranch(pl) {
     const [x1, x2] = plX(pl);
     const jig = pl.fuse > 0 ? Math.sin(clock * 60) * 2 : 0;   // 부러지기 전 떨림
@@ -612,6 +626,20 @@
     const left = Math.min(a1, a2), len = Math.abs(a2 - a1);
     const top = sy(pl.y + pl.drop), th = 0.26 * PPU;
     const kind = pl.kind;
+    {
+      const sk = kind === "swing" ? "normal" : kind === "normal" && bgTo === "winter" ? "ice" : kind;
+      if (SPR.branch[sk] && SPR.branch[sk].naturalWidth) {
+        const sTop = sy(pl.y + pl.drop);
+        if (!pl.free.length) {   // 시작 가지: 양쪽 기둥에서 가운데로 뻗은 두 가지
+          const mid = (a1 + a2) / 2;
+          drawBranchSprite(sk, a1, mid, true, sTop, 0);
+          drawBranchSprite(sk, a2, mid, false, sTop, 0);
+        } else {
+          drawBranchSprite(sk, a1, a2, pl.free[0] === pl.bx2, sTop, 0);
+        }
+        return;
+      }
+    }
     const pal = kind === "spring" ? ["#f6a06a", "#b8472a"]
       : kind === "crumble" ? ["#b08a62", "#5e3f25"]
       : kind === "ice" ? ["#eaf7ff", "#7eb3d6"]
