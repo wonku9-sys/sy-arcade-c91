@@ -1,25 +1,22 @@
 "use strict";
-// 다람쥐 탑 등반 (Squirrel Tower Climb)
+// 다람쥐 탑 등반 · 로그라이트 (Squirrel Tower Climb)
 // 이야기: 가을 끝 폭풍에 다람이의 겨울 식량 창고가 무너져 도토리가 나무 곳곳에 흩어졌다.
-//         겨울이 오기 전에 도토리를 되찾아 나무 꼭대기의 겨울 굴까지 옮겨야 한다.
-// 규칙의 이유
-//   도토리: 다람쥐의 겨울 식량이라 모아야 하는 목표다.
-//   솔방울: 먹지 않고 던지는 무기다. 적을 기절시키고, 쓰러진 가지 벽을 부수고, 부엉이를 쫓는다.
-//   층 문: 도토리 자물쇠다. 칸 8개를 도토리로 채워야 열리고, 채워지는 칸이 문에 보인다.
-//   문 뒤 구간: 나무에 사는 위험이다. 굴러오는 통나무, 벌, 딱정벌레, 고슴도치, 고드름(7·8층), 부엉이. 덩굴 거미는 중간 층의 덩굴에 있다.
-//   계절: 나무는 위로 갈수록 추워서 아래는 봄, 꼭대기는 겨울이다.
-//   제한 시간: 겨울이 오기까지 남은 시간이다. 0이 되면 겨울이 와서 나무 표식으로 돌아간다.
-//   꼭대기: 겨울 굴은 부엉이 대장이 차지했다. 쓰러뜨려야 들어갈 수 있다.
+//         다람이는 나무 탑의 6단계를 오르며 도토리를 모아 꼭대기의 겨울 굴로 옮긴다.
+// 로그라이트 규칙
+//   판: 6단계를 오른다. 단계마다 길과 장애물을 조각처럼 이어 붙여 만들고, 조합은 판마다 무작위다.
+//   단계: 도토리 8개를 채우면 자물쇠 문이 열린다. 나무 굴에 닿으면 단계를 깬다.
+//   축복: 단계를 깰 때마다 축복 카드 3장 중 하나를 고른다. 고른 능력은 판이 끝날 때까지 간다.
+//   목숨: 3개. 죽으면 그 단계의 마지막 나무 표식에서 다시 시작하고, 0이 되면 판이 끝난다.
+//   겨울까지: 단계마다 시간이 있다. 0이 되면 겨울이 와서 목숨을 잃는다. 황금 도토리는 시간을 늘린다.
+//   꼭대기: 6단계의 나무 굴은 부엉이 대장이 막고 있다. 쓰러뜨려야 판을 이긴다.
 
 const SquirrelTower = (() => {
-  const TILE = 48, COLUMNS = 312, ROWS = 12, WIDTH = TILE * COLUMNS, HEIGHT = TILE * ROWS;
-  const GROUND = 528, MIDDLE = 432, TOP = 336;
-  const DOOR_COL = 244, GATE_COL = 300;
-  const DOOR_X = DOOR_COL * TILE, GATE_X = GATE_COL * TILE + 24;
-  const LOCK_SLOTS = 8;
-  const SECTIONS = [4, 16, 28, 40, 52, 64, 76, 88, 100, 112, 124, 135, 147, 159, 171, 183, 195, 207, 219, 231];
-
-  // 층 = 계절. 아래(봄)에서 위(겨울)로 갈수록 추워진다.
+  const TILE = 48, ROWS = 12, HEIGHT = TILE * ROWS, MAX_COLS = 240;
+  const GROUND_ROW = 11, MID_ROW = 9, TOP_ROW = 7;
+  const GROUND = GROUND_ROW * TILE, MIDDLE = MID_ROW * TILE, TOP = TOP_ROW * TILE;
+  const FLOORS = 6, LOCK_SLOTS = 8, MID_COUNT = 5, POST_COUNT = 2;
+  // 단계 = 계절. 아래(봄)에서 위(겨울)로 갈수록 추워진다. 6단계 판은 계절 8개 중 6개를 쓴다.
+  const THEME_ORDER = [0, 1, 2, 3, 5, 7];
   const stages = [
     { season: "봄", name: "아침 이슬 숲길", colors: ["#a2e0b8", "#4b9b72", "#1f5a4b"], moss: "#9ccf6a", weather: "dew" },
     { season: "초여름", name: "덩굴 다리", colors: ["#b3e2a4", "#5aa264", "#245c3d"], moss: "#b1d863", weather: "sun" },
@@ -30,111 +27,240 @@ const SquirrelTower = (() => {
     { season: "초겨울", name: "첫눈 얼음 탑", colors: ["#c8eef8", "#72a5cc", "#2e4a70"], moss: "#dcf6ff", weather: "snow", ice: true },
     { season: "겨울", name: "세계수 꼭대기", colors: ["#eef7ff", "#97bddf", "#33507a"], moss: "#fff3c4", weather: "snow", ice: true }
   ];
-  // [종류, 열, 높이(ground/middle)]
-  const ITEMS = [
-    [["pinecone", 7, "ground"], ["magnet", 21, "middle"], ["wings", 56, "ground"], ["pinecone", 188, "ground"], ["shield", 236, "middle"]],
-    [["wings", 17, "middle"], ["magnet", 44, "middle"], ["pinecone", 55, "ground"], ["wings", 79, "ground"], ["frost", 200, "middle"], ["pinecone", 224, "ground"]],
-    [["pinecone", 7, "ground"], ["magnet", 33, "middle"], ["shield", 44, "middle"], ["pinecone", 75, "ground"], ["magnet", 212, "middle"], ["pinecone", 229, "ground"]],
-    [["wings", 17, "middle"], ["pinecone", 31, "ground"], ["frost", 44, "middle"], ["shield", 65, "middle"], ["poison", 79, "ground"], ["lantern", 209, "ground"], ["wings", 233, "middle"]],
-    [["lantern", 8, "ground"], ["frost", 31, "ground"], ["lantern", 65, "middle"], ["pinecone", 64, "ground"], ["poison", 79, "ground"], ["frost", 217, "ground"], ["pinecone", 237, "ground"]],
-    [["shield", 7, "ground"], ["pinecone", 31, "ground"], ["wings", 64, "ground"], ["shield", 79, "ground"], ["shield", 201, "ground"], ["pinecone", 225, "ground"]],
-    [["frost", 7, "ground"], ["wings", 17, "middle"], ["pinecone", 40, "ground"], ["frost", 64, "ground"], ["shield", 79, "ground"], ["frost", 197, "ground"], ["wings", 221, "middle"]],
-    [["pinecone", 7, "ground"], ["wings", 17, "middle"], ["magnet", 44, "middle"], ["shield", 90, "middle"], ["pinecone", 92, "ground"], ["pinecone", 205, "ground"], ["shield", 234, "middle"]]
-  ];
-  const PATROLS = [
-    ["beetle", "beetle", "beetle", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"],
-    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"],
-    ["beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle"],
-    ["beetle", "hedgehog", "hedgehog", "beetle", "hedgehog", "beetle", "beetle", "hedgehog", "beetle"],
-    ["beetle", "beetle", "hedgehog", "beetle", "beetle", "hedgehog", "beetle", "beetle", "hedgehog"],
-    ["hedgehog", "hedgehog", "beetle", "hedgehog", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"],
-    ["beetle", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "beetle"],
-    ["hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog", "beetle", "hedgehog"]
-  ];
 
-  function makeMap(level) {
-    const theme = stages[level - 1];
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const pick = (random, list) => list[Math.floor(random() * list.length)];
+  const DOOR = { door: true }; // 단계 가운데에 놓이는 자물쇠 문 표식
+
+  // 조각(chunk): 가로 몇 칸짜리 구간인지와 어디에 무엇을 놓을지. 각 조각은 발판(땅)에서 시작해 발판에서 끝난다.
+  // zone: mid = 앞부분, post = 문 뒤 장애물 구간, any = 둘 다. min = 이 단계부터 나온다.
+  const CHUNKS = {
+    start: { width: 8, zone: "none", min: 1, build(B, x) { B.acorn(x + 4, GROUND_ROW); B.acorn(x + 6, GROUND_ROW); } },
+    walk: { width: 16, zone: "any", min: 1, build(B, x) {
+      const r = B.random;
+      B.acorn(x + 3, GROUND_ROW); B.acorn(x + 9, GROUND_ROW); B.acorn(x + 14, GROUND_ROW);
+      B.patrol(r() < 0.5 ? "beetle" : "hedgehog", x + 6, GROUND_ROW, x + 2, x + 14);
+      if (r() < 0.35) B.acorn(x + 12, MID_ROW, { hidden: true });
+      const kinds = ["pinecone", "wings", "shield", "magnet", "frost"];
+      if (B.floor >= 3) kinds.push("poison");
+      if (r() < 0.55) B.item(pick(r, kinds), x + 8, GROUND_ROW);
+    } },
+    stair: { width: 16, zone: "mid", min: 1, build(B, x) {
+      const r = B.random;
+      const a = x + 2 + Math.floor(r() * 2);
+      B.span(a, a + 6, MID_ROW);
+      B.ladder(a, GROUND_ROW, MID_ROW);
+      const b = a + 5 + Math.floor(r() * 2);
+      B.span(b, b + 5, TOP_ROW);
+      B.ladder(b, MID_ROW, TOP_ROW);
+      B.acorn(a + 3, MID_ROW); B.acorn(b + 2, TOP_ROW); B.acorn(x + 12, GROUND_ROW);
+      if (r() < 0.45) B.item(pick(r, ["wings", "lantern", "pinecone"]), b + 4, TOP_ROW);
+    } },
+    vine: { width: 12, zone: "mid", min: 1, build(B, x) {
+      const r = B.random;
+      const c = x + 5 + Math.floor(r() * 2);
+      B.span(c - 2, c + 3, TOP_ROW);
+      B.ladder(c, GROUND_ROW, TOP_ROW);
+      B.spider(c);
+      B.acorn(c - 1, TOP_ROW); B.acorn(c + 2, TOP_ROW); B.acorn(x + 10, GROUND_ROW);
+      if (r() < 0.5) B.gold(c, MID_ROW);
+    } },
+    spring: { width: 12, zone: "mid", min: 1, build(B, x) {
+      const r = B.random;
+      const s = x + 3 + Math.floor(r() * 2);
+      B.spring(s);
+      B.span(s + 1, s + 6, TOP_ROW);
+      B.acorn(s + 3, TOP_ROW); B.acorn(x + 10, GROUND_ROW);
+      if (r() < 0.4) B.item("pinecone", s + 5, TOP_ROW);
+    } },
+    pits: { width: 12, zone: "mid", min: 1, build(B, x) {
+      const r = B.random;
+      const h1 = x + 3 + Math.floor(r() * 2);
+      B.tile(h1, GROUND_ROW, ""); B.tile(h1 + 1, GROUND_ROW, "");
+      B.acorn(h1, MID_ROW); B.acorn(x + 10, GROUND_ROW);
+      if (r() < 0.6) {
+        const h2 = h1 + 4;
+        B.tile(h2, GROUND_ROW, ""); B.tile(h2 + 1, GROUND_ROW, "");
+        B.gold(h2, MID_ROW);
+      }
+      if (r() < 0.5) B.flyer("bee", h1, h1 - 1, h1 + 3, 94 + B.floor * 3, 1.5);
+    } },
+    bough: { width: 16, zone: "mid", min: 1, build(B, x) {
+      const r = B.random;
+      const a = x + 2;
+      B.span(a, a + 11, MID_ROW);
+      B.ladder(a, GROUND_ROW, MID_ROW);
+      for (let c = a + 4; c <= a + 7; c++) B.tile(c, MID_ROW, "rot");
+      B.acorn(a + 2, MID_ROW); B.acorn(a + 10, MID_ROW);
+      if (r() < 0.6) B.gold(a + 5, MID_ROW);
+      B.flyer("bee", a + 6, a + 1, a + 10, 94 + B.floor * 3, 1.2 + r() * 0.8);
+    } },
+    ice: { width: 14, zone: "mid", min: 1, ice: true, build(B, x) {
+      const r = B.random;
+      const a = x + 3;
+      B.span(a, a + 7, MID_ROW, "ice");
+      B.ladder(a, GROUND_ROW, MID_ROW);
+      B.acorn(a + 2, MID_ROW); B.acorn(a + 6, MID_ROW); B.acorn(x + 12, GROUND_ROW);
+      B.patrol("hedgehog", x + 10, GROUND_ROW, x + 8, x + 13);
+      if (r() < 0.5) B.item("frost", a + 4, MID_ROW);
+    } },
+    resin: { width: 12, zone: "mid", min: 3, build(B, x) {
+      const r = B.random;
+      B.resinPool(x + 4, x + 5); B.resinPool(x + 9, x + 9);
+      B.acorn(x + 3, GROUND_ROW); B.acorn(x + 7, MID_ROW); B.acorn(x + 10, GROUND_ROW);
+      if (r() < 0.6) B.patrol("beetle", x + 8, GROUND_ROW, x + 7, x + 11);
+    } },
+    thorn: { width: 14, zone: "any", min: 2, build(B, x) {
+      const r = B.random;
+      const t1 = x + 4 + Math.floor(r() * 2);
+      B.thorn(t1, t1 + 1); B.thorn(t1 + 5, t1 + 6);
+      B.acorn(t1 + 1, MID_ROW); B.acorn(t1 + 6, MID_ROW); B.acorn(x + 12, GROUND_ROW);
+      if (r() < 0.5) B.item(pick(r, ["shield", "lantern"]), x + 13, GROUND_ROW);
+    } },
+    wind: { width: 18, zone: "any", min: 2, build(B, x) {
+      const r = B.random;
+      const dir = r() < 0.5 ? -1 : 1;
+      B.wind(x + 2, x + 15, dir, 4.6, 2 + r() * 0.6);
+      B.acorn(x + 5, GROUND_ROW); B.acorn(x + 9, MID_ROW); B.acorn(x + 13, GROUND_ROW);
+      B.gold(x + 11, GROUND_ROW);
+      if (r() < 0.4) B.item("wings", x + 7, GROUND_ROW);
+    } },
+    fruit: { width: 16, zone: "post", min: 2, build(B, x) {
+      const r = B.random;
+      B.spawner(B.floor >= FLOORS ? "icicle" : "nut", x + 3, x + 13, Math.max(1.8, 3.4 - 0.35 * B.floor));
+      B.acorn(x + 5, GROUND_ROW); B.acorn(x + 10, GROUND_ROW);
+      if (r() < 0.7) B.gold(x + 8, GROUND_ROW);
+      if (r() < 0.5) B.item("shield", x + 14, GROUND_ROW);
+    } },
+    log: { width: 16, zone: "post", min: 2, build(B, x) {
+      const r = B.random;
+      B.spawner("log", x + 4, x + 14, Math.max(2.2, 3.6 - 0.3 * B.floor));
+      B.span(x + 2, x + 5, MID_ROW); B.ladder(x + 2, GROUND_ROW, MID_ROW);
+      B.acorn(x + 3, MID_ROW); B.acorn(x + 9, GROUND_ROW);
+      if (r() < 0.6) B.gold(x + 13, GROUND_ROW);
+    } },
+    owl: { width: 16, zone: "post", min: 3, build(B, x) {
+      const r = B.random;
+      const c = x + 6;
+      B.span(c, c + 7, TOP_ROW);
+      B.ladder(c, GROUND_ROW, TOP_ROW);
+      B.owl(c + 4, c + 1, c + 7);
+      B.acorn(c + 2, TOP_ROW); B.acorn(x + 3, GROUND_ROW);
+      if (r() < 0.5) B.acorn(c + 6, TOP_ROW, { hidden: true });
+      if (r() < 0.5) B.gold(c + 4, TOP_ROW);
+    } }
+  };
+
+  function makeFloor(floor, seed = 1) {
+    const random = rng(seed * 31 + floor * 7919);
+    const themeIndex = THEME_ORDER[floor - 1];
+    const theme = stages[themeIndex];
     const plank = theme.ice ? "ice" : "wood";
-    const tilemap = Array.from({ length: ROWS }, () => Array(COLUMNS).fill(""));
-    const ladders = [], acorns = [], enemies = [], resin = [], springs = [];
-    const fill = (from, to, row, type) => { for (let col = from; col <= to; col++) tilemap[row][col] = type; };
-    const hole = (col) => { tilemap[11][col] = ""; tilemap[11][col + 1] = ""; };
+    const tilemap = Array.from({ length: ROWS }, () => Array(MAX_COLS).fill(""));
+    const ladders = [], acorns = [], enemies = [], items = [], springs = [], resinSpots = [], thorns = [], winds = [], spawners = [], checkpoints = [];
+    const B = {
+      x: 0, floor, random,
+      tile(col, row, type) { if (col >= 0 && col < MAX_COLS) tilemap[row][col] = type; },
+      span(c0, c1, row, type = plank) { for (let c = c0; c <= c1; c++) B.tile(c, row, type); },
+      ladder(col, low, high) { ladders.push({ x: col * TILE + 24, top: high * TILE, bottom: low * TILE }); },
+      acorn(col, row, extra = {}) { acorns.push({ x: col * TILE + 24, y: row * TILE - 25, ...extra }); },
+      gold(col, row) { acorns.push({ x: col * TILE + 24, y: row * TILE - 25, gold: true }); },
+      item(type, col, row) { items.push({ type, x: col * TILE + 24, y: row * TILE - 21 }); },
+      spring(col) { springs.push({ x: col * TILE + 24, y: GROUND }); },
+      resinPool(c0, c1) { resinSpots.push({ x: c0 * TILE, y: GROUND, w: (c1 - c0 + 1) * TILE }); },
+      thorn(c0, c1) { thorns.push({ x0: c0 * TILE, x1: (c1 + 1) * TILE }); },
+      wind(c0, c1, dir, period, on) { winds.push({ x0: c0 * TILE, x1: (c1 + 1) * TILE, dir, period, on, phase: random() * period }); },
+      spawner(kind, c0, c1, every) { spawners.push({ kind, x0: c0 * TILE, x1: (c1 + 1) * TILE, every }); },
+      patrol(type, col, row, c0, c1) { enemies.push({ type, x: col * TILE + 24, y: row * TILE - 12, low: c0 * TILE, high: (c1 + 1) * TILE, vx: 70 + floor * 8 }); },
+      flyer(type, col, c0, c1, vx, next) { enemies.push({ type, x: col * TILE + 24, y: TOP - 43, low: c0 * TILE, high: (c1 + 1) * TILE, vx, next }); },
+      owl(col, c0, c1) { enemies.push({ type: "owl", x: col * TILE + 24, y: 255, low: c0 * TILE, high: (c1 + 1) * TILE, vx: 70 + floor * 4, boss: false, hp: 1, next: 1.5, attack: 0 }); },
+      spider(col) { enemies.push({ type: "spider", x: col * TILE + 24, y: TOP + 16, low: TOP + 12, high: GROUND - 12, vx: 60 + floor * 4 }); }
+    };
 
-    fill(0, COLUMNS - 1, 11, plank);
-    if (level >= 2) for (const col of [19, 42, 67, 86, 109, 128]) hole(col);
-    hole(DOOR_COL + 10);
-    hole(DOOR_COL + 23);
-    hole(DOOR_COL + 44);
-
-    SECTIONS.forEach((col, index) => {
-      const span = 7 + ((index + level) % 3);
-      fill(col, col + span, 9, plank);
-      fill(col + 2, col + span - 1, 7, plank);
-      ladders.push({ x: (col + 1) * TILE + 24, top: MIDDLE, bottom: GROUND });
-      ladders.push({ x: (col + span - 1) * TILE + 24, top: TOP, bottom: MIDDLE });
-      const tier = index % 3 === 0 ? GROUND : index % 3 === 1 ? MIDDLE : TOP;
-      acorns.push({ x: (col + 4) * TILE + 24, y: tier - 25, hidden: level === 5 && index % 3 === 2 });
-      if (index === 1 || index === 5 || index === 9) acorns.push({ x: (col + 3) * TILE + 24, y: TOP - 36, gold: true });
-      if (index >= 2 && index % 2 === 0)
-        enemies.push({ type: PATROLS[level - 1][index / 2 - 1], x: (col + 3) * TILE, y: MIDDLE - 12, low: (col + 1) * TILE, high: (col + span) * TILE, vx: 72 + level * 10 });
-      if ((level === 5 && [2, 4, 5, 7, 9, 10, 13, 16].includes(index)) || ((level === 4 || level === 8) && [5, 9, 13, 17].includes(index)))
-        enemies.push({ type: "spider", x: (col + span - 1) * TILE + 24, y: TOP + 16, low: TOP + 12, high: MIDDLE - 12, vx: 62 });
-      if (level >= 4 && [3, 7, 10].includes(index)) tilemap[9][col + 3] = "rot";
-      if (index === 1 || index === 4 || index === 6 || index === 9) springs.push({ x: (col + 2) * TILE + 24, y: GROUND });
-      if ((level === 3 || level === 5) && index >= 3 && index % 2 === 1) resin.push({ x: (col + 1) * TILE, y: GROUND, w: 82 });
-    });
-
-    // 문 뒤 장애물 구간 (문 열부터 나무 굴까지 56칸): 징검다리, 구덩이, 튀는 버섯, 통나무, 벌, 고드름, 굴러오는 딱정벌레와 고슴도치
-    const G = DOOR_COL;
-    for (const [from, to, row] of [[4, 6, 9], [13, 15, 9], [16, 18, 7], [20, 22, 9], [28, 30, 9], [33, 35, 9], [38, 40, 9], [41, 43, 7], [46, 48, 9], [51, 53, 9]]) fill(G + from, G + to, row, plank);
-    if (level >= 4) tilemap[9][G + 14] = "rot";
-    if (level >= 6) tilemap[9][G + 40] = "rot";
-    springs.push({ x: (G + 17) * TILE + 24, y: GROUND }, { x: (G + 36) * TILE + 24, y: GROUND });
-    enemies.push({ type: "beetle", x: (G + 8) * TILE, y: GROUND - 12, low: (G + 6) * TILE, high: (G + 9) * TILE, vx: 84 + level * 6 });
-    enemies.push({ type: "hedgehog", x: (G + 26) * TILE, y: GROUND - 12, low: (G + 25) * TILE, high: (G + 32) * TILE, vx: 70 + level * 5 });
-    enemies.push({ type: "hedgehog", x: (G + 50) * TILE, y: GROUND - 12, low: (G + 49) * TILE, high: (G + 54) * TILE, vx: 74 + level * 5 });
-    if (level >= 3) enemies.push({ type: "bee", x: (G + 19) * TILE, y: TOP - 43, low: (G + 13) * TILE, high: (G + 29) * TILE, vx: 94, next: 1.2 });
-    if (level >= 4) enemies.push({ type: "bee", x: (G + 40) * TILE, y: TOP - 43, low: (G + 33) * TILE, high: (G + 46) * TILE, vx: 100, next: 1.6 });
-    if (level === 3) for (const col of [28, 60, 80]) enemies.push({ type: "bee", x: col * TILE, y: TOP - 43, low: (col - 1) * TILE, high: (col + 3) * TILE, vx: 94, next: 1.2 });
-    if ([5, 7, 8].includes(level)) {
-      const boss = level === 8;
-      const low = (GATE_COL - (boss ? 8 : 14)) * TILE, high = (GATE_COL - 1) * TILE;
-      enemies.push({ type: "owl", x: low + 96, y: 255, low, high, vx: 72, boss, hp: boss ? 4 : 1, next: 1.7, attack: 0 });
+    const eligible = (chunk, zone) => chunk.zone !== "none" && chunk.min <= floor && (!chunk.ice || theme.ice) && (chunk.zone === "any" || chunk.zone === zone);
+    const pool = Object.values(CHUNKS);
+    const sequence = [CHUNKS.start];
+    let previous = CHUNKS.start;
+    for (let i = 0; i < MID_COUNT; i++) {
+      previous = pick(random, pool.filter((chunk) => eligible(chunk, "mid") && chunk !== previous));
+      sequence.push(previous);
+    }
+    sequence.push(DOOR);
+    for (let i = 0; i < POST_COUNT; i++) {
+      let options = pool.filter((chunk) => eligible(chunk, "post") && chunk !== previous);
+      if (!options.length) options = pool.filter((chunk) => eligible(chunk, "mid") && chunk !== previous);
+      previous = pick(random, options);
+      sequence.push(previous);
     }
 
-    const items = ITEMS[level - 1].map(([type, col, tier]) => ({ type, x: col * TILE + 24, y: (tier === "middle" ? MIDDLE : GROUND) - 21 }));
-    const platforms = tilemap.flatMap((row, y) => row.flatMap((type, x) => (type ? [{ x: x * TILE, y: y * TILE, w: TILE, type }] : [])));
+    let doorCol = 0;
+    for (const chunk of sequence) {
+      if (chunk === DOOR) {
+        doorCol = B.x;
+        for (let row = 0; row < GROUND_ROW; row++) tilemap[row][doorCol] = "";
+        continue;
+      }
+      const x = B.x;
+      checkpoints.push({ x: (x + 1) * TILE + 24, y: GROUND });
+      B.span(x, x + chunk.width - 1, GROUND_ROW);
+      chunk.build(B, x);
+      B.x = x + chunk.width;
+    }
+
+    // 나무 굴(출구)과 꼭대기 부엉이 대장
+    const gateCol = B.x;
+    B.span(gateCol, gateCol + 7, GROUND_ROW);
+    const exitX = (gateCol + 4) * TILE + 24;
+    if (floor === FLOORS) enemies.push({ type: "owl", x: exitX - 4 * TILE, y: 255, low: exitX - 8 * TILE, high: exitX - TILE, vx: 72, boss: true, hp: 4, next: 1.7, attack: 0 });
+    B.x = gateCol + 8;
+
+    // 황금 도토리는 층마다 최소 하나: 나무 굴 바로 앞에 놓는다
+    if (!acorns.some((acorn) => acorn.gold)) acorns.push({ x: (gateCol - 2) * TILE + 24, y: GROUND - 25, gold: true });
+    const cols = B.x;
+    const cut = tilemap.map((row) => row.slice(0, cols));
+    const platforms = [];
+    for (let row = 0; row < ROWS; row++)
+      for (let col = 0; col < cols; col++)
+        if (cut[row][col]) platforms.push({ x: col * TILE, y: row * TILE, w: TILE, type: cut[row][col] });
+
     return {
-      level, theme, tilemap, platforms, ladders, acorns, items, enemies, resin, springs,
-      checkpoints: [{ x: 92 * TILE + 24, y: GROUND }, { x: (DOOR_COL + 2) * TILE + 24, y: GROUND }, { x: (DOOR_COL + 12) * TILE + 24, y: GROUND }],
-      door: { x: DOOR_X, y: GROUND - 120, w: 26, h: 120 },
-      exit: { x: GATE_X, y: GROUND },
-      // 쓰러진 가지 벽: 솔방울을 던져 부순다. 벽 뒤에 황금 도토리가 있다.
-      wall: level >= 4 ? { x: (SECTIONS[5] + 5) * TILE + 6, y: TOP - 62, w: 25, h: 62 } : null
+      level: floor, final: floor === FLOORS, themeIndex, theme, width: cols * TILE, tilemap: cut,
+      platforms, ladders, acorns, items, enemies, springs, resin: resinSpots, thorns, winds, spawners,
+      checkpoints, door: { x: doorCol * TILE, y: GROUND - 120, w: 26, h: 120 }, exit: { x: exitX, y: GROUND },
+      golds: acorns.filter((acorn) => acorn.gold).length, doorCol, gateCol
     };
   }
 
-  return { TILE, COLUMNS, ROWS, WIDTH, HEIGHT, GROUND, MIDDLE, TOP, DOOR_X, GATE_X, LOCK_SLOTS, stages, makeMap };
+  return { TILE, ROWS, HEIGHT, GROUND, MIDDLE, TOP, FLOORS, LOCK_SLOTS, THEME_ORDER, stages, makeFloor };
 })();
 if (typeof module !== "undefined") module.exports = SquirrelTower;
 
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
     "다람쥐 탑 등반",
-    "다람쥐의 겨울 식량인 도토리가 폭풍에 창고와 함께 흩어졌습니다. 층마다 창고 문은 도토리 8개를 채워야 열리는 자물쇠로 잠겨 있고, 문 뒤의 긴 장애물 구간을 지나 나무 굴에 닿으면 다음 층입니다. 솔방울은 먹지 않고 던져서 적을 기절시키고 가지 벽을 부숩니다. ← → 이동 · ↑↓ 덩굴 타기 · 스페이스 점프 · Z 솔방울 던지기",
+    "다람쥐의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. ← → 이동 · ↑↓ 덩굴 · 스페이스 점프 · Z 솔방울 던지기",
     "Squirrel Tower Climb"
   );
   const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
-  const { TILE, WIDTH, HEIGHT, GROUND, MIDDLE, TOP, DOOR_X, GATE_X, LOCK_SLOTS, stages, makeMap } = SquirrelTower;
+  const { TILE, GROUND, MIDDLE, TOP, HEIGHT, FLOORS, LOCK_SLOTS, stages, makeFloor } = SquirrelTower;
   const gravity = 1200, walk = 240, jumpSpeed = 520, climbSpeed = 180, halfHit = 14;
   const total = LOCK_SLOTS;
+  const BASE_TIMER = 150;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const powerDuration = { wings: 10, frost: 5, magnet: 8, lantern: 24, poison: 4, gold: 6, fever: 7 };
   const springNotes = [262, 294, 330, 349, 392, 440, 494, 523];
-  const maxAmmo = 3, startAmmo = 2;
+  const maxAmmoFor = () => (perks.pouch ? 5 : 3);
   const results = document.getElementById("tower-result");
   const powerMeter = document.getElementById("tower-powers");
-  const selectedStage = document.getElementById("tower-stage");
   const icons = { wings: "✣", frost: "❄", magnet: "❧", lantern: "✦", shield: "◈", poison: "!", gold: "★", fever: "★" };
   const itemStyle = {
     pinecone: ["솔방울", "#b7825a", "✸"],
@@ -148,8 +274,9 @@ if (typeof window !== "undefined") (() => {
     fever: ["연속 채집 피버", "#fff06a", "★"]
   };
   const label = (key) => itemStyle[key]?.[0] ?? key;
-  const updraftX = 18 * TILE + 24;
   const fever = () => powers.fever > 0;
+  // timed 능력(powers)이나 영구 축복(perks) 중 하나라도 있으면 참
+  const has = (key) => (powers[key] ?? 0) > 0 || Boolean(perks[key]);
   const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   // ---------- 그림 파일 (arcade/art/towers/). 그림을 아직 못 읽었으면 코드 그림을 그대로 쓴다 ----------
   const artImage = (path) => { const img = new Image(); img.src = "art/towers/" + path; return img; };
@@ -172,31 +299,44 @@ if (typeof window !== "undefined") (() => {
     return true;
   }
 
-  let map, p, camera = 0, finish = false, time = 0, timer = 180, powers = {};
+  // ---------- 판 상태 ----------
+  let map, p, camera = 0, finish = false, time = 0, timer = BASE_TIMER, powers = {}, worldW = W;
   let acornSpots = [], items = [], enemies = [], platforms = [], standing = null, ladder = null, climbGrace = 0;
-  let checkpointIndex = 0, collected = 0, gold = 0, ammo = startAmmo, shield = false, wall = null;
+  let spawners = [], winds = [], thorns = [], checkpointIndex = 0, collected = 0, gold = 0, ammo = 2, shield = false;
   let sapSlow = 0, peakCombo = 0, combo = 0, lastCollected = -10, bounces = 0, lastBounce = -10, elevation = 0;
-  let resumeFrom = 62, resultUntil = 0, shake = 0, nextRoll = 4, nextIcicle = 6;
+  let resumeFrom = 62, resultUntil = 0, shake = 0, runSeed = 1;
   let texts = [], trail = [], dust = [], particles = [], shots = [], falling = [], rolls = [];
-  let unlocked = clamp(Math.trunc(game.read("unlocked", 1)), 1, stages.length);
+  let perks = {}, choices = [], choosing = false, focus = 1, summary = "";
 
-  function stageChoices(selected) {
-    selectedStage.replaceChildren();
-    for (let level = 1; level <= unlocked; level++) selectedStage.add(new Option(`${level}단계 · ${stages[level - 1].season}`, String(level)));
-    selectedStage.value = String(selected);
-  }
-  stageChoices(1);
+  // 축복 카드: 단계를 깨면 3장 중 1장을 고른다. 고른 능력은 판이 끝날 때까지 간다.
+  const CARDS = [
+    { key: "wings", icon: "✣", name: "깃털 날개", lines: ["공중에서 한 번 더 뜁니다.", "이 판 내내 유지됩니다."] },
+    { key: "leaf", icon: "◈", name: "나뭇잎 방패", lines: ["단계를 시작할 때마다", "한 번 막아 주는 방패를 받습니다."], apply() { shield = true; } },
+    { key: "pouch", icon: "✸", name: "솔방울 주머니", lines: ["솔방울을 5개까지 들고", "지금 가득 채웁니다."], apply() { ammo = 5; } },
+    { key: "swift", icon: "»", name: "가벼운 발걸음", lines: ["걷는 속도가 15% 빨라집니다."] },
+    { key: "heart", icon: "♥", name: "든든한 열매", lines: ["목숨을 하나 더 얻습니다."], apply() { game.gainLife(1); } },
+    { key: "magnet", icon: "❧", name: "송진 손", lines: ["가까운 도토리와 솔방울이", "끌려옵니다."] },
+    { key: "thorn", icon: "▲", name: "가시 장화", lines: ["가시 덤불에 찔리지 않습니다."] },
+    { key: "windproof", icon: "≈", name: "바람막이 망토", lines: ["돌풍에 밀리지 않습니다."] },
+    { key: "clock", icon: "◉", name: "겨울을 늦추는 종", lines: ["단계가 시작될 때 겨울까지", "시간이 20초 늘어납니다."] }
+  ];
+  const cardByKey = Object.fromEntries(CARDS.map((card) => [card.key, card]));
 
   function setup(level) {
-    map = makeMap(level);
-    time = 0; timer = 180; camera = 0; finish = false; checkpointIndex = 0;
-    peakCombo = 0; combo = 0; lastCollected = -10; bounces = 0; lastBounce = -10; elevation = 0; sapSlow = 0;
+    if (level === 1) { perks = {}; runSeed = Math.floor(Math.random() * 1000000000); }
+    map = makeFloor(level, runSeed);
+    worldW = map.width;
+    game.save("deepest", Math.max(game.read("deepest", 0), level));
+    time = 0; timer = BASE_TIMER + (perks.clock ? 20 : 0); camera = 0; finish = false;
+    choosing = false; choices = []; summary = "";
+    checkpointIndex = 0; peakCombo = 0; combo = 0; lastCollected = -10; bounces = 0; lastBounce = -10; elevation = 0; sapSlow = 0;
     acornSpots = map.acorns.slice(); items = map.items.slice(); enemies = map.enemies.slice(); platforms = map.platforms;
-    wall = map.wall; collected = 0; gold = 0; ammo = startAmmo; shield = false; powers = {};
+    spawners = map.spawners.map((spawner) => ({ ...spawner, next: 1 + Math.random() * 1.5 }));
+    winds = map.winds; thorns = map.thorns;
+    collected = 0; gold = 0; ammo = perks.pouch ? 5 : 2; shield = Boolean(perks.leaf); powers = {};
     texts = []; trail = []; dust = []; particles = []; shots = []; falling = []; rolls = [];
-    shake = 0; nextRoll = 4; nextIcicle = 6;
+    shake = 0;
     respawn();
-    selectedStage.value = String(level);
   }
 
   function respawn() {
@@ -205,7 +345,7 @@ if (typeof window !== "undefined") (() => {
     p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJump: false, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, squash: 0, gait: 0, springCool: 0 };
     standing = platformAt(resumeFrom, GROUND);
     ladder = null; climbGrace = 0; rolls = []; falling = []; shots = [];
-    camera = clamp(p.x - W * 0.35, 0, WIDTH - W);
+    camera = clamp(p.x - W * 0.35, 0, worldW - W);
     if (timer <= 0) timer = 120;
   }
 
@@ -230,11 +370,12 @@ if (typeof window !== "undefined") (() => {
     for (let i = 0; i < 2; i++) dust.push({ x: x + (Math.random() - 0.5) * 8, y, vx: (Math.random() - 0.5) * 36 - p.face * 16, vy: -14 - Math.random() * 16, life: 0.42, max: 0.42 });
   }
   function pickup(type) {
-    if (type === "pinecone") ammo = maxAmmo;
+    if (type === "pinecone") ammo = maxAmmoFor();
     else if (type === "shield") shield = true;
     else powers[type] = powerDuration[type];
     tone(640, 0.12, "sine", 980);
   }
+  // 목숨이 줄어드는 모든 피해는 여기로 모인다.
   function contact() {
     if (p.immune > 0 || powers.gold || fever()) return false;
     if (shield) {
@@ -243,25 +384,33 @@ if (typeof window !== "undefined") (() => {
       popText(p.x, p.y - 44, "방패가 막았다!", "#eaffaa");
       return false;
     }
-    lose();
+    die();
     return true;
+  }
+  // 목숨을 잃는다. 판이 끝나면 결과 화면의 글을 이 판의 기록으로 바꾼다.
+  function die() {
+    lose();
+    if (game.mode !== "over") return;
+    document.getElementById("detail").textContent = `${game.level}단계까지 올랐습니다 · 점수 ${document.getElementById("score").textContent} · 최고 ${game.read("deepest", 0)}단계`;
   }
   // 도토리 자물쇠 문: 도토리 8개를 채우기 전에는 통과할 수 없다.
   function doorBarrier() { return collected < total ? map.door : null; }
-  function blockByWalls(previousX) {
-    for (const rect of [wall, doorBarrier()]) {
-      if (!rect) continue;
-      if (p.y > rect.y + 4 && p.y - 36 < rect.y + rect.h && p.x + halfHit > rect.x && p.x - halfHit < rect.x + rect.w)
-        p.x = previousX < rect.x ? rect.x - halfHit : rect.x + rect.w + halfHit;
-    }
+  function blockByDoor(previousX) {
+    const rect = doorBarrier();
+    if (!rect) return;
+    if (p.y > rect.y + 4 && p.y - 36 < rect.y + rect.h && p.x + halfHit > rect.x && p.x - halfHit < rect.x + rect.w)
+      p.x = previousX < rect.x ? rect.x - halfHit : rect.x + rect.w + halfHit;
   }
   function pull(obj, dt) {
-    if (!powers.magnet) return;
-    if (Math.hypot(p.x - obj.x, p.y - 18 - obj.y) < 126) {
+    if (!has("magnet")) return;
+    const range = perks.magnet ? 170 : 126;
+    if (Math.hypot(p.x - obj.x, p.y - 18 - obj.y) < range) {
       obj.x += (p.x - obj.x) * Math.min(1, 8 * dt);
       obj.y += (p.y - 18 - obj.y) * Math.min(1, 8 * dt);
     }
   }
+  // 돌풍: 켜져 있는 동안만 밀어낸다. 앞 0.8초는 바람이 불 것을 알려 준다.
+  const windBlowing = (zone) => (time + zone.phase) % zone.period < zone.on;
 
   function movePlayer(dt) {
     const horizontal = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
@@ -286,12 +435,17 @@ if (typeof window !== "undefined") (() => {
       return false;
     }
     if (direction) p.face = direction;
-    const speed = (sticky || sapSlow > 0 ? 110 : walk) * (powers.poison ? 0.77 : 1);
+    const speed = (sticky || sapSlow > 0 ? 110 : walk) * (powers.poison ? 0.77 : 1) * (perks.swift ? 1.15 : 1);
     const target = direction * speed;
     p.vx = standing?.type === "ice" ? p.vx + (target - p.vx) * Math.min(1, 3.7 * dt) : target;
     const previousX = p.x;
-    p.x = clamp(p.x + p.vx * dt, halfHit, WIDTH - halfHit);
-    blockByWalls(previousX);
+    p.x = clamp(p.x + p.vx * dt, halfHit, worldW - halfHit);
+    if (!perks.windproof) {
+      for (const zone of winds) {
+        if (p.x > zone.x0 && p.x < zone.x1 && windBlowing(zone)) p.x = clamp(p.x + zone.dir * 150 * dt, halfHit, worldW - halfHit);
+      }
+    }
+    blockByDoor(previousX);
     if (standing) standing = platformAt(p.x, p.y);
     if (standing && Math.abs(p.vx) > 20) {
       // 다리 동작은 실제 이동 거리에 맞춰 진행한다.
@@ -300,14 +454,13 @@ if (typeof window !== "undefined") (() => {
       if (Math.floor(p.gait / Math.PI) !== before && !sticky) puff(p.x - p.face * 7, p.y);
     }
     p.grace = standing ? 0.1 : Math.max(0, p.grace - dt);
-    if (p.buffer > 0 && (p.grace > 0 || (powers.wings && !p.airJump))) {
+    if (p.buffer > 0 && (p.grace > 0 || (has("wings") && !p.airJump))) {
       p.airJump = p.grace === 0;
       p.buffer = 0; p.grace = 0; standing = null;
       p.vy = -(sticky ? 285 : jumpSpeed);
       spark(p.x, p.y - 1, "#f9e2be"); tone(300, 0.1, "triangle", 560);
     }
     if (!standing) {
-      if (game.level === 2 && powers.wings && keys.has("ArrowUp") && Math.abs(p.x - updraftX) < 42 && p.y > TOP - 70) p.vy = Math.min(p.vy, -295);
       const previousY = p.y;
       p.vy += gravity * dt;
       if (powers.wings && keys.has("Space") && p.vy > 95) p.vy = Math.max(95, p.vy - 1700 * dt);
@@ -324,7 +477,7 @@ if (typeof window !== "undefined") (() => {
           p.y = landing.y; p.vy = 0; standing = landing; p.airJump = false;
         }
       }
-      if (p.y > HEIGHT + 36) { lose(); return true; }
+      if (p.y > HEIGHT + 36) { die(); return true; }
     }
     if (standing && p.springCool <= 0 && map.springs.some((spring) => spring.y === p.y && Math.abs(p.x - spring.x) < 20)) {
       bounces = time - lastBounce < 4 ? Math.min(8, bounces + 1) : 1;
@@ -345,8 +498,8 @@ if (typeof window !== "undefined") (() => {
       pull(spot, dt);
       if (!near(spot.x, spot.y, 25, 27)) return true;
       if (spot.gold) {
-        gold++; score(175); pickup("gold");
-        popText(spot.x, spot.y - 26, "★ +175", "#ffdf63"); quake(1.5);
+        gold++; score(175); pickup("gold"); timer += 12;
+        popText(spot.x, spot.y - 26, "★ +175 · 겨울 +12초", "#ffdf63"); quake(1.5);
       } else {
         collected++;
         combo = time - lastCollected <= 3.5 ? combo + 1 : 1; lastCollected = time;
@@ -435,22 +588,12 @@ if (typeof window !== "undefined") (() => {
             tone(240, 0.17, "triangle", 410);
             continue;
           }
-          e.next = e.boss ? (e.hp <= 2 ? 1.05 : 1.6) : 2.5;
+          e.next = e.boss ? (e.hp <= 2 ? 1.05 : 1.6) : 2.2;
           const aim = clamp((p.x - e.x) * 0.63, -160, 160);
           for (const offset of e.boss ? [-72, 0, 72] : [0]) falling.push({ x: e.x, y: e.y + 10, vy: 92, vx: aim + offset, feather: !!e.boss });
           if (e.boss) refillBossAmmo(e);
         }
       }
-    }
-    // 장애물 구간: 문을 지난 뒤에만 나온다.
-    const inGauntlet = p.x > DOOR_X + 40 && p.x < GATE_X - 140;
-    if (inGauntlet && time >= nextRoll) {
-      nextRoll = time + (game.level >= 7 ? 2 : game.level >= 4 ? 2.4 : 2.9);
-      rolls.push({ x: clamp(p.x + 460, DOOR_X + 80, WIDTH - 5), y: GROUND - 18, vx: -190 });
-    }
-    if (inGauntlet && game.level >= 7 && time >= nextIcicle) {
-      nextIcicle = time + 3.1;
-      falling.push({ x: clamp(p.x + p.vx * 0.45, DOOR_X + 60, GATE_X - 40), y: 115, vx: 0, vy: 70, icicle: true, warning: 0.62 });
     }
     for (const hazard of falling) {
       if (hazard.warning > 0) { hazard.warning = Math.max(0, hazard.warning - dt); continue; }
@@ -463,11 +606,25 @@ if (typeof window !== "undefined") (() => {
       } else {
         hazard.x += hazard.vx * dt;
         hazard.y += (hazard.vy += 490 * dt) * dt;
+        // 열매와 고드름은 땅에 떨어지면 사라진다.
+        if ((hazard.nut || hazard.icicle) && hazard.y >= GROUND - 12) { hazard.done = true; spark(hazard.x, GROUND - 12, "#c9a06a"); }
       }
     }
     falling = falling.filter((h) => !h.done && h.y < HEIGHT + 30);
     for (const roll of rolls) roll.x += roll.vx * dt;
     rolls = rolls.filter((roll) => roll.x > Math.max(0, camera - 300));
+  }
+
+  // 조각마다 정해 둔 장애물 발생기: 굴러오는 통나무와 떨어지는 열매를 플레이어가 가까이 있을 때만 만든다.
+  function updateSpawners(dt) {
+    for (const spawner of spawners) {
+      spawner.next -= dt;
+      if (spawner.next > 0) continue;
+      spawner.next = spawner.every * (0.8 + Math.random() * 0.4);
+      if (p.x < spawner.x0 - 360 || p.x > spawner.x1 + 360) continue;
+      if (spawner.kind === "log") rolls.push({ x: spawner.x1 + 40, y: GROUND - 18, vx: -190 - game.level * 6 });
+      else falling.push({ x: spawner.x0 + Math.random() * (spawner.x1 - spawner.x0), y: 115, vx: 0, vy: 70, nut: spawner.kind === "nut", icicle: spawner.kind === "icicle", warning: 0.62 });
+    }
   }
 
   function hitEnemies() {
@@ -489,6 +646,8 @@ if (typeof window !== "undefined") (() => {
       if (!powers.frost && contact()) return true;
     }
     if (powers.frost) return false;
+    // 가시 덤불: 땅에 서 있을 때만 닿는다. 뛰어넘으면 피해가 없다.
+    if (standing?.y === GROUND && !has("thorn") && thorns.some((zone) => p.x > zone.x0 && p.x < zone.x1) && contact()) return true;
     const hazard = [...falling, ...rolls].find((item) => !item.returns && !item.warning && near(item.x, item.y, 24, 24));
     if (!hazard) return false;
     if (hazard.honey) {
@@ -513,24 +672,84 @@ if (typeof window !== "undefined") (() => {
     spark(boss.x, boss.y, "#ffd68e");
   }
 
-  function completeStage() {
+  // 단계를 깼다. 마지막 단계가 아니면 축복 카드 3장을 보여 준다.
+  function completeFloor() {
     finish = true;
     score(Math.ceil(timer) * 3 + gold * 100);
-    const starKey = "stars-" + game.level;
-    game.save(starKey, Math.max(game.read(starKey, 0), gold));
-    const rank = gold === 3 && timer >= 100 ? "S" : (gold >= 2 || timer >= 100) ? "A" : "B";
-    const fastKey = "fast-" + game.level;
-    const best = game.read(fastKey, 0), newRecord = !best || Math.ceil(time) < best;
-    if (newRecord) game.save(fastKey, Math.ceil(time));
     quake(5);
-    results.textContent = "등급 " + rank + " · " + (newRecord ? "새 최단 기록! " : "") + game.level + "단계 완료 · " + Math.ceil(time) + "초 · 최대 " + peakCombo + "콤보 · 황금 도토리 " + gold + "/3";
-    results.hidden = false;
-    resultUntil = performance.now() + 3900;
+    const rank = map.golds > 0 && gold === map.golds && timer >= 100 ? "S" : (gold >= 2 || timer >= 90) ? "A" : "B";
+    summary = `${game.level}단계 클리어 · 등급 ${rank} · 황금 도토리 ${gold}/${map.golds} · 최대 ${peakCombo}콤보`;
+    if (game.level >= FLOORS) {
+      results.textContent = summary;
+      results.hidden = false;
+      resultUntil = performance.now() + 3900;
+      advance();
+      return;
+    }
+    choices = pickCards(3);
+    focus = 1;
+    choosing = true;
+    tone(523, 0.14, "sine", 784);
+  }
+
+  function pickCards(count) {
+    const options = CARDS.filter((card) => !perks[card.key]);
+    const picked = [];
+    while (picked.length < count && options.length) picked.push(options.splice(Math.floor(Math.random() * options.length), 1)[0]);
+    return picked;
+  }
+
+  function chooseCard(index) {
+    if (!choosing) return;
+    const card = choices[index];
+    if (!card) return;
+    choosing = false;
+    choices = [];
+    perks[card.key] = true;
+    card.apply?.();
+    tone(690, 0.14, "triangle", 920);
     advance();
   }
 
+  // 카드 세 장의 위치(960×540 화면 기준)
+  function cardAt(x, y) {
+    for (let i = 0; i < 3; i++) {
+      const left = 105 + i * 260;
+      if (x >= left && x <= left + 230 && y >= 150 && y <= 420) return i;
+    }
+    return -1;
+  }
+
+  function drawCardChoice() {
+    ctx.save();
+    ctx.fillStyle = "#050d1ccc"; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#e9fbff"; ctx.font = "800 30px system-ui, sans-serif";
+    ctx.fillText("축복 하나를 고르세요", W / 2, 88);
+    ctx.font = "600 16px system-ui, sans-serif"; ctx.fillStyle = "#bfe4f2";
+    ctx.fillText(summary, W / 2, 124);
+    choices.forEach((card, i) => {
+      const x = 105 + i * 260, y = 150, focused = i === focus;
+      ctx.fillStyle = focused ? "#1b3d55" : "#102838";
+      ctx.fillRect(x, y, 230, 270);
+      ctx.strokeStyle = focused ? "#ffe27a" : "#5f8ca5"; ctx.lineWidth = focused ? 3 : 1.5;
+      ctx.strokeRect(x, y, 230, 270);
+      ctx.fillStyle = "#ffe27a"; ctx.font = "54px system-ui, sans-serif";
+      ctx.fillText(card.icon, x + 115, y + 66);
+      ctx.fillStyle = "#f2fbff"; ctx.font = "800 22px system-ui, sans-serif";
+      ctx.fillText(card.name, x + 115, y + 132);
+      ctx.fillStyle = "#c7e6f4"; ctx.font = "500 15px system-ui, sans-serif";
+      card.lines.forEach((line, k) => ctx.fillText(line, x + 115, y + 174 + k * 24));
+      ctx.fillStyle = "#8fb8d0"; ctx.font = "700 13px system-ui, sans-serif";
+      ctx.fillText(`${i + 1}번`, x + 115, y + 250);
+    });
+    ctx.fillStyle = "#9cc3d6"; ctx.font = "500 14px system-ui, sans-serif";
+    ctx.fillText("1·2·3 또는 ← →로 고르고, 스페이스나 Z로 확정합니다. 클릭이나 터치로도 고를 수 있습니다.", W / 2, 470);
+    ctx.restore();
+  }
+
   function update(dt) {
-    if (finish) return;
+    if (finish || choosing) return;
     time += dt;
     sapSlow = Math.max(0, sapSlow - dt);
     timer = Math.max(0, timer - dt);
@@ -540,15 +759,10 @@ if (typeof window !== "undefined") (() => {
     dust = dust.filter((d) => (d.life -= dt) > 0);
     for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 40 * dt; }
     for (const t of texts) t.y -= 34 * dt;
-    if (timer === 0) { popText(p.x, p.y - 50, "겨울이 왔다!", "#bfe9ff"); lose(); return; }
+    if (timer === 0) { popText(p.x, p.y - 50, "겨울이 왔다!", "#bfe9ff"); die(); return; }
     for (const key of Object.keys(powers)) {
       powers[key] -= dt;
       if (powers[key] <= 0) delete powers[key];
-    }
-    if (!powers.frost) for (const t of platforms) {
-      if (t.collapse === undefined || t.gone) continue;
-      t.collapse -= dt;
-      if (t.collapse <= 0) { t.gone = true; spark(t.x + 24, t.y, "#b18d66"); }
     }
     if (movePlayer(dt)) return;
     if ((fever() || powers.wings || powers.magnet) && Math.abs(p.vx) + Math.abs(p.vy) > 70)
@@ -560,17 +774,13 @@ if (typeof window !== "undefined") (() => {
       popText(nextCheck.x, GROUND - 80, "나무 표식 저장", "#ffdc7f");
     }
     elevation += (clamp((GROUND - p.y) / 2, 0, 120) - elevation) * 0.09;
-    camera += (clamp(p.x - W * 0.35, 0, WIDTH - W) - camera) * (1 - 0.9 ** (dt * 60));
+    camera += (clamp(p.x - W * 0.35, 0, worldW - W) - camera) * (1 - 0.9 ** (dt * 60));
     collectAcorns(dt);
-    if (!powers.frost) updateEnemies(dt);
+    if (!powers.frost) { updateEnemies(dt); updateSpawners(dt); }
     for (const shot of shots) {
       shot.life -= dt;
       shot.x += shot.vx * dt;
       shot.y += (shot.vy += 580 * dt) * dt;
-      if (wall && shot.x > wall.x - 6 && shot.x < wall.x + wall.w + 6 && shot.y >= wall.y && shot.y <= wall.y + wall.h) {
-        spark(wall.x, wall.y + 24, "#d8c08c"); popText(wall.x, wall.y - 10, "벽이 무너졌다!", "#e8dcc0");
-        wall = null; shot.life = 0;
-      }
       const target = enemies.find((e) => !e.defeated && Math.abs(e.x - shot.x) < (e.boss ? 52 : 23) && Math.abs(e.y - shot.y) < (e.boss ? 45 : 23));
       if (target && shot.life > 0) {
         shot.life = 0;
@@ -584,7 +794,7 @@ if (typeof window !== "undefined") (() => {
     if (hitEnemies()) return;
     enemies = enemies.filter((enemy) => !enemy.defeated);
     particles = particles.filter((q) => (q.life -= dt) > 0);
-    if (p.x >= GATE_X - 12 && collected >= total && !enemies.some((e) => e.boss)) completeStage();
+    if (p.x >= map.exit.x - 12 && collected >= total && !enemies.some((e) => e.boss)) completeFloor();
   }
 
   // ---------- 절차적 그림: 이미지 파일 없이 캔버스 도형으로 그린다 ----------
@@ -668,10 +878,10 @@ if (typeof window !== "undefined") (() => {
   function forest() {
     const [bright, shadeColor, dark] = map.theme.colors;
     const motion = reduced.matches ? 0 : time;
-    const backdrop = stageArt[Math.max(1, game.level) - 1];
+    const backdrop = stageArt[map.themeIndex];
     if (ready(backdrop)) {
-      // 그림 배경: 레벨이 나아갈수록 화면이 천천히 옆으로 움직인다
-      const pan = clamp(camera / (WIDTH - W), 0, 1), bw = W * 1.08, bh = H * 1.08;
+      // 그림 배경: 판이 나아갈수록 화면이 천천히 옆으로 움직인다
+      const pan = clamp(camera / (worldW - W), 0, 1), bw = W * 1.08, bh = H * 1.08;
       ctx.drawImage(backdrop, -pan * (bw - W), -(bh - H) / 2, bw, bh);
       if (enemies.some((e) => e.boss && e.hp <= 2)) { ctx.fillStyle = "#44174b50"; ctx.fillRect(0, 0, W, H); }
       weather(motion);
@@ -747,16 +957,34 @@ if (typeof window !== "undefined") (() => {
     path([[x, y - 58], [x + 30, y - 50], [x, y - 40]], reached ? "#ffd26c" : "#796962");
     oval(x, y, 8, 4, "#3a2a1c");
   }
-  function drawWall(w) {
-    const g = ctx.createLinearGradient(w.x, 0, w.x + w.w, 0);
-    g.addColorStop(0, "#8a6a4e"); g.addColorStop(1, "#55402f");
-    ctx.fillStyle = g; ctx.fillRect(w.x, w.y, w.w, w.h);
-    line(w.x + 15, w.y, w.x + 7, w.y + w.h, "#2a1c12", 3);
-    line(w.x + 4, w.y + 30, w.x + 20, w.y + 38, "#2a1c12", 1.5);
+  // 가시 덤불: 땅 위에 솟은 가시 뭉치. 서 있으면 닿는다.
+  function drawThorns(zone) {
+    for (let x = zone.x0; x < zone.x1; x += 14) {
+      path([[x, GROUND], [x + 7, GROUND - 18], [x + 14, GROUND]], "#4f7a33");
+      path([[x + 7, GROUND], [x + 10, GROUND - 10], [x + 14, GROUND]], "#2d4f22");
+    }
+    line(zone.x0, GROUND, zone.x1, GROUND, "#2d4f22", 2);
+  }
+  // 돌풍: 바람이 불 때는 진한 줄, 불기 직전에는 흐린 줄로 알려 준다.
+  function drawWind(zone) {
+    const phase = (time + zone.phase) % zone.period;
+    const active = phase < zone.on, warning = !active && phase > zone.period - 0.8;
+    if (!active && !warning) return;
+    const span = zone.x1 - zone.x0;
+    ctx.save();
+    ctx.globalAlpha = active ? 0.8 : 0.35;
+    ctx.strokeStyle = "#f3fff6"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (let i = 0; i < 10; i++) {
+      const travel = ((time * 360 * zone.dir + i * 97) % span + span) % span;
+      const x = zone.x0 + (zone.dir > 0 ? travel : span - travel);
+      const y = GROUND - 40 - (i % 5) * 34;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + zone.dir * 30, y - 4); ctx.stroke();
+    }
+    ctx.restore();
   }
   // 도토리 자물쇠 문: 칸 8개가 도토리로 채워진다.
   function drawDoor() {
-    const x = DOOR_X, y = GROUND, filled = Math.min(total, collected), open = collected >= total;
+    const x = map.door.x, y = GROUND, filled = Math.min(total, collected), open = collected >= total;
     ctx.fillStyle = "#3d2a1e"; ctx.fillRect(x - 6, y - 134, 38, 134);
     if (open) {
       const glow = ctx.createRadialGradient(x + 12, y - 60, 4, x + 12, y - 60, 78);
@@ -786,7 +1014,7 @@ if (typeof window !== "undefined") (() => {
     ctx.textAlign = "left";
   }
   function drawGate() {
-    const x = GATE_X, y = GROUND, final = game.level === stages.length;
+    const x = map.exit.x, y = GROUND, final = map.final;
     const boss = enemies.some((e) => e.boss);
     ctx.fillStyle = "#5a3c27";
     ctx.fillRect(x - 42, y - 150, 16, 150); ctx.fillRect(x + 26, y - 150, 16, 150);
@@ -842,6 +1070,14 @@ if (typeof window !== "undefined") (() => {
     ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   }
   function drawHazard(h) {
+    if (h.nut && h.warning > 0) {
+      // 열매가 떨어질 자리를 땅에 미리 표시한다.
+      oval(h.x, GROUND - 8, 13, 4, "#a22d4070");
+      ctx.fillStyle = "#ffd0d0"; ctx.font = "bold 15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("!", h.x, GROUND - 30);
+      ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+      return;
+    }
     if (h.honey) { oval(h.x, h.y, 5, 9, "#ffae38"); oval(h.x - 1, h.y - 3, 1.4, 2, "#ffefb1"); return; }
     if (h.icicle) {
       if (h.warning > 0) {
@@ -853,6 +1089,15 @@ if (typeof window !== "undefined") (() => {
         path([[h.x - 8, h.y - 14], [h.x + 7, h.y - 14], [h.x + 1, h.y + 17]], "#b2ebff");
         path([[h.x, h.y - 13], [h.x + 7, h.y - 14], [h.x + 1, h.y + 17]], "#4595c9");
       }
+      return;
+    }
+    if (h.nut) {
+      // 가시 열매: 가시가 돌아가며 떨어진다.
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4 + h.y * 0.04;
+        line(h.x + Math.cos(a) * 6, h.y + Math.sin(a) * 6, h.x + Math.cos(a) * 12, h.y + Math.sin(a) * 12, "#5a3b22", 2);
+      }
+      oval(h.x, h.y, 7, 7, "#9a6a3a"); oval(h.x - 2.5, h.y - 2.5, 2.2, 2.2, "#e8c08a");
       return;
     }
     if (h.feather) {
@@ -1058,7 +1303,7 @@ if (typeof window !== "undefined") (() => {
     ctx.scale(p.face * (1 + squash * 0.8), 1 - squash * 0.9);
     const k = s / 0.38; // 예전 배율 대비 키운 비율: 빛 고리와 그림자도 같이 키운다
     if (fever()) oval(0, -28 * k, 30 * k, 30 * k, `hsla(${(time * 240) % 360},100%,70%,.34)`);
-    if (powers.gold || fever() || shield || powers.magnet) oval(0, -28 * k, 26 * k, 26 * k, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
+    if (powers.gold || fever() || shield || has("magnet")) oval(0, -28 * k, 26 * k, 26 * k, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
     if (p.immune > 0 && !reduced.matches) ctx.globalAlpha = 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19));
     ctx.rotate(lean);
     // 어두운 테두리 그림자: 숲 배경 위에서 다람쥐 윤곽이 잘 보이도록
@@ -1108,7 +1353,7 @@ if (typeof window !== "undefined") (() => {
     ctx.translate(p.x, p.y - 20 + bob);
     ctx.scale(p.face * (1 + squash * 0.8), 1 - squash * 0.9);
     if (fever()) oval(0, 0, 31, 31, `hsla(${(time * 240) % 360},100%,70%,.34)`);
-    if (powers.gold || fever() || shield || powers.magnet) oval(0, 0, 27, 27, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
+    if (powers.gold || fever() || shield || has("magnet")) oval(0, 0, 27, 27, powers.gold || fever() ? "#ffdf4659" : shield ? "#e0f5ff48" : "#baf57432");
     if (p.immune > 0 && !reduced.matches) ctx.globalAlpha = 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19));
     ctx.rotate(lean);
     const legs = legPositions(pose, phase);
@@ -1195,18 +1440,12 @@ if (typeof window !== "undefined") (() => {
     }
     for (const l of map.ladders) if (visible(l.x)) drawVine(l);
     for (const sap of map.resin) if (visible(sap.x)) drawResin(sap);
-    if (game.level === 2 && visible(updraftX)) {
-      for (let i = 0; i < 9; i++) {
-        const y = GROUND - ((i * 37 + (reduced.matches ? 0 : time * 72)) % 270);
-        const x = updraftX + Math.sin(y * 0.045) * 31;
-        line(x, y, x + 9, y - 7, "#e0ffcd95", 2);
-      }
-    }
+    for (const zone of thorns) if (visible(zone.x0)) drawThorns(zone);
     for (const spring of map.springs) if (visible(spring.x)) drawSpring(spring);
     map.checkpoints.forEach((flag, index) => { if (visible(flag.x)) drawFlag(flag.x, flag.y, checkpointIndex > index); });
-    if (wall && visible(wall.x)) drawWall(wall);
-    if (visible(DOOR_X)) drawDoor();
-    if (visible(GATE_X)) drawGate();
+    for (const zone of winds) if (visible(zone.x0) || visible(zone.x1)) drawWind(zone);
+    if (visible(map.door.x)) drawDoor();
+    if (visible(map.exit.x)) drawGate();
     for (const spot of acornSpots) if (visible(spot.x) && (!spot.hidden || powers.lantern)) drawAcorn(spot);
     for (const item of items) if (visible(item.x)) drawItem(item);
     for (const e of enemies) if (visible(e.x)) drawEnemy(e);
@@ -1238,18 +1477,24 @@ if (typeof window !== "undefined") (() => {
     }
     drawPortrait();
     ctx.restore();
+    if (choosing) drawCardChoice();
     if (resultUntil && performance.now() >= resultUntil) { results.hidden = true; resultUntil = 0; }
-    const active = [...Object.keys(powers), ...(shield ? ["shield"] : [])];
+    // 켜진 능력: 시간이 있는 능력(powers)과 방패, 그리고 판 동안 유지되는 축복(perks)
+    const timedKeys = [...Object.keys(powers), ...(shield ? ["shield"] : [])];
+    const permanentKeys = Object.keys(perks).filter((key) => perks[key] && cardByKey[key] && key !== "heart").map((key) => "perk:" + key);
+    const active = [...timedKeys, ...permanentKeys];
     if (powerMeter.dataset.active !== active.join(",")) {
       powerMeter.dataset.active = active.join(",");
       powerMeter.replaceChildren(...active.map((key) => {
         const el = document.createElement("span");
-        el.dataset.power = key; el.textContent = icons[key];
+        el.dataset.power = key;
+        el.textContent = key.startsWith("perk:") ? cardByKey[key.slice(5)].icon : icons[key];
         return el;
       }));
     }
     for (const el of powerMeter.children) {
       const key = el.dataset.power;
+      if (key.startsWith("perk:")) { el.style.setProperty("--remaining", 1); el.title = cardByKey[key.slice(5)].name; continue; }
       const remaining = key === "shield" ? 1 : powers[key] / powerDuration[key];
       el.style.setProperty("--remaining", remaining);
       el.title = key === "shield" ? "나뭇잎 방패 1회" : label(key) + " " + Math.ceil(powers[key]) + "초";
@@ -1257,9 +1502,9 @@ if (typeof window !== "undefined") (() => {
     metric("objective", Math.min(collected, total) + "/" + total);
     metric("tower-clock", Math.floor(timer / 60) + ":" + String(Math.floor(timer % 60)).padStart(2, "0"));
     metric("tower-acorns", ammo);
-    metric("tower-stars", gold + "/3");
-    metric("tower-name", map.theme.season + " · " + map.theme.name);
-    if (!finish) metric("tower-effects", hint());
+    metric("tower-stars", gold + "/" + map.golds);
+    metric("tower-name", `${game.level}단계 · ${map.theme.season} · ${map.theme.name}`);
+    metric("tower-effects", choosing ? "축복 카드를 고르세요" : finish ? "" : hint());
   }
 
   function hint() {
@@ -1270,19 +1515,41 @@ if (typeof window !== "undefined") (() => {
     for (const key of Object.keys(powers)) status.push(label(key) + " " + Math.ceil(powers[key]) + "초");
     if (status.length) return status.join(" · ");
     if (collected < total) return "도토리 " + (total - collected) + "개를 더 모으면 자물쇠 문이 열립니다";
-    if (p.x < DOOR_X) return "자물쇠가 열렸습니다. 문을 지나세요";
+    if (p.x < map.door.x) return "자물쇠가 열렸습니다. 문을 지나세요";
     const bossAlive = enemies.some((e) => e.boss);
-    if (bossAlive && p.x > GATE_X - 420) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
-    if (p.x < GATE_X - 12) return "장애물을 피해 나무 굴로 가세요";
+    if (bossAlive && p.x > map.exit.x - 420) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
+    if (p.x < map.exit.x - 12) return "장애물을 피해 나무 굴로 가세요";
     if (bossAlive) return "부엉이 대장을 솔방울로 맞히거나 밟으세요";
     return "나무 굴에 도착했습니다";
   }
 
+  // 키 입력: 축복을 고르는 중에는 키가 카드 선택으로 쓰인다.
+  function press(key) {
+    if (choosing) {
+      if (key === "Digit1" || key === "Digit2" || key === "Digit3") chooseCard(Number(key.slice(-1)) - 1);
+      else if (key === "ArrowLeft") focus = Math.max(0, focus - 1);
+      else if (key === "ArrowRight") focus = Math.min(choices.length - 1, focus + 1);
+      else if (key === "Space" || key === "KeyZ") chooseCard(focus);
+      return;
+    }
+    if (key === "Space") jump();
+    else if (key === "KeyZ") toss();
+  }
+  // 마우스·터치: 카드에 올리면 강조되고, 누르면 고른다.
+  function pointer(x, down, y, phase) {
+    if (!choosing) return;
+    const index = cardAt(x, y);
+    if (index < 0) return;
+    if (phase === "move") focus = index;
+    else if (phase === "down") chooseCard(index);
+  }
+
   game.attach({
-    simulationStep: 1 / 60, actionKeys: ["KeyZ"], levelCount: stages.length,
+    simulationStep: 1 / 60,
+    actionKeys: ["KeyZ", "Digit1", "Digit2", "Digit3"],
+    levelCount: FLOORS,
     setup, respawn, update, draw,
-    selected: () => Number(selectedStage.value) || 1,
-    unlock(next) { if (next > unlocked) { unlocked = next; game.save("unlocked", next); stageChoices(next); } },
-    press(key) { if (key === "Space") jump(); if (key === "KeyZ") toss(); }
+    selected: () => 1,
+    press, pointer
   });
 })();
