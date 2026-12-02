@@ -1,0 +1,58 @@
+{
+ "_설명": "GPT가 만든 날개 비행·점프 프레임을 자료실에 올립니다. 같은 이름은 건너뜁니다.",
+ "mkcol": [],
+ "put": [
+  {
+   "local": "coop/gemini-원본/다람쥐_날개점프12_GPT시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/다람쥐_날개점프12_GPT시트.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/jump1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/jump1.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/jump2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/jump2.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/jump3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/jump3.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/jump4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/jump4.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/jump5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/jump5.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/jump6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/jump6.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA1.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA2.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA3.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA4.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA5.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA6.png"
+  }
+ ]
+}
