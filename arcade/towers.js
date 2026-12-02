@@ -23,9 +23,9 @@ const SquirrelTower = (() => {
     { season: "봄", name: "아침 이슬 숲길", colors: ["#a2e0b8", "#4b9b72", "#1f5a4b"], moss: "#9ccf6a", weather: "dew" },
     { season: "초여름", name: "덩굴 다리", colors: ["#b3e2a4", "#5aa264", "#245c3d"], moss: "#b1d863", weather: "sun" },
     { season: "한여름", name: "꿀벌 나무", colors: ["#f7d487", "#d08f45", "#6b4a2a"], moss: "#d9b24f", weather: "pollen" },
-    { season: "초가을", name: "바람 부는 요새", colors: ["#d3bc8a", "#837a52", "#3a3e34"], moss: "#a6a863", weather: "rain" },
+    { season: "초가을", name: "바람 부는 요새", colors: ["#d3bc8a", "#837a52", "#3a3e34"], moss: "#a6a863", weather: "rain", storm: true, bg: "stage4_clean" },
     { season: "늦가을", name: "안개 낀 습지", colors: ["#9ab9b3", "#4f6e6c", "#263b41"], moss: "#86b596", weather: "fog" },
-    { season: "늦가을", name: "낙엽 바람 협곡", colors: ["#eeaa70", "#b25a3c", "#4e2a2e"], moss: "#d58a45", weather: "leaves" },
+    { season: "늦가을", name: "낙엽 바람 협곡", colors: ["#eeaa70", "#b25a3c", "#4e2a2e"], moss: "#d58a45", weather: "leaves", canyon: true },
     { season: "초겨울", name: "첫눈 얼음 탑", colors: ["#c8eef8", "#72a5cc", "#2e4a70"], moss: "#dcf6ff", weather: "snow", ice: true },
     { season: "겨울", name: "세계수 꼭대기", colors: ["#eef7ff", "#97bddf", "#33507a"], moss: "#fff3c4", weather: "snow", ice: true }
   ];
@@ -123,6 +123,13 @@ const SquirrelTower = (() => {
       B.patrol("hedgehog", x + 10, GROUND_ROW, x + 8, x + 13);
       if (r() < 0.5) B.item("frost", a + 4, MID_ROW);
     } },
+    // 전갈: 협곡 바닥을 오간다. 다람쥐가 가까이 오면 꼬리를 들었다가 쏜다.
+    scorpion: { width: 12, zone: "mid", min: 1, canyon: true, build(B, x) {
+      const r = B.random;
+      B.patrol("scorpion", x + 6, GROUND_ROW, x + 2, x + 10);
+      B.acorn(x + 3, GROUND_ROW); B.acorn(x + 10, GROUND_ROW);
+      if (r() < 0.5) B.item("pinecone", x + 8, GROUND_ROW);
+    } },
     resin: { width: 12, zone: "mid", min: 3, build(B, x) {
       const r = B.random;
       B.resinPool(x + 4, x + 5); B.resinPool(x + 9, x + 9);
@@ -201,7 +208,7 @@ const SquirrelTower = (() => {
       snake(col, low, high) { enemies.push({ type: "snake", x: col * TILE + 24, y: low * TILE - 24, top: high * TILE, bottom: low * TILE, state: "hide", timer: 0.6 + Math.random() * 1.2, reach: 0, dir: 1, vx: 0 }); }
     };
 
-    const eligible = (chunk, zone) => chunk.zone !== "none" && chunk.min <= floor && (!chunk.ice || theme.ice) && (chunk.zone === "any" || chunk.zone === zone);
+    const eligible = (chunk, zone) => chunk.zone !== "none" && chunk.min <= floor && (!chunk.ice || theme.ice) && (!chunk.canyon || theme.canyon) && (chunk.zone === "any" || chunk.zone === zone);
     const pool = Object.values(CHUNKS);
     const sequence = [CHUNKS.start];
     let previous = CHUNKS.start;
@@ -262,7 +269,7 @@ if (typeof module !== "undefined") module.exports = SquirrelTower;
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
     "다람쥐 탑 등반",
-    "다람쥐의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. ← → 이동 · ↑↓ 덩굴 · 스페이스 점프(공중에서 한 번 더) · Z 솔방울 · X 지팡이",
+    "다람쥐의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. 조작 키는 화면 아래 '조작 설정'에서 바꿀 수 있습니다.",
     "Squirrel Tower Climb"
   );
   const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
@@ -296,14 +303,42 @@ if (typeof window !== "undefined") (() => {
   // ---------- 그림 파일 (arcade/art/towers/). 그림을 아직 못 읽었으면 코드 그림을 그대로 쓴다 ----------
   const artImage = (path) => { const img = new Image(); img.src = "art/towers/" + path; return img; };
   const ready = (img) => Boolean(img && img.complete && img.naturalWidth > 0);
-  const stageArt = Array.from({ length: stages.length }, (_, i) => artImage(`bg/stage${i + 1}.jpg`));
+  const stageArt = Array.from({ length: stages.length }, (_, i) => artImage(`bg/${stages[i].bg ?? `stage${i + 1}`}.jpg`));
   const runArt = Array.from({ length: 12 }, (_, i) => artImage(`squirrel/run${String(i + 1).padStart(2, "0")}.png`));
   const poseArt = { idle: artImage("squirrel/idle.png"), jump_up: artImage("squirrel/jump_up.png"), jump_fall: artImage("squirrel/jump_fall.png"), attack: artImage("squirrel/attack.png") };
+  // 다람쥐 그림 프레임(ChatGPT 생성). 파일 이름은 coop/chatgpt-art-brief.md 8장의 칸 번호를 그대로 쓴다.
+  // 근접 공격(지팡이, 시트 B)과 원거리 공격(솔방울 던지기, 시트 D)은 따로 그린 동작이다. 파일을 모두 넣고 ACTION_FRAMES_ENABLED를 켰을 때만 쓴다. 꺼져 있으면 그림을 요청하지 않는다.
+  const ACTION_FRAMES_ENABLED = false;
+  const sheetFrames = (name, from, to, dir = "squirrel") => Array.from({ length: to - from + 1 }, (_, i) => artImage(`${dir}/${name}_${String(from + i).padStart(2, "0")}.png`));
+  const actionArt = ACTION_FRAMES_ENABLED ? {
+    thrust: sheetFrames("act_thrust", 1, 6),
+    sweep: sheetFrames("act_sweep", 7, 12),
+    chop: sheetFrames("act_chop", 13, 18),
+    spin: sheetFrames("act_spin", 19, 24),
+    throw_h: sheetFrames("throw_h", 1, 12),
+    throw_up: sheetFrames("throw_up", 13, 18),
+    climb_up: sheetFrames("climb_up", 1, 6),
+    climb_down: sheetFrames("climb_down", 7, 12),
+    climb_hang: sheetFrames("climb_hang", 13, 18),
+  } : null;
   const SQ_W = 206, SQ_H = 157, SQ_SCALE = 0.6; // 다람쥐 그림 칸 크기와 게임 화면에서의 배율 (화면에서 잘 보이도록 0.38에서 키움)
   // 크기의 기준: 다람쥐 몸 높이(화면에서 약 94px). 곤충, 뱀, 지팡이 효과의 크기는 모두 이 값의 비율로 잡는다.
   const BODY = SQ_H * SQ_SCALE;
   const moodArt = { calm: artImage("face/calm.png"), happy: artImage("face/happy.png"), excited: artImage("face/excited.png"), determined: artImage("face/determined.png"), scared: artImage("face/scared.png"), worried: artImage("face/worried.png"), surprised: artImage("face/surprised.png") };
   const enemyArt = { beetle: artImage("enemy/beetle.png"), hedgehog: artImage("enemy/boar.png"), bee: artImage("enemy/wisp.png"), spider: artImage("enemy/vine.png"), owl: artImage("enemy/owl.png") };
+  // 멧돼지 화면 높이: 다람쥐 몸 높이의 1.05배. 예전에는 36px라 다람쥐보다 작았다.
+  const BOAR_H = Math.round(BODY * 1.05);
+  // 부엉이·멧돼지 프레임(ChatGPT 생성 시트). 이름은 coop/chatgpt-art-brief.md 8장의 칸 번호를 그대로 쓴다.
+  // 부엉이: 날갯짓 1~12, 급강하 13~18 / 멧돼지: 달리기 1~6, 돌진 준비 7~12, 돌진 13~18.
+  // 파일을 모두 넣고 ENEMY_FRAMES_ENABLED를 켰을 때만 쓴다. 꺼져 있으면 한 장짜리 그림을 쓴다.
+  const ENEMY_FRAMES_ENABLED = false;
+  const enemyFrames = ENEMY_FRAMES_ENABLED ? {
+    owlFly: sheetFrames("owl_fly", 1, 12, "enemy"),
+    owlDive: sheetFrames("owl_fly", 13, 18, "enemy"),
+    boarRun: sheetFrames("boar_run", 1, 6, "enemy"),
+    boarWindup: sheetFrames("boar_windup", 7, 12, "enemy"),
+    boarCharge: sheetFrames("boar_charge", 13, 18, "enemy"),
+  } : null;
   // 뱀 그림 파일은 아직 없다. 그림이 준비되면 SNAKE_ENABLED를 켜고 그림 경로를 쓴다. 꺼져 있으면 요청하지 않는다.
   const snakeArt = SNAKE_ENABLED ? { idle: artImage("enemy/snake_idle.png"), strike: artImage("enemy/snake_strike.png") } : { idle: new Image(), strike: new Image() };
   const trunkArt = artImage("hazard/trunk_wall.png");
@@ -326,7 +361,9 @@ if (typeof window !== "undefined") (() => {
   let sapSlow = 0, peakCombo = 0, combo = 0, lastCollected = -10, bounces = 0, lastBounce = -10, elevation = 0;
   let resumeFrom = 62, resultUntil = 0, shake = 0, runSeed = 1;
   let strike = null, strikeCool = 0, lastStrikeEnd = -10; // 지팡이 동작 (X 키)
-  let texts = [], trail = [], dust = [], particles = [], shots = [], falling = [], rolls = [], impacts = [];
+  let storm = null; // 폭풍 단계의 번개 (경고, 떨어지는 번개, 하늘 번쩍임)
+  const STUN_TIME = 1.4; // 번개를 맞으면 이만큼 멈춘다 (초)
+  let texts = [], trail = [], dust = [], particles = [], seeds = [], shots = [], falling = [], rolls = [], impacts = [];
   let perks = {}, choices = [], choosing = false, focus = 1, summary = "";
 
   // 축복 카드: 단계를 깨면 3장 중 1장을 고른다. 고른 능력은 판이 끝날 때까지 간다.
@@ -351,22 +388,28 @@ if (typeof window !== "undefined") (() => {
     time = 0; timer = BASE_TIMER + (perks.clock ? 20 : 0); camera = 0; finish = false;
     choosing = false; choices = []; summary = "";
     checkpointIndex = 0; peakCombo = 0; combo = 0; lastCollected = -10; bounces = 0; lastBounce = -10; elevation = 0; sapSlow = 0;
-    acornSpots = map.acorns.slice(); items = map.items.slice(); enemies = map.enemies.slice(); platforms = map.platforms;
+    acornSpots = map.acorns.slice(); items = map.items.slice(); enemies = map.enemies.slice(); platforms = map.platforms; seeds = [];
     spawners = map.spawners.map((spawner) => ({ ...spawner, next: 1 + Math.random() * 1.5 }));
     winds = map.winds; thorns = map.thorns;
     collected = 0; gold = 0; ammo = perks.pouch ? 5 : 2; shield = Boolean(perks.leaf); powers = {};
     texts = []; trail = []; dust = []; particles = []; shots = []; falling = []; rolls = []; impacts = [];
     shake = 0;
+    storm = map.theme.storm ? { next: 2.4, warns: [], bolts: [], sky: [], skyNext: 1.2, flash: 0, refill: 0 } : null;
     respawn();
   }
 
   function respawn() {
     const spot = checkpointIndex ? map.checkpoints[checkpointIndex - 1] : null;
     resumeFrom = spot ? spot.x : 62;
-    p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJumps: 0, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, squash: 0, gait: 0, springCool: 0, climbDir: 0, climbAngle: 0, leapVx: 0, leapTime: 0 };
+    p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJumps: 0, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, throwUp: false, throwDur: 0.2, squash: 0, gait: 0, springCool: 0, climbDir: 0, climbAngle: 0, leapVx: 0, leapTime: 0 };
     standing = platformAt(resumeFrom, GROUND);
     ladder = null; climbGrace = 0; rolls = []; falling = []; shots = [];
     strike = null; strikeCool = 0;
+    if (storm) {
+      storm.warns = []; storm.bolts = []; storm.next = 2.4; storm.refill = 0;
+      storm.cloud = { x: p.x, y: p.y - 128, hp: 2, maxHp: 2, alive: true, fade: 0, shake: 0 };
+      popText(p.x, p.y - 150, "먹구름이 나타났다!", "#dfe9ff");
+    }
     for (const e of enemies) if (e.type === "snake") { e.state = "hide"; e.reach = 0; e.timer = 1.2; }
     camera = clamp(p.x - W * 0.35, 0, worldW - W);
     if (timer <= 0) timer = 120;
@@ -380,15 +423,23 @@ if (typeof window !== "undefined") (() => {
     p.buffer = 0.1;
     if (ladder) {
       // 넝쿨에서 방향키를 누른 채 뛰면 그쪽으로 길게 도약한다
-      const dir = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+      const dir = Number(held("right")) - Number(held("left"));
       p.leapVx = dir * 270; p.leapTime = dir ? 0.26 : 0;
       ladder = null; climbGrace = 0.2; p.grace = 0.1;
     }
   }
+  // 던지기 그림(시트 D)이 모두 준비됐을 때만 쓴다. 위로 던질 때는 위로 던지기 그림을 쓴다.
+  function throwSeq(up) {
+    const seq = actionArt && actionArt[up ? "throw_up" : "throw_h"];
+    return seq && seq.every(ready) ? seq : null;
+  }
   function toss() {
     if (ammo <= 0) return;
-    ammo--; p.throwing = 0.2;
-    shots.push({ x: p.x + 19 * p.face, y: p.y - 31, vx: p.face * 475, vy: keys.has("ArrowUp") ? -405 : -95, life: 1.3, spin: Math.random() * 6 });
+    ammo--;
+    const up = held("up");
+    // 그림이 있으면 던지기 동작을 0.5초 동안 넘기고, 없으면 예전처럼 던지는 자세를 0.2초 보인다.
+    p.throwUp = up; p.throwDur = throwSeq(up) ? 0.5 : 0.2; p.throwing = p.throwDur;
+    shots.push({ x: p.x + 19 * p.face, y: p.y - 31, vx: p.face * 475, vy: up ? -405 : -95, life: 1.3, spin: Math.random() * 6 });
     tone(345, 0.1, "triangle", 610);
   }
   // ---------- 새 움직임: 공중 점프, 벽 점프 ----------
@@ -494,39 +545,32 @@ if (typeof window !== "undefined") (() => {
     if (k < 0.6) return -0.8 + 1.7 * easeOut((k - 0.46) / 0.14);
     return 0.9 * (1 - easeInOut(clamp((k - 0.6) / 0.4, 0, 1)));
   }
-  // 등반과 지팡이 동작: 그림을 몸 중심에서 돌리고 늘여 움직임을 준다. 그림이 없으면 false.
+  // 등반과 지팡이 동작: 몸을 돌리거나 찌그러뜨리지 않는다(허접해 보인다). 그림은 제자리에 두고 이동과 효과로 움직임을 준다. 그림이 없으면 false.
   function drawActionArt() {
-    const frame = ladder && p.climbDir !== 0 ? runArt[cycleIndex(p.gait, runArt.length)] : poseArt.idle;
-    if (!ready(frame)) return false;
+    const seqOf = (kind) => (actionArt && actionArt[kind] && actionArt[kind].every(ready) ? actionArt[kind] : null);
     const s = SQ_SCALE, f = p.face, centerY = p.y - 44.7;
-    let dx = 0, dy = 0, rot = 0, sx = 1, sy = 1;
+    let frame = poseArt.idle, dx = 0, dy = 0;
     if (ladder) {
-      const moving = p.climbDir !== 0, step = moving ? Math.sin(p.gait) : 0;
-      const stretch = moving ? 0.05 * Math.sin(p.gait * 2) : 0;
-      rot = p.climbAngle * (Math.PI / 2) * 0.8 * f + 0.09 * Math.sin(p.gait * 0.5) * (moving ? 1 : 0.35);
-      dx = step * 1.6;
-      dy = moving ? -Math.abs(step) * 2.4 : Math.sin(time * 2.4) * 0.8;
-      sx = 1 + stretch; sy = 1 - stretch * 0.6;
+      const moving = p.climbDir !== 0;
+      const seq = seqOf(moving ? (p.climbDir > 0 ? "climb_down" : "climb_up") : "climb_hang");
+      if (seq) frame = seq[cycleIndex(moving ? p.gait : time * 0.9, seq.length)];
+      dy = moving ? -Math.abs(Math.sin(p.gait)) * 2.4 : Math.sin(time * 2.4) * 0.8;
+    } else if (!strike) {
+      // 솔방울 던지기: 던지기 그림이 있을 때만 온다(drawSquirrelArt가 확인한다). 던지는 시간에 맞춰 칸을 넘긴다.
+      const seq = throwSeq(p.throwUp);
+      if (seq) frame = seq[Math.min(seq.length - 1, Math.floor((1 - p.throwing / p.throwDur) * seq.length))];
     } else {
       const k = clamp(strike.t / strike.dur, 0, 1);
-      if (strike.kind === "thrust") { const g = bump(k, 0.08, 0.7); dx = 16 * g * f; rot = 0.14 * g * f; }
-      else if (strike.kind === "sweep") { const g = bump(k, 0.1, 0.8); sy = 1 - 0.12 * g; dy = 4 * g; rot = 0.16 * g * f; }
-      else if (strike.kind === "chop") rot = chopAngle(k) * f;
-      else rot = 2 * Math.PI * easeInOut(k) * f;
+      const seq = seqOf(strike.kind === "air" ? "spin" : strike.kind);
+      // 그림 프레임이 없으면 몸을 움직이지 않는다. 지팡이 효과(호, 번개, 충격)만 보인다.
+      if (seq) frame = seq[Math.min(seq.length - 1, Math.floor(k * seq.length))];
     }
+    if (!ready(frame)) return false;
     const alpha = p.immune > 0 && !reduced.matches ? 0.48 + 0.52 * Math.abs(Math.cos(p.immune * 19)) : 1;
     ctx.save();
     ctx.translate(p.x + dx, centerY + dy);
-    if (!ladder && strike && (strike.kind === "spin" || strike.kind === "air")) {
-      for (const [lag, a] of [[0.6, 0.12], [0.3, 0.24]]) {
-        ctx.save(); ctx.globalAlpha = a * alpha;
-        ctx.scale(f * sx, sy); ctx.rotate(rot - lag * f);
-        ctx.drawImage(frame, -(SQ_W / 2) * s, -(SQ_H / 2) * s, SQ_W * s, SQ_H * s);
-        ctx.restore();
-      }
-    }
     ctx.globalAlpha = alpha;
-    ctx.scale(f * sx, sy); ctx.rotate(rot);
+    ctx.scale(f, 1);
     ctx.shadowColor = "#0a1d14b8"; ctx.shadowBlur = 9 * s / 0.38;
     ctx.drawImage(frame, -(SQ_W / 2) * s, -(SQ_H / 2) * s, SQ_W * s, SQ_H * s);
     ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
@@ -568,6 +612,120 @@ if (typeof window !== "undefined") (() => {
     ctx.restore();
   }
 
+  // 하늘 번개: 판정 없이 배경에서 번쩍인다 (화면 좌표)
+  function drawStormSky() {
+    for (const s of storm.sky) {
+      const a = s.t < 0.05 ? 1 : s.t < 0.1 ? 0.35 : Math.max(0, 1 - (s.t - 0.1) / 0.32);
+      const x0 = s.seed * W;
+      ctx.save();
+      ctx.globalAlpha = a * 0.9;
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.shadowColor = "#9fe0ff"; ctx.shadowBlur = 14;
+      ctx.strokeStyle = "#e3f6ff"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10, wobble = i === 0 || i === 10 ? 0 : Math.sin(s.seed * 80 + i * 2.1) * 16;
+        const x = x0 + (s.seed - 0.5) * 90 * t + wobble, y = -8 + H * 0.5 * t;
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // 먹구름: 번개를 만드는 구름. 번개 경고가 떠 있는 동안 노랗게 깜박인다. 체력은 점 두 개로 보여 준다.
+  function drawStormCloud(c) {
+    const a = c.alive ? 1 : c.fade;
+    if (a <= 0) return;
+    const x = c.x + (c.shake > 0 ? Math.sin(time * 60) * 5 * c.shake : 0), y = c.y;
+    const charge = storm.warns.length > 0 ? 0.5 + 0.5 * Math.sin(time * 26) : 0;
+    ctx.save();
+    ctx.globalAlpha = a;
+    oval(x - 28, y + 4, 26, 18, "#4a5a78"); oval(x, y, 34, 22, "#3e4d6a");
+    oval(x + 30, y + 5, 24, 17, "#4a5a78"); oval(x - 6, y - 8, 22, 15, "#56678a");
+    if (charge) oval(x, y + 12, 42, 12, `rgba(255,240,140,${0.3 * charge})`);
+    for (let i = 0; i < c.maxHp; i++) oval(x - 6 + i * 12, y - 30, 3.5, 3.5, i < c.hp ? "#ffe36a" : "#55607a");
+    ctx.restore();
+  }
+  // 번개 경고(노란 원, 0.8초 동안 커지고 깜박인다)와 떨어지는 번개 줄기 (월드 좌표)
+  function drawStormWorld() {
+    if (storm.cloud) drawStormCloud(storm.cloud);
+    for (const w of storm.warns) {
+      const k = 1 - w.t / 0.8, pulse = 0.5 + 0.5 * Math.sin(time * 30);
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.45 * pulse * k;
+      oval(w.x, w.y - 2, 20 + 10 * k, 6 + 3 * k, "#fff06a");
+      ctx.restore();
+    }
+    for (const b of storm.bolts) {
+      const a = b.t < 0.05 ? 1 : b.t < 0.1 ? 0.35 : b.t < 0.16 ? 1 : Math.max(0, 1 - (b.t - 0.16) / 0.18);
+      const pts = [];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14, jitter = i === 0 || i === 14 ? 0 : Math.sin(b.seed * 90 + i * 2.3) * 14;
+        pts.push([b.cx + (b.x - b.cx) * t + jitter, b.cy + (b.y - b.cy) * t]);
+      }
+      const trace = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
+      ctx.save();
+      ctx.globalAlpha = a; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.shadowColor = "#bfe9ff"; ctx.shadowBlur = 16;
+      ctx.strokeStyle = "#e7f7ff"; ctx.lineWidth = 6; trace();
+      ctx.shadowBlur = 0; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; trace();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = a * 0.7;
+      const grow = Math.min(1, b.t / 0.3);
+      oval(b.x, b.y, 14 + 56 * grow, 5 + 13 * grow, "#e9f8ff");
+      ctx.restore();
+    }
+  }
+  // 엑스레이 뼈대: 맞은 순간 발끝에서 머리 쪽으로 스캔선이 올라가며 뼈가 드러난다. 다람쥐 몸 크기에 맞춘 대략의 뼈 위치다.
+  function drawXrayBones(k, amount) {
+    const sweep = clamp((k - 0.06) / 0.42, 0, 1), lineY = 4 - 100 * sweep;
+    const X = (x) => p.x + x * p.face, Y = (y) => p.y + y;
+    const bone = (points) => { ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke(); };
+    ctx.save();
+    ctx.beginPath(); ctx.rect(p.x - 90, Y(lineY), 180, Y(12) - Y(lineY)); ctx.clip(); // 스캔선 아래, 이미 지나간 자리만 보인다
+    ctx.globalAlpha = amount;
+    ctx.strokeStyle = "#e9fdff"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    ctx.shadowColor = "#6fe7ff"; ctx.shadowBlur = 6;
+    bone([[18, -66], [4, -62], [-10, -56], [-22, -48], [-30, -46]]); // 척추
+    bone([[-30, -46], [-46, -56], [-54, -70], [-50, -84]]);          // 꼬리뼈
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(X(6), Y(-60 + i * 6), 11, 4, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); } // 갈비뼈
+    bone([[-22, -46], [-12, -40]]);       // 골반
+    bone([[10, -44], [14, -22], [12, -4]]); // 앞다리
+    bone([[-6, -44], [-10, -22], [-8, -4]]); // 뒷다리
+    ctx.beginPath(); ctx.arc(X(26), Y(-74), 8, 0, Math.PI * 2); ctx.stroke(); // 머리뼈
+    ctx.restore();
+    if (sweep < 1) { // 스캔선: 엑스레이 기계가 훑고 지나가는 빛줄
+      ctx.save();
+      ctx.globalAlpha = amount;
+      ctx.strokeStyle = "#c8fbff"; ctx.lineWidth = 2; ctx.shadowColor = "#7fe9ff"; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(p.x - 66, Y(lineY)); ctx.lineTo(p.x + 66, Y(lineY)); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // 번개를 맞은 다람쥐: 엑스레이 사진처럼 뼈가 비치다가 뒤로 쓰러졌다 일어난다.
+  // 쓰러지는 그림 시트가 아직 없어서, 지금 그림을 눕혀서 보여 준다.
+  function drawSquirrelOrStunned() {
+    if (!(p.stun > 0)) { if (!drawSquirrelArt()) drawSquirrel(); return; }
+    const k = STUN_TIME - p.stun;
+    const xray = clamp(k / 0.1, 0, 1) * (1 - clamp((k - 0.56) / 0.12, 0, 1));
+    const fall = clamp((k - 0.62) / 0.2, 0, 1) * (1 - clamp((k - 1.0) / 0.3, 0, 1));
+    const body = () => { if (!drawSquirrelArt()) drawSquirrel(); };
+    ctx.save();
+    ctx.translate(p.x, p.y - 20 * fall);
+    ctx.rotate(-p.face * fall * 1.42); // 바라보는 쪽의 반대(뒤쪽)로 넘어진다
+    ctx.translate(-p.x, -p.y);
+    ctx.globalAlpha = 1 - xray * 0.85;
+    body();
+    if (xray > 0) {
+      ctx.globalAlpha = xray;
+      ctx.filter = "grayscale(1) invert(1) sepia(1) hue-rotate(170deg) saturate(4) brightness(1.2)";
+      body();
+      ctx.filter = "none";
+      drawXrayBones(k, xray);
+    }
+    ctx.restore();
+  }
   // 번개: 지팡이 끝에서 맞은 적까지 떨리는 선을 긋는다 (콘셉트의 전기 지팡이 느낌)
   function drawLightning(x0, y0, x1, y1) {
     const pts = [];
@@ -668,6 +826,77 @@ if (typeof window !== "undefined") (() => {
     die();
     return true;
   }
+  // 솔방울이 먹구름에 맞았는지 본다. 두 번 맞히면 구름이 흩어지고 번개가 멈춘다.
+  function hitCloud(shot) {
+    const c = storm?.cloud;
+    if (!c?.alive || Math.abs(c.x - shot.x) > 48 || Math.abs(c.y - shot.y) > 26) return false;
+    c.hp -= 1; c.shake = 0.3;
+    spark(shot.x, shot.y, "#e9f7ff");
+    if (c.hp > 0) { popText(c.x, c.y - 40, "먹구름이 흔들렸다!", "#e8f4ff"); return true; }
+    c.alive = false; storm.warns = [];
+    score(200);
+    popText(c.x, c.y - 40, "먹구름이 흩어졌다! +200", "#fff3a0");
+    for (let i = 0; i < 3; i++) spark(c.x + (i - 1) * 30, c.y, "#dbeeff");
+    quake(1.2); tone(520, 0.2, "triangle", 880);
+    return true;
+  }
+  // 번개: 맞으면 잠깐 멈췄다가 일어난다. 방패와 황금 도토리는 막고, 목숨은 줄지 않는다.
+  function zap() {
+    if (p.stun > 0 || p.immune > 0 || powers.gold || fever()) return;
+    if (shield) {
+      shield = false; p.immune = 1.5;
+      spark(p.x, p.y - 22, "#eaffaa"); tone(400, 0.16, "triangle", 675);
+      popText(p.x, p.y - 44, "방패가 번개를 막았다!", "#eaffaa");
+      return;
+    }
+    p.stun = STUN_TIME; p.throwing = 0; strike = null; ladder = null; climbGrace = 0.4;
+    quake(2.2); spark(p.x, p.y - 30, "#fff6a8"); tone(180, 0.35, "sawtooth", 60);
+    popText(p.x, p.y - 56, "번개!", "#fff3a0");
+  }
+  // 폭풍 단계: 먹구름이 다람쥐 머리 위를 따라다니며 번개를 떨어뜨린다. 솔방울로 두 번 맞히면 구름이 흩어진다.
+  function updateStorm(dt) {
+    const c = storm.cloud;
+    storm.flash = Math.max(0, storm.flash - dt * 2.4);
+    if (c.alive) {
+      c.x += clamp((p.x - c.x) * 2.2 * dt, -260 * dt, 260 * dt);
+      c.y += (p.y - 128 - c.y) * Math.min(1, 4 * dt);
+      c.shake = Math.max(0, c.shake - dt * 3);
+      storm.next -= dt;
+      if (storm.next <= 0) {
+        storm.warns.push({ x: clamp(p.x + (Math.random() * 2 - 1) * 70, 40, worldW - 40), y: p.y, t: 0.8, cx: c.x, cy: c.y });
+        storm.next = 2.8 + Math.random() * 1.6;
+      }
+      // 솔방울이 바닥나고 줍을 것도 없으면, 다람쥐 곁에 솔방울을 떨어뜨려 구름을 깰 수 있게 한다
+      if (ammo === 0 && !items.some((item) => item.type === "pinecone")) {
+        storm.refill -= dt;
+        if (storm.refill <= 0) { items.push({ type: "pinecone", x: clamp(p.x + 36, 40, worldW - 40), y: p.y - 21 }); storm.refill = 10; }
+      }
+      // 하늘 번개: 판정 없이 배경에서 번쩍인다
+      storm.skyNext -= dt;
+      if (storm.skyNext <= 0) {
+        storm.sky.push({ seed: Math.random(), t: 0 });
+        storm.skyNext = 2.4 + Math.random() * 3.6;
+        storm.flash = Math.max(storm.flash, 0.2);
+      }
+    } else {
+      c.fade = Math.max(0, c.fade - dt * 0.9);
+    }
+    for (const w of storm.warns) w.t -= dt;
+    const due = storm.warns.filter((w) => w.t <= 0);
+    storm.warns = storm.warns.filter((w) => w.t > 0);
+    for (const w of due) strikeAt(w.x, w.y, w.cx, w.cy);
+    for (const b of storm.bolts) b.t += dt;
+    storm.bolts = storm.bolts.filter((b) => b.t < 0.34);
+    for (const sk of storm.sky) sk.t += dt;
+    storm.sky = storm.sky.filter((sk) => sk.t < 0.42);
+  }
+  // 번개가 구름에서 그 자리까지 내려온다. 다람쥐가 그 자리에 있으면 맞는다 (몸이 많이 떠 있으면 피한다).
+  function strikeAt(x, y, cx, cy) {
+    storm.bolts.push({ x, y, cx, cy, t: 0, seed: Math.random() });
+    storm.flash = 0.5;
+    quake(1.4);
+    if (Math.abs(p.x - x) < 28 && p.y <= y + 14 && p.y >= y - 60) zap();
+  }
   // 목숨을 잃는다. 판이 끝나면 결과 화면의 글을 이 판의 기록으로 바꾼다.
   function die() {
     lose();
@@ -692,11 +921,20 @@ if (typeof window !== "undefined") (() => {
   }
   // 돌풍: 켜져 있는 동안만 밀어낸다. 앞 0.8초는 바람이 불 것을 알려 준다.
   const windBlowing = (zone) => (time + zone.phase) % zone.period < zone.on;
+  // 돌풍의 세기(px/s). 다람쥐의 몸 속도에 더해진다.
+  const WIND_SPEED = 150;
+  // 지금 다람쥐 자리에 부는 돌풍 속도(px/s). 바람막이 망토가 있으면 0이다.
+  function windSpeed() {
+    if (perks.windproof) return 0;
+    let push = 0;
+    for (const zone of winds) if (p.x > zone.x0 && p.x < zone.x1 && windBlowing(zone)) push += zone.dir * WIND_SPEED;
+    return push;
+  }
 
   function movePlayer(dt) {
-    const horizontal = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+    const horizontal = Number(held("right")) - Number(held("left"));
     const direction = powers.poison ? -horizontal : horizontal;
-    const climb = Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
+    const climb = Number(held("down")) - Number(held("up"));
     const sticky = standing && map.resin.some((sap) => sap.y === p.y && p.x >= sap.x && p.x <= sap.x + sap.w);
     p.buffer = Math.max(0, p.buffer - dt);
     p.immune = Math.max(0, p.immune - dt);
@@ -719,24 +957,22 @@ if (typeof window !== "undefined") (() => {
     }
     if (direction) p.face = direction;
     p.climbDir = 0;
-    const speed = (sticky || sapSlow > 0 ? 110 : walk) * (powers.poison ? 0.77 : 1) * (perks.swift ? 1.15 : 1);
+    // 날개 신발 효과 동안에는 30% 더 빠르다 (공중에서도 같은 속도로 나아간다)
+    const speed = (sticky || sapSlow > 0 ? 110 : walk) * (powers.poison ? 0.77 : 1) * (perks.swift ? 1.15 : 1) * (powers.wings ? 1.3 : 1);
     const target = direction * speed;
     if (p.leapTime > 0 && !standing) p.vx = p.leapVx; // 도약 중에는 방향을 바꿀 수 없다
     else p.vx = standing?.type === "ice" ? p.vx + (target - p.vx) * Math.min(1, 3.7 * dt) : target;
+    // 돌풍은 몸의 속도에 더해서 움직인다. 등 뒤에서 불면 빨라지고, 맞바람이면 느려지며, 가만히 서 있으면 밀린다.
+    const wind = windSpeed();
     const previousX = p.x;
-    p.x = clamp(p.x + p.vx * dt, halfHit, worldW - halfHit);
-    if (!perks.windproof) {
-      for (const zone of winds) {
-        if (p.x > zone.x0 && p.x < zone.x1 && windBlowing(zone)) p.x = clamp(p.x + zone.dir * 150 * dt, halfHit, worldW - halfHit);
-      }
-    }
+    p.x = clamp(p.x + (p.vx + wind) * dt, halfHit, worldW - halfHit);
     blockByDoor(previousX);
     blockByWalls(previousX);
     if (standing) standing = platformAt(p.x, p.y);
     if (standing && Math.abs(p.vx) > 20) {
-      // 다리 동작은 실제 이동 거리에 맞춰 진행한다.
+      // 다리 동작은 실제 이동 속도(바람 포함)에 맞춰 진행한다. 바람에 밀리기만 할 때는 다리가 움직이지 않는다.
       const before = Math.floor(p.gait / Math.PI);
-      p.gait += Math.abs(p.vx) * dt * 0.078;
+      p.gait += Math.abs(p.vx + wind) * dt * 0.078;
       if (Math.floor(p.gait / Math.PI) !== before && !sticky) puff(p.x - p.face * 7, p.y);
     }
     p.grace = standing ? 0.1 : Math.max(0, p.grace - dt);
@@ -758,7 +994,7 @@ if (typeof window !== "undefined") (() => {
       const previousY = p.y;
       p.vy += gravity * dt;
       if (wallSide() !== 0 && p.vy > 150) p.vy = 150; // 벽에 붙어 천천히 미끄러진다
-      if (powers.wings && keys.has("Space") && p.vy > 95) p.vy = Math.max(95, p.vy - 1700 * dt);
+      if (powers.wings && held("jump") && p.vy > 95) p.vy = Math.max(95, p.vy - 1700 * dt);
       p.y += p.vy * dt;
       if (p.vy >= 0) {
         const landing = platforms.find((t) => !t.gone && previousY <= t.y && p.y >= t.y && p.x + 7 >= t.x && p.x - 7 <= t.x + t.w);
@@ -825,33 +1061,106 @@ if (typeof window !== "undefined") (() => {
     items.push({ type: "pinecone", x: clamp(p.x - 74, arenaStart, boss.high), y: GROUND - 21 });
   }
 
+  // 멧돼지: 평소에는 어슬렁거리다 쉰다. 플레이어가 같은 바닥에서 가까우면 뒷걸음질하며 땅을 긁는 예고를 한 뒤 그 방향으로 돌진한다. 벽에 부딪히면 멈춘다.
+  const BOAR_RUSH = 340;
+  function updateBoar(e, dt) {
+    if (e.cool === undefined) e.cool = 1.2;
+    const cruise = e.cruise || (e.cruise = Math.abs(e.vx) || 60);
+    e.cool = Math.max(0, e.cool - dt);
+    const r = e.rush;
+    if (r?.phase === "windup") {
+      r.t -= dt;
+      if (Math.random() < dt * 12) puff(e.x - r.dir * 14, GROUND - 2);
+      if (r.t <= 0) { r.phase = "run"; r.t = 0.95; tone(170, 0.14, "triangle", 120); }
+      return;
+    }
+    if (r?.phase === "run") {
+      r.t -= dt;
+      e.x += r.dir * BOAR_RUSH * dt;
+      if (Math.random() < dt * 16) puff(e.x - r.dir * 18, GROUND - 2);
+      const blocked = r.dir > 0 ? e.x >= e.high : e.x <= e.low;
+      if (blocked || r.t <= 0) {
+        e.x = clamp(e.x, e.low, e.high);
+        if (blocked) spark(e.x + r.dir * 14, GROUND - 16, "#deb990");
+        e.rush = null; e.vx = r.dir * cruise; e.rest = blocked ? 1.1 : 0.4; e.cool = 2.4 + Math.random() * 1.2;
+      }
+      return;
+    }
+    const dir = Math.sign(p.x - e.x) || 1;
+    const room = dir > 0 ? e.high - e.x : e.x - e.low;
+    if (e.cool <= 0 && room > 60 && Math.abs(p.y - 13 - e.y) < 40 && Math.abs(p.x - e.x) < 230) {
+      e.rush = { phase: "windup", t: 0.6, dir };
+      e.vx = dir * cruise;
+      return;
+    }
+    if (e.rest > 0) { e.rest -= dt; if (e.rest <= 0 && Math.random() < 0.5) e.vx = -e.vx; return; }
+    e.walk = (e.walk || 0) + Math.abs(e.vx) * dt;
+    if (e.walk >= (e.stride || (e.stride = 140 + Math.random() * 170))) { e.walk = 0; e.stride = 0; e.rest = 0.5 + Math.random() * 1.1; return; }
+    e.x += e.vx * dt;
+    if (e.x > e.high || e.x < e.low) { e.x = clamp(e.x, e.low, e.high); e.vx = -e.vx; }
+  }
+
+  // 전갈: 협곡 바닥을 오간다. 다람쥐가 가까이 오면 꼬리를 들고(0.42초), 쏘고(0.34초), 쉰다.
+  // 쏘는 판정은 hitEnemies에서 한다.
+  function updateScorpion(e, dt) {
+    e.cool = Math.max(0, (e.cool ?? 0.6) - dt);
+    if (e.phase === "raise") {
+      e.face = Math.sign(p.x - e.x) || e.face || 1;
+      e.t += dt;
+      if (e.t >= 0.42) { e.phase = "sting"; e.t = 0; e.stung = false; tone(330, 0.08, "triangle", 165); }
+      return;
+    }
+    if (e.phase === "sting") {
+      e.t += dt;
+      if (e.t >= 0.34) { e.phase = "recover"; e.t = 0; e.cool = 1.6; }
+      return;
+    }
+    if (e.phase === "recover") {
+      e.t += dt;
+      if (e.t >= 0.4) e.phase = null;
+      return;
+    }
+    if (e.cool <= 0 && Math.abs(p.x - e.x) < 110 && Math.abs(p.y - e.y) < 40) { e.phase = "raise"; e.t = 0; return; }
+    e.face = Math.sign(e.vx) || 1;
+    e.x += e.vx * dt;
+    if (e.x > e.high || e.x < e.low) { e.x = clamp(e.x, e.low, e.high); e.vx = -e.vx; }
+  }
   function updateEnemies(dt) {
     for (const e of enemies) {
       if (e.type === "snake") { if (e.stun > 0) e.stun = Math.max(0, e.stun - dt); else updateSnake(e, dt); continue; }
+      if (e.type === "scorpion") { if (e.stun > 0) { e.stun = Math.max(0, e.stun - dt); e.phase = null; } else updateScorpion(e, dt); continue; }
       if (e.stun > 0) { e.stun = Math.max(0, e.stun - dt); continue; }
       if (e.type === "spider") {
         e.y += e.vx * dt * (1 + 0.5 * Math.sin(time * 2.2 + e.low * 0.05));
         if (e.y > e.high || e.y < e.low) { e.y = clamp(e.y, e.low, e.high); e.vx = -e.vx; }
         continue;
       }
-      if (e.boss && e.dive) {
+      if (e.dive) {
         const { x, y, endX, endY } = e.dive;
         if (e.dive.warning > 0) { e.dive.warning = Math.max(0, e.dive.warning - dt); continue; }
-        e.dive.progress = Math.min(1, e.dive.progress + dt * (e.hp <= 2 ? 2.15 : 1.65));
+        e.dive.progress = Math.min(1, e.dive.progress + dt * (!e.boss ? 2.3 : e.hp <= 2 ? 2.15 : 1.65));
         const t = e.dive.progress;
         e.x = x + (endX - x) * t; e.y = y + (endY - y) * t;
+        e.dive.trail = [...(e.dive.trail || []).slice(-5), { x: e.x, y: e.y }];
         if (t === 1) {
-          e.dive = null; e.stun = 1.15; e.next = 1.2;
-          const branch = platformAt(e.x, e.y + 12);
-          if (branch?.type === "rot" && branch.collapse === undefined) branch.collapse = 0.22;
-          spark(e.x, e.y + 13, "#deb990"); tone(148, 0.22, "triangle", 76);
+          e.dive = null;
+          if (e.boss) {
+            e.stun = 1.15; e.next = 1.2;
+            const branch = platformAt(e.x, e.y + 12);
+            if (branch?.type === "rot" && branch.collapse === undefined) branch.collapse = 0.22;
+            spark(e.x, e.y + 13, "#deb990"); tone(148, 0.22, "triangle", 76);
+          } else {
+            // 일반 부엉이는 내려꽂힌 뒤 잠깐 쉰다. 높이는 아래 움직임이 다시 회복시킨다.
+            e.next = Math.max(e.next, 0.8);
+            spark(e.x, e.y + 14, "#e8dcc4"); tone(200, 0.1, "triangle", 120);
+          }
         }
         continue;
       }
-      const patrol = e.type === "beetle" || e.type === "hedgehog";
-      const pursuit = e.type === "hedgehog" && Math.abs(p.y - 13 - e.y) < 27 && Math.abs(p.x - e.x) < 152;
+      if (e.type === "hedgehog") { updateBoar(e, dt); continue; }
+      const patrol = e.type === "beetle";
       const charge = e.type === "beetle" && Math.abs(p.x - e.x) < 170 && Math.abs(p.y - e.y) < 40;
-      if (patrol && !pursuit && !charge) {
+      if (patrol && !charge) {
         if (e.rest > 0) {
           e.rest -= dt;
           if (e.rest <= 0 && Math.random() < 0.5) e.vx = -e.vx;
@@ -865,8 +1174,8 @@ if (typeof window !== "undefined") (() => {
         }
       }
       e.charging = charge;
-      if (pursuit || charge) e.vx = Math.sign(p.x - e.x || 1) * Math.abs(e.vx);
-      e.x += e.vx * dt * (pursuit ? 1.8 : charge ? 1.3 : 1);
+      if (charge) e.vx = Math.sign(p.x - e.x || 1) * Math.abs(e.vx);
+      e.x += e.vx * dt * (charge ? 1.3 : 1);
       if (e.x > e.high || e.x < e.low) { e.x = clamp(e.x, e.low, e.high); e.vx = -e.vx; }
       if (e.type === "bee") {
         e.y = e.base + Math.sin(time * 5 + e.low) * 6;
@@ -876,6 +1185,13 @@ if (typeof window !== "undefined") (() => {
         }
       }
       if (e.type === "owl" && Math.abs(p.x - e.x) < 760) {
+        // 일반 부엉이는 가끔 갑자기 급강한다. 예고 그림자를 보여 준 뒤 플레이어 쪽으로 내려꽂힌다. 보스는 아래 보스 급강을 쓴다.
+        if (!e.boss && (e.swoop = (e.swoop ?? 2.6) - dt) <= 0 && Math.abs(p.x - e.x) < 300) {
+          e.swoop = 4.2 + Math.random() * 2.4;
+          e.dive = { x: e.x, y: e.y, endX: p.x, endY: p.y - 16, warning: 0.7, progress: 0, trail: [] };
+          tone(300, 0.14, "triangle", 150);
+          continue;
+        }
         e.next -= dt;
         e.y += (285 + Math.sin(time * (e.boss && e.hp <= 2 ? 3.5 : 2.4)) * (e.boss ? 75 : 22) - e.y) * Math.min(1, 5 * dt);
         if (e.next <= 0) {
@@ -941,13 +1257,18 @@ if (typeof window !== "undefined") (() => {
         strikeBoss(e); p.vy = -420; spark(e.x, e.y - 18, "#ffed76");
         continue;
       }
-      const box = e.boss ? [37, 30] : e.type === "bee" ? [BODY * 0.34, BODY * 0.32] : [25, 23];
+      if (e.type === "scorpion" && e.phase === "sting" && !e.stung && !e.stun && Math.abs(p.x - (e.x + e.face * 36)) < 26 && Math.abs(p.y - (e.y - 12)) < 30) {
+        // 꼬리 침이 다람쥐에 닿았다. 방패와 황금 도토리, 무적은 막는다.
+        e.stung = true; popText(p.x, p.y - 48, "쏘였다!", "#ffb08a");
+        if (contact()) return true;
+      }
+      const box = e.boss ? [37, 30] : e.type === "bee" ? [BODY * 0.34, BODY * 0.32] : e.type === "hedgehog" ? [30, 23] : [25, 23];
       if (e.stun || !near(e.x, e.y, box[0], box[1])) continue;
       if ((powers.gold || fever()) && !e.boss) {
         e.defeated = true; score(100); spark(e.x, e.y, "#ffd96a"); popText(e.x, e.y - 26, "+100", "#ffd96a");
         continue;
       }
-      if (p.vy > 80 && p.y - e.y < 10 && e.type === "beetle") {
+      if (p.vy > 80 && p.y - e.y < 10 && (e.type === "beetle" || e.type === "scorpion")) {
         e.stun = 3; p.vy = -350; score(50);
         popText(e.x, e.y - 30, "+50 밟기", "#c6f087"); tone(390, 0.12, "triangle", 635);
         continue;
@@ -1066,6 +1387,11 @@ if (typeof window !== "undefined") (() => {
     texts = texts.filter((t) => (t.life -= dt) > 0);
     trail = trail.filter((t) => (t.life -= dt) > 0);
     dust = dust.filter((d) => (d.life -= dt) > 0);
+    seeds = seeds.filter((s) => {
+      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      s.vx *= 1 - Math.min(1, 2.2 * dt); s.vy += 70 * dt; s.rot += s.spin * dt;
+      return s.life > 0;
+    });
     for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 40 * dt; }
     for (const t of texts) t.y -= 34 * dt;
     if (timer === 0) { popText(p.x, p.y - 50, "겨울이 왔다!", "#bfe9ff"); die(); return; }
@@ -1073,9 +1399,16 @@ if (typeof window !== "undefined") (() => {
       powers[key] -= dt;
       if (powers[key] <= 0) delete powers[key];
     }
+    if (p.stun > 0) p.stun = Math.max(0, p.stun - dt); // 번개에 맞고 멈춰 있는 시간
+    if (storm) updateStorm(dt);
     if (movePlayer(dt)) return;
     if ((fever() || powers.wings || powers.magnet) && Math.abs(p.vx) + Math.abs(p.vy) > 70)
       trail.push({ x: p.x - p.face * 8, y: p.y - 22, color: fever() ? `hsl(${(time * 320) % 360},100%,74%)` : powers.wings ? "#fff1c9" : "#c6f087", life: 0.36, max: 0.36 });
+    // 날개 신발: 빠르게 달리면 등 뒤로 단풍씨가 흩날리고, 가끔 반짝인다
+    if (powers.wings && Math.abs(p.vx) > 150) {
+      if (Math.random() < dt * 26) seeds.push({ x: p.x - p.face * (10 + Math.random() * 6), y: p.y - 30 + (Math.random() - 0.5) * 14, vx: -p.face * (110 + Math.random() * 90), vy: -10 - Math.random() * 40, rot: Math.random() * 6.28, spin: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 6), life: 0.9, max: 0.9, color: ["#f0c99b", "#ffe2a8", "#d9864a"][Math.floor(Math.random() * 3)] });
+      if (Math.random() < dt * 8) spark(p.x - p.face * 14, p.y - 30, "#ffe9a8");
+    }
     const nextCheck = map.checkpoints[checkpointIndex];
     if (nextCheck && p.x >= nextCheck.x) {
       checkpointIndex++;
@@ -1090,6 +1423,7 @@ if (typeof window !== "undefined") (() => {
       shot.life -= dt;
       shot.x += shot.vx * dt;
       shot.y += (shot.vy += 580 * dt) * dt;
+      if (shot.life > 0 && hitCloud(shot)) { shot.life = 0; continue; }
       const target = enemies.find((e) => !e.defeated && Math.abs(e.x - shot.x) < (e.boss ? 52 : 23) && Math.abs(e.y - shot.y) < (e.boss ? 45 : 23));
       if (target && shot.life > 0) {
         shot.life = 0;
@@ -1194,6 +1528,7 @@ if (typeof window !== "undefined") (() => {
       const pan = clamp(camera / (worldW - W), 0, 1), bw = W * 1.08, bh = H * 1.08;
       ctx.drawImage(backdrop, -pan * (bw - W), -(bh - H) / 2, bw, bh);
       if (enemies.some((e) => e.boss && e.hp <= 2)) { ctx.fillStyle = "#44174b50"; ctx.fillRect(0, 0, W, H); }
+      if (storm) drawStormSky();
       weather(motion);
       return;
     }
@@ -1471,10 +1806,129 @@ if (typeof window !== "undefined") (() => {
   }
   // 딱정벌레·멧돼지는 왼쪽을 보는 그림이라 오른쪽으로 갈 때 뒤집는다. 덩굴은 뒤집지 않는다.
   function drawCritterArt(e) {
+    if (e.type === "hedgehog") return drawBoar(e);
     return drawArt(enemyArt[e.type], e.x, e.y - 1, e.type === "spider" ? 46 : 36, e.type !== "spider" && e.vx > 0);
+  }
+  // 멧돼지: 걸을 때는 몸이 살짝 튀고, 돌진할 때는 빠르게 튀며 바람 줄기를 남긴다. 준비할 때는 몸을 떤다. 걷기·돌진 그림이 있으면 그 그림을 쓴다.
+  function drawBoar(e) {
+    const r = e.rush, rushing = r?.phase === "run", winding = r?.phase === "windup";
+    const walking = !rushing && !winding && !(e.rest > 0);
+    const bob = rushing ? -Math.abs(Math.sin(time * 26)) * 4 : walking ? -Math.abs(Math.sin(time * 11)) * 2 : 0;
+    const shake = winding ? Math.sin(time * 48) * 1.6 : 0;
+    if (rushing) {
+      ctx.strokeStyle = "#ffffff80"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        const sx = e.x - r.dir * (26 + i * 10), sy = e.y - 30 + i * 13;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - r.dir * (20 + i * 4), sy); ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+    }
+    let img = enemyArt.hedgehog;
+    if (enemyFrames && rushing && enemyFrames.boarCharge.every(ready)) img = enemyFrames.boarCharge[Math.floor(time * 16) % enemyFrames.boarCharge.length];
+    else if (enemyFrames && winding && enemyFrames.boarWindup.every(ready)) img = enemyFrames.boarWindup[Math.floor(time * 10) % enemyFrames.boarWindup.length];
+    else if (enemyFrames && walking && enemyFrames.boarRun.every(ready)) img = enemyFrames.boarRun[Math.floor(time * 9) % enemyFrames.boarRun.length];
+    // 발이 땅(e.y + 12)에 닿도록 그림 가운데를 높이의 절반만큼 위에 둔다.
+    return drawArt(img, e.x + shake, e.y + 12 - BOAR_H / 2 + bob, BOAR_H, e.vx > 0);
+  }
+  // 전갈: 이미지 없이 그린다. 집게, 넓은 앞몸, 다섯 마디 꼬리와 독주머니·침, 다리 네 쌍을 겹쳐 그린다.
+  // 음영은 방사형 그라데이션으로 주고, 꼬리와 집게는 상태에 따라 움직인다(평소, 들기, 쏘기, 되돌리기).
+  // 발은 e.y + 12(땅)에 닿는다.
+  function drawScorpion(e) {
+    const f = e.face || 1;
+    const walking = !e.phase && Math.abs(e.vx) > 0;
+    const step = walking ? Math.sin(time * 11) * 2.4 : 0;
+    const frac = (length) => clamp(e.t / length, 0, 1);
+    const mix = (a, b, s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
+    const OUT = "#1d0f0a";
+    // 빛은 왼쪽 위에서 온다고 보고, 밝은 쪽을 옮긴 방사형 그라데이션으로 입체감을 준다
+    const shade = (x, y, r, light, dark) => {
+      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.2);
+      g.addColorStop(0, light); g.addColorStop(0.5, light); g.addColorStop(1, dark);
+      return g;
+    };
+    const blob = (x, y, rx, ry, angle, light, dark) => {
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+      ctx.fillStyle = shade(x, y, Math.max(rx, ry), light, dark); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = OUT; ctx.stroke();
+    };
+    const REST = [8, -44], UP = [4, -66], STRIKE = [40, -26];
+    let tip = REST, open = 1;
+    if (e.phase === "raise") { const s = frac(0.42); tip = mix(REST, UP, s); open = 1 + 3 * s; }
+    else if (e.phase === "sting") { const s = frac(0.12); tip = mix(UP, STRIKE, s); open = 4; }
+    else if (e.phase === "recover") { const s = frac(0.4); tip = mix(STRIKE, REST, s); open = 4 - 3 * s; }
+    // 꼬리 곡선: 몸 뒤에서 시작해 등 위로 올라가, 침이 있는 끝으로 내려온다
+    const P0 = [-16, -13], P1 = [-40, -36], P2 = [tip[0] - 22, tip[1] - 18], P3 = tip;
+    const at = (t) => { const u = 1 - t; return [0, 1].map((i) => u * u * u * P0[i] + 3 * u * u * t * P1[i] + 3 * u * t * t * P2[i] + t * t * t * P3[i]); };
+    const tangentAt = (t) => { const u = 1 - t; const d = [0, 1].map((i) => 3 * (u * u * (P1[i] - P0[i]) + 2 * u * t * (P2[i] - P1[i]) + t * t * (P3[i] - P2[i]))); return Math.atan2(d[1], d[0]); };
+    const endAngle = tangentAt(1), ux = Math.cos(endAngle), uy = Math.sin(endAngle), nx = -uy, ny = ux;
+    const tailPath = () => { ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.bezierCurveTo(P1[0], P1[1], P2[0], P2[1], P3[0], P3[1]); };
+    ctx.save();
+    ctx.translate(e.x, e.y + 12);
+    ctx.scale(f, 1);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // 바닥 그림자
+    oval(0, 0.5, 25, 3.2, "rgba(40,20,10,0.28)");
+    // 다리 네 쌍: 세 마디씩, 걸을 때 번갈아 움직인다
+    for (let i = 0; i < 4; i++) {
+      const ax = -13 + i * 7, s = i % 2 ? step : -step;
+      const kx = ax - 4 + s * 0.6, ky = -3.5, fx = ax - 8 + s, fy = -1;
+      const leg = (w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ax, -7); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.lineTo(fx - 1.8, 0.4); ctx.stroke(); };
+      leg(3.6, OUT); leg(2.2, "#4a2514");
+    }
+    // 꼬리: 밑줄기를 먼저 깔고, 다섯 마디를 뒤에서 앞으로 겹쳐 그린다
+    tailPath(); ctx.strokeStyle = OUT; ctx.lineWidth = 10; ctx.stroke();
+    tailPath(); ctx.strokeStyle = "#5a2b16"; ctx.lineWidth = 8; ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const t = 0.12 + i * 0.16, c = at(t), r = 6.4 - i * 0.6;
+      blob(c[0], c[1], r * 1.2, r * 0.95, tangentAt(t), "#d28f5c", "#6a3519");
+    }
+    // 독주머니: 꼬리 끝의 둥근 덩어리
+    blob(P3[0], P3[1], 6, 5, endAngle, "#b8703f", "#2a140b");
+    oval(P3[0] - 2, P3[1] - 2, 1.6, 1.1, "rgba(255,240,215,0.55)", endAngle);
+    // 침: 독주머니 앞에서 굽어 나와 가늘고 뾰족하다
+    const A = [P3[0] + ux * 3, P3[1] + uy * 3];
+    const Q = [P3[0] + ux * 11, P3[1] + uy * 11 - 1.5];
+    const T = [P3[0] + ux * 16 + nx * 2.2, P3[1] + uy * 16 + ny * 2.2];
+    const sg = ctx.createLinearGradient(A[0], A[1], T[0], T[1]);
+    sg.addColorStop(0, "#3a1f14"); sg.addColorStop(0.7, "#7a4a2a"); sg.addColorStop(1, "#f3dca8");
+    ctx.beginPath(); ctx.moveTo(A[0] + nx * 2.2, A[1] + ny * 2.2);
+    ctx.quadraticCurveTo(Q[0] + nx * 1.4, Q[1] + ny * 1.4, T[0], T[1]);
+    ctx.quadraticCurveTo(Q[0] - nx * 0.6, Q[1] - ny * 0.6, A[0] - nx * 2.2, A[1] - ny * 2.2);
+    ctx.closePath(); ctx.fillStyle = sg; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = OUT; ctx.stroke();
+    // 뒷몸: 마디 판이 겹친 넓은 배
+    blob(-6, -10, 11.5, 7.6, 0, "#c07a4a", "#4a2514");
+    for (const x of [-13, -9, -5, -1]) { ctx.beginPath(); ctx.moveTo(x, -17); ctx.quadraticCurveTo(x + 1.2, -10, x - 0.6, -3.6); ctx.strokeStyle = "#3a1c10"; ctx.lineWidth = 1.1; ctx.stroke(); }
+    oval(-7, -15.5, 6, 1.5, "rgba(255,220,180,0.35)");
+    // 앞몸(가슴판): 둥글고 넓은 방패 모양
+    ctx.beginPath(); ctx.moveTo(-1, -4);
+    ctx.bezierCurveTo(-2, -15, 8, -20.5, 15, -16.5);
+    ctx.bezierCurveTo(20.5, -14, 20.5, -8, 17.5, -6);
+    ctx.bezierCurveTo(12, -3, 4, -3, -1, -4);
+    ctx.closePath();
+    ctx.fillStyle = shade(9, -11, 12, "#d6925f", "#4f2814"); ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = OUT; ctx.stroke();
+    // 눈 네 개 (가운데 둘, 옆 둘)
+    for (const [x, y, r] of [[9.5, -15.2, 1.4], [13.2, -16.2, 1.2], [7.2, -14.2, 1.0], [11.6, -13.4, 0.9]]) {
+      oval(x, y, r, r, "#0e0705"); oval(x - r * 0.35, y - r * 0.35, r * 0.35, r * 0.35, "rgba(255,245,220,0.9)");
+    }
+    // 집게 팔: 두 마디, 가운데가 굵다
+    blob(20, -11.5, 4.6, 2.8, -0.25, "#c97c4c", "#4a2514");
+    blob(25.5, -13.6, 4, 2.3, -0.3, "#c97c4c", "#4a2514");
+    // 손바닥
+    blob(31, -15.5, 6.2, 4.6, 0, "#d28f5c", "#4a2514");
+    // 위 손가락(고정): 벌리면 위로 열린다
+    ctx.beginPath(); ctx.moveTo(27.5, -19.5); ctx.quadraticCurveTo(36, -22.5 - open * 0.25, 44, -20.5 - open * 0.3); ctx.quadraticCurveTo(37, -18.6, 34.5, -16.2); ctx.closePath();
+    ctx.fillStyle = "#b8703f"; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = OUT; ctx.stroke();
+    // 아래 손가락(움직이는): 벌리면 아래로 열린다
+    ctx.beginPath(); ctx.moveTo(28, -12.8); ctx.quadraticCurveTo(36, -11.8, 44, -11 + open * 0.9); ctx.quadraticCurveTo(37, -12.6 + open * 0.2, 32, -10.4); ctx.closePath();
+    ctx.fillStyle = "#b8703f"; ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (e.stun > 0) for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.1; oval(e.x + Math.cos(a) * 11, e.y - 58 + Math.sin(a) * 3, 2.4, 2.4, "#ffe36e"); }
+    if (e.phase === "raise") { ctx.save(); ctx.fillStyle = "#ff6a4a"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", e.x, e.y - 70); ctx.restore(); }
   }
   function drawEnemy(e) {
     if (e.type === "snake") { drawSnake(e); return; }
+    if (e.type === "scorpion") { drawScorpion(e); return; }
     if (e.type === "bee") {
       if (drawArt(enemyArt.bee, e.x, e.y, BODY * 0.9)) return;
       const wing = reduced.matches || powers.frost || e.stun ? 4 : 4 + 3 * Math.abs(Math.sin(time * 37));
@@ -1487,7 +1941,20 @@ if (typeof window !== "undefined") (() => {
     }
     if (e.type === "owl") {
       const flap = reduced.matches ? 0 : Math.sin(time * 8) * 9;
-      if (!drawArt(enemyArt.owl, e.x, e.y, 70)) {
+      const flapFrames = e.dive ? enemyFrames?.owlDive : enemyFrames?.owlFly;
+      const owlImg = flapFrames && flapFrames.every(ready) ? flapFrames[Math.floor(time * (e.dive ? 18 : 9)) % flapFrames.length] : enemyArt.owl;
+      if (e.dive) {
+        // 급강하 잔상: 지나온 자리를 흐리게 남겨 빠르게 떨어지는 느낌을 준다.
+        const trail = e.dive.trail || [];
+        trail.forEach((pt, i) => { ctx.save(); ctx.globalAlpha = 0.08 + 0.22 * (i + 1) / trail.length; drawArt(owlImg, pt.x, pt.y, 70); ctx.restore(); });
+        if (e.dive.warning > 0 && !e.boss) {
+          // 예고: 떨어질 자리에 그림자를 깐다. 가까워질수록 커진다.
+          const k = 1 - e.dive.warning / 0.7;
+          ctx.fillStyle = `rgba(16, 10, 4, ${0.2 + 0.25 * k})`;
+          ctx.beginPath(); ctx.ellipse(e.dive.endX, e.dive.endY + 16, 14 + 14 * k, 5 + 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (!drawArt(owlImg, e.x, e.y, 70)) {
         oval(e.x - 27, e.y - 5, 31, 11, "#8e543a", 0.39 + flap * 0.018); oval(e.x + 27, e.y - 5, 31, 11, "#8e543a", -0.39 - flap * 0.018);
         oval(e.x, e.y, 19, 24, "#ae7250"); oval(e.x, e.y - 5, 16, 14, "#e2bc86");
         for (const side of [-1, 1]) { oval(e.x + 6 * side, e.y - 8, 5, 5, "#ffd785"); oval(e.x + 6 * side, e.y - 8, 2, 2, "#2b2431"); }
@@ -1607,7 +2074,7 @@ if (typeof window !== "undefined") (() => {
   }
   // 그림 파일 다람쥐: 달리기·점프·대기·던지기 중 지금 상황의 그림을 그린다. 그림이 없으면 false.
   function drawSquirrelArt() {
-    if (ladder || strike) return drawActionArt();
+    if (ladder || strike || (p.throwing > 0 && throwSeq(p.throwUp))) return drawActionArt();
     const running = standing && !ladder && Math.abs(p.vx) > 20;
     const airborne = !standing && !ladder;
     let frame;
@@ -1634,7 +2101,7 @@ if (typeof window !== "undefined") (() => {
     ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
     if (powers.wings) {
       ctx.save(); ctx.translate(0, -(SQ_H - 4) * s * 0.95); ctx.rotate(reduced.matches ? 0 : time * 12);
-      oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
+      oval(-7, 0, running ? 9 : 6, running ? 3.2 : 2.4, "#fff1c9"); oval(7, 0, running ? 9 : 6, running ? 3.2 : 2.4, "#fff1c9");
       ctx.restore();
     }
     ctx.restore();
@@ -1731,7 +2198,7 @@ if (typeof window !== "undefined") (() => {
     if (p.throwing > 0) line(7, 3, 21, 1, "#d18450", 4.5);
     if (powers.wings) {
       ctx.save(); ctx.translate(0, -27); ctx.rotate(reduced.matches ? 0 : time * 12);
-      oval(-7, 0, 6, 2.4, "#fff1c9"); oval(7, 0, 6, 2.4, "#fff1c9");
+      oval(-7, 0, running ? 9 : 6, running ? 3.2 : 2.4, "#fff1c9"); oval(7, 0, running ? 9 : 6, running ? 3.2 : 2.4, "#fff1c9");
       ctx.restore();
     }
     ctx.restore();
@@ -1774,6 +2241,7 @@ if (typeof window !== "undefined") (() => {
     drawImpacts();
     for (const shot of shots) if (visible(shot.x)) drawPinecone(shot.x, shot.y, 0.9, shot.spin + time * 9);
     for (const h of [...falling, ...rolls]) if (visible(h.x)) drawHazard(h);
+    if (storm) drawStormWorld();
     for (const d of dust) {
       const k = Math.max(0, d.life / d.max);
       ctx.globalAlpha = k * 0.55; oval(d.x, d.y, 2.5 + (1 - k) * 3, 1.8 + (1 - k) * 1.6, "#e8d3ac");
@@ -1788,7 +2256,12 @@ if (typeof window !== "undefined") (() => {
     }
     for (const t of trail) { ctx.globalAlpha = (t.life / t.max) * 0.8; oval(t.x, t.y, 3 + (6 * t.life) / t.max, 3 + (6 * t.life) / t.max, t.color); }
     ctx.globalAlpha = 1;
-    if (!drawSquirrelArt()) drawSquirrel();
+    for (const s of seeds) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, s.life / s.max) * 0.9; ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+      oval(0, 0, 4.6, 1.9, s.color); oval(2, -0.5, 1.5, 1.0, "#fff6dc");
+      ctx.restore();
+    }
+    drawSquirrelOrStunned();
     ctx.font = "900 15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineWidth = 4; ctx.strokeStyle = "#16222acc";
     for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life / 0.25); ctx.strokeText(t.text, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); }
     ctx.globalAlpha = 1; ctx.textAlign = "left";
@@ -1800,6 +2273,7 @@ if (typeof window !== "undefined") (() => {
     }
     drawPortrait();
     ctx.restore();
+    if (storm && storm.flash > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.5, storm.flash); ctx.fillStyle = "#dfeeff"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     if (choosing) drawCardChoice();
     if (resultUntil && performance.now() >= resultUntil) { results.hidden = true; resultUntil = 0; }
     // 켜진 능력: 시간이 있는 능력(powers)과 방패, 그리고 판 동안 유지되는 축복(perks)
@@ -1846,18 +2320,158 @@ if (typeof window !== "undefined") (() => {
     return "나무 굴에 도착했습니다";
   }
 
-  // 키 입력: 축복을 고르는 중에는 키가 카드 선택으로 쓰인다.
-  function press(key) {
-    if (choosing) {
-      if (key === "Digit1" || key === "Digit2" || key === "Digit3") chooseCard(Number(key.slice(-1)) - 1);
-      else if (key === "ArrowLeft") focus = Math.max(0, focus - 1);
-      else if (key === "ArrowRight") focus = Math.min(choices.length - 1, focus + 1);
-      else if (key === "Space" || key === "KeyZ") chooseCard(focus);
+  // ---------- 조작 키 설정 (PC) ----------
+  // 키는 사용자가 정한다. 값은 event.code 그대로 이 컴퓨터의 브라우저(localStorage)에 저장한다.
+  const KEY_ACTIONS = [
+    { id: "left", name: "왼쪽으로 이동" },
+    { id: "right", name: "오른쪽으로 이동" },
+    { id: "up", name: "위로 (덩굴 오르기, 솔방울을 위로)" },
+    { id: "down", name: "아래로 (덩굴 내려가기)" },
+    { id: "jump", name: "점프 (공중에서 한 번 더)" },
+    { id: "staff", name: "지팡이 (근접 공격)" },
+    { id: "pinecone", name: "솔방울 (원거리 공격)" },
+    { id: "pause", name: "일시정지" },
+  ];
+  const DEFAULT_KEYS = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", jump: "Space", staff: "KeyX", pinecone: "KeyZ", pause: "KeyP" };
+  const KEY_STORE = "squirrel-tower-keys-v1";
+  // 고를 수 있는 키 모양. Esc, Tab, Enter, F키, Windows·Command 키는 빠져 있다.
+  const BINDABLE_KEY = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Backquote|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash)$/;
+  const KEY_NAMES = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Space: "스페이스", ShiftLeft: "왼쪽 Shift", ShiftRight: "오른쪽 Shift", ControlLeft: "왼쪽 Ctrl", ControlRight: "오른쪽 Ctrl", AltLeft: "왼쪽 Alt", AltRight: "오른쪽 Alt", Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/" };
+  function keyLabel(code) {
+    if (KEY_NAMES[code]) return KEY_NAMES[code];
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+    if (/^Numpad[0-9]$/.test(code)) return `넘패드 ${code.slice(6)}`;
+    return code;
+  }
+  // 이 동작에 이 키를 써도 되는지. 안 되면 이유를 돌려준다.
+  function keyProblem(action, code) {
+    if (typeof code !== "string" || !BINDABLE_KEY.test(code)) return "이 키는 조작 키로 쓸 수 없어요. 다른 키를 눌러 주세요.";
+    if (code === "KeyP" && action !== "pause") return "P는 일시정지 키라 다른 동작에는 쓸 수 없어요.";
+    return null;
+  }
+  // 저장된 키를 읽는다. 값이 이상하거나 두 동작이 같은 키를 쓰면 기본 키를 쓴다.
+  function loadKeys() {
+    const next = { ...DEFAULT_KEYS };
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY_STORE) || "null");
+      if (saved && typeof saved === "object") {
+        for (const { id } of KEY_ACTIONS) if (keyProblem(id, saved[id]) === null) next[id] = saved[id];
+      }
+    } catch { /* 저장소를 읽을 수 없으면 기본 키 */ }
+    return new Set(Object.values(next)).size === KEY_ACTIONS.length ? next : { ...DEFAULT_KEYS };
+  }
+  let keyMap = loadKeys();
+  const actionKeys = [];
+  let settingsOpen = false, waitingFor = null, pausedBySettings = false;
+  const held = (action) => !(p?.stun > 0) && keys.has(keyMap[action]);
+  const actionName = (id) => KEY_ACTIONS.find((a) => a.id === id).name;
+  // 아케이드 입력 목록과 화면 글자(힌트, 설명, 터치 버튼)를 현재 키에 맞춘다.
+  function paintKeys() {
+    actionKeys.splice(0, actionKeys.length, ...Object.values(keyMap), "Digit1", "Digit2", "Digit3");
+    for (const el of document.querySelectorAll("[data-action]")) el.dataset.key = keyMap[el.dataset.action];
+    for (const el of document.querySelectorAll("[data-label]")) el.textContent = keyLabel(keyMap[el.dataset.label]);
+  }
+  function saveKeys() {
+    try { localStorage.setItem(KEY_STORE, JSON.stringify(keyMap)); } catch { /* 저장이 막혀 있으면 이번 화면에서만 바뀐다 */ }
+  }
+  function say(text) {
+    const el = document.getElementById("keys-msg");
+    if (el) el.textContent = text;
+  }
+  function renderKeys() {
+    document.getElementById("keys-list").innerHTML = KEY_ACTIONS.map(({ id, name }) =>
+      `<li><span>${name}</span><button type="button" data-rebind="${id}">${waitingFor === id ? "키를 누르세요…" : keyLabel(keyMap[id])}</button></li>`
+    ).join("");
+  }
+  function assignKey(action, code) {
+    const other = KEY_ACTIONS.find((a) => a.id !== action && keyMap[a.id] === code);
+    const previous = keyMap[action];
+    if (other) keyMap[other.id] = previous; // 이미 쓰는 키면 두 동작의 키를 서로 바꾼다
+    keyMap[action] = code;
+    waitingFor = null;
+    keys.clear();
+    saveKeys(); paintKeys(); renderKeys();
+    say(other ? `${actionName(action)}: ${keyLabel(code)} (${actionName(other.id)}과 키를 바꿨어요)` : `${actionName(action)}: ${keyLabel(code)} 로 바꿨어요`);
+  }
+  function resetKeys() {
+    keyMap = { ...DEFAULT_KEYS };
+    waitingFor = null;
+    keys.clear();
+    try { localStorage.removeItem(KEY_STORE); } catch { /* 무시 */ }
+    paintKeys(); renderKeys(); say("기본 키로 되돌렸어요.");
+  }
+  function openSettings() {
+    settingsOpen = true; waitingFor = null; pausedBySettings = false;
+    const pauseBtn = document.getElementById("pause");
+    // 달리는 중에 열면 게임을 멈추고, 닫을 때 다시 이어 간다
+    if (game.mode === "playing" && pauseBtn && !pauseBtn.disabled) { pauseBtn.click(); pausedBySettings = true; }
+    keys.clear();
+    renderKeys(); say("");
+    document.getElementById("keys-panel").hidden = false;
+    document.querySelector("#keys-list button")?.focus();
+  }
+  function closeSettings() {
+    settingsOpen = false; waitingFor = null;
+    keys.clear();
+    document.getElementById("keys-panel").hidden = true;
+    if (pausedBySettings && game.mode === "paused") document.getElementById("pause").click();
+    pausedBySettings = false;
+    // 포커스를 버튼에 남겨 두면 Space가 그 버튼을 눌러 설정 창이 다시 열린다. 그래서 포커스를 비운다.
+    document.activeElement?.blur();
+  }
+  document.getElementById("keys-open").addEventListener("click", openSettings);
+  document.getElementById("keys-close").addEventListener("click", closeSettings);
+  document.getElementById("keys-reset").addEventListener("click", resetKeys);
+  document.getElementById("keys-panel").addEventListener("click", (event) => { if (event.target.id === "keys-panel") closeSettings(); });
+  document.getElementById("keys-list").addEventListener("click", (event) => {
+    const id = event.target.closest?.("[data-rebind]")?.dataset.rebind;
+    if (!id) return;
+    waitingFor = id;
+    renderKeys();
+    say(`${actionName(id)} 키를 누르세요. Esc를 누르면 취소합니다.`);
+    document.querySelector(`[data-rebind="${id}"]`)?.focus();
+  });
+  // 설정 창이 열려 있을 때는 게임 입력을 막고, 바꾸는 중이면 다음에 누른 키를 넣는다.
+  // 일시정지 키를 P가 아닌 키로 바꿨다면 그 키로도 멈춘다. P와 Esc는 아케이드 공통으로 언제나 일시정지다.
+  window.addEventListener("keydown", (event) => {
+    if (settingsOpen) {
+      event.stopImmediatePropagation();
+      if (waitingFor) {
+        if (event.code === "Tab") return;
+        event.preventDefault();
+        if (event.repeat) return;
+        if (event.code === "Escape") { waitingFor = null; renderKeys(); say("바꾸지 않았어요."); return; }
+        const problem = keyProblem(waitingFor, event.code);
+        if (problem) { say(problem); return; }
+        assignKey(waitingFor, event.code);
+        return;
+      }
+      if (event.code === "Escape") closeSettings();
       return;
     }
-    if (key === "Space") jump();
-    else if (key === "KeyZ") toss();
-    else if (key === "KeyX") swing();
+    const pauseBtn = document.getElementById("pause");
+    if (keyMap.pause !== "KeyP" && event.code === keyMap.pause && pauseBtn && !pauseBtn.disabled && (game.mode === "playing" || game.mode === "paused")) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      if (!event.repeat) pauseBtn.click();
+    }
+  }, true);
+  paintKeys();
+
+  // 키 입력: 축복을 고르는 중에는 키가 카드 선택으로 쓰인다.
+  function press(key) {
+    if (p?.stun > 0) return; // 번개에 맞아 쓰러져 있는 동안에는 입력을 받지 않는다
+    if (choosing) {
+      if (key === "Digit1" || key === "Digit2" || key === "Digit3") chooseCard(Number(key.slice(-1)) - 1);
+      else if (key === keyMap.left) focus = Math.max(0, focus - 1);
+      else if (key === keyMap.right) focus = Math.min(choices.length - 1, focus + 1);
+      else if (key === keyMap.jump || key === keyMap.pinecone) chooseCard(focus);
+      return;
+    }
+    if (key === keyMap.jump) jump();
+    else if (key === keyMap.pinecone) toss();
+    else if (key === keyMap.staff) swing();
   }
   // 마우스·터치: 카드에 올리면 강조되고, 누르면 고른다.
   function pointer(x, down, y, phase) {
@@ -1870,7 +2484,7 @@ if (typeof window !== "undefined") (() => {
 
   game.attach({
     simulationStep: 1 / 60,
-    actionKeys: ["KeyZ", "KeyX", "Digit1", "Digit2", "Digit3"],
+    actionKeys,
     levelCount: FLOORS,
     setup, respawn, update, draw,
     selected: () => 1,

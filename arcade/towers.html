@@ -7,7 +7,21 @@
 <link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css">
 <script src="arcade.js" defer></script>
 <script src="towers.js" defer></script>
-<script src="game-window.js" defer></script></head>
+<script src="game-window.js" defer></script>
+<style>
+.keys-panel{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(5,13,28,.8)}
+.keys-panel[hidden]{display:none}
+.keys-box{width:min(480px,100%);max-height:100%;overflow:auto;padding:20px;border-radius:12px;border:1px solid #5be4fd55;background:#0f2238;color:#e9fbff;box-shadow:0 12px 40px #0009;font:500 15px/1.5 system-ui,sans-serif}
+.keys-box h2{margin:0 0 6px;font-size:20px}
+.keys-note{margin:0 0 12px;color:#b9d7e6;font-size:13px}
+.keys-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.keys-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:#16304d}
+.keys-list button,.keys-actions button{min-width:120px;padding:7px 12px;border-radius:8px;border:1px solid #5be4fd;background:#0b1a2c;color:#e9fbff;font:inherit;cursor:pointer}
+.keys-actions button{min-width:0}
+.keys-list button:focus-visible,.keys-actions button:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+.keys-msg{min-height:1.5em;margin:12px 0 0;color:#ffe08a;font-size:13px}
+.keys-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+</style></head>
 <body data-game="towers"><main>
 <header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">다람쥐 탑 등반</span><span class="en">Squirrel Tower Climb</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
 <section class="meters" aria-label="게임 현황">
@@ -19,9 +33,9 @@
 <div class="stage"><canvas id="board" tabindex="-1" width="960" height="540" aria-label="다람쥐 탑 등반 게임 화면"></canvas>
 <div id="tower-result" role="status" hidden></div><div id="tower-powers" aria-label="활성 아이템"></div><div class="tower-activity"><strong id="tower-name"></strong><span id="tower-effects" aria-live="polite"></span></div>
 <div class="overlay" id="overlay"><div class="box"><h2 id="message">다람쥐 탑 등반</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
-<footer><p class="hint">← → 이동 · ↑ ↓ 덩굴 · 스페이스 점프(공중에서 한 번 더) · Z 솔방울 · X 지팡이 · P 일시정지</p>
-<div class="utility"><button id="pause" type="button" disabled>일시정지</button></div></footer>
-<div id="touch" role="group" aria-label="화면 조작 버튼"><div class="dpad"><svg class="dpad-art" viewBox="0 0 156 156" aria-hidden="true" focusable="false"><defs><radialGradient id="dpGlow" cx="50%" cy="48%" r="50%"><stop offset="0" stop-color="#5f86dc" stop-opacity=".42"/><stop offset="1" stop-color="#5f86dc" stop-opacity="0"/></radialGradient><radialGradient id="dpBase" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="#3e5278"/><stop offset="1" stop-color="#1f2b43"/></radialGradient><radialGradient id="dpCap" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#a9c2f6"/><stop offset="1" stop-color="#4a6399"/></radialGradient><linearGradient id="dpRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ffbff"/><stop offset=".5" stop-color="#1fd9e0"/><stop offset="1" stop-color="#0a9fb0"/></linearGradient></defs><circle cx="78" cy="78" r="78" fill="url(#dpGlow)"/><circle cx="78" cy="78" r="60" fill="url(#dpBase)" stroke="#0c1421" stroke-width="2"/><circle cx="78" cy="78" r="55" fill="none" stroke="url(#dpRing)" stroke-width="6"/><circle cx="78" cy="78" r="50" fill="none" stroke="#0c1421" stroke-width="1.5" opacity=".75"/><circle cx="78" cy="81" r="40" fill="#050a14" opacity=".35"/><circle cx="78" cy="78" r="40" fill="url(#dpCap)"/><g fill="#2c4678" opacity=".5"><circle cx="78" cy="54" r="4"/><circle cx="102" cy="78" r="4"/><circle cx="78" cy="102" r="4"/><circle cx="54" cy="78" r="4"/></g><circle cx="78" cy="78" r="12" fill="none" stroke="#63f5f7" stroke-width="3"/><g fill="none" stroke="#2ee6ea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-4,-8 L4,0 L-4,8" transform="translate(148 78)"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(8 78) rotate(180)"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(78 8) rotate(-90)" opacity=".7"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(78 148) rotate(90)" opacity=".7"/></g></svg><button type="button" class="dp up" data-key="ArrowUp" aria-label="위 (덩굴 오르기, 솔방울 위로)"></button><button type="button" class="dp left" data-key="ArrowLeft" aria-label="왼쪽"></button><button type="button" class="dp right" data-key="ArrowRight" aria-label="오른쪽"></button><button type="button" class="dp down" data-key="ArrowDown" aria-label="아래 (덩굴 내려가기)"></button></div><div class="actions"><button type="button" class="act" data-key="Space">점프</button><button type="button" class="act" data-key="KeyX">지팡이</button><button type="button" class="act" data-key="KeyZ">솔방울</button></div></div>
+<footer><p class="hint"><span data-label="left">←</span> <span data-label="right">→</span> 이동 · <span data-label="up">↑</span> <span data-label="down">↓</span> 덩굴 · <span data-label="jump">스페이스</span> 점프(공중에서 한 번 더) · <span data-label="pinecone">Z</span> 솔방울 · <span data-label="staff">X</span> 지팡이 · <span data-label="pause">P</span> 일시정지</p>
+<div class="utility"><button id="pause" type="button" disabled>일시정지</button><button id="keys-open" type="button">조작 설정</button></div></footer>
+<div id="touch" role="group" aria-label="화면 조작 버튼"><div class="dpad"><svg class="dpad-art" viewBox="0 0 156 156" aria-hidden="true" focusable="false"><defs><radialGradient id="dpGlow" cx="50%" cy="48%" r="50%"><stop offset="0" stop-color="#5f86dc" stop-opacity=".42"/><stop offset="1" stop-color="#5f86dc" stop-opacity="0"/></radialGradient><radialGradient id="dpBase" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="#3e5278"/><stop offset="1" stop-color="#1f2b43"/></radialGradient><radialGradient id="dpCap" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#a9c2f6"/><stop offset="1" stop-color="#4a6399"/></radialGradient><linearGradient id="dpRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ffbff"/><stop offset=".5" stop-color="#1fd9e0"/><stop offset="1" stop-color="#0a9fb0"/></linearGradient></defs><circle cx="78" cy="78" r="78" fill="url(#dpGlow)"/><circle cx="78" cy="78" r="60" fill="url(#dpBase)" stroke="#0c1421" stroke-width="2"/><circle cx="78" cy="78" r="55" fill="none" stroke="url(#dpRing)" stroke-width="6"/><circle cx="78" cy="78" r="50" fill="none" stroke="#0c1421" stroke-width="1.5" opacity=".75"/><circle cx="78" cy="81" r="40" fill="#050a14" opacity=".35"/><circle cx="78" cy="78" r="40" fill="url(#dpCap)"/><g fill="#2c4678" opacity=".5"><circle cx="78" cy="54" r="4"/><circle cx="102" cy="78" r="4"/><circle cx="78" cy="102" r="4"/><circle cx="54" cy="78" r="4"/></g><circle cx="78" cy="78" r="12" fill="none" stroke="#63f5f7" stroke-width="3"/><g fill="none" stroke="#2ee6ea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-4,-8 L4,0 L-4,8" transform="translate(148 78)"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(8 78) rotate(180)"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(78 8) rotate(-90)" opacity=".7"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(78 148) rotate(90)" opacity=".7"/></g></svg><button type="button" class="dp up" data-key="ArrowUp" data-action="up" aria-label="위 (덩굴 오르기, 솔방울 위로)"></button><button type="button" class="dp left" data-key="ArrowLeft" data-action="left" aria-label="왼쪽"></button><button type="button" class="dp right" data-key="ArrowRight" data-action="right" aria-label="오른쪽"></button><button type="button" class="dp down" data-key="ArrowDown" data-action="down" aria-label="아래 (덩굴 내려가기)"></button></div><div class="actions"><button type="button" class="act" data-key="Space" data-action="jump">점프</button><button type="button" class="act" data-key="KeyX" data-action="staff">지팡이</button><button type="button" class="act" data-key="KeyZ" data-action="pinecone">솔방울</button></div></div>
 <details class="arcade-help"><summary>이야기와 규칙</summary>
 <p>겨울이 오기 전에 폭풍에 흩어진 도토리를 되찾아 나무 꼭대기의 겨울 굴로 옮기세요. 로그라이트 게임입니다. 판마다 길이 새로 짜이고, 판이 끝나면 처음부터 다시 시작합니다.</p>
 <ul>
@@ -34,8 +48,16 @@
 <li><b>2단 점프와 벽</b>: 공중에서 스페이스를 한 번 더 누르면 한 번 더 뜁니다. 나무 벽은 두 칸 높이입니다. 한 번 뛰어서는 타이밍을 맞춰야 넘고, 2단 점프를 쓰면 쉽게 넘습니다. 벽 옆에서 뛰면 반대쪽으로 튕겨 납니다. 덩굴에서 ← →를 누른 채 뛰면 옆으로 도약합니다.</li>
 <li><b>장애물</b>: 굴러오는 통나무, 떨어지는 가시 열매, 돌풍, 가시 덤불, 구덩이, 나무 벽(두 칸 높이), 몸 높이로 떠다니는 벌, 딱정벌레와 고슴도치, 덩굴 거미, 올빼미가 있습니다. 6단계 나무 굴은 부엉이 대장이 막고 있습니다.</li>
 <li><b>계절과 시간</b>: 단계는 봄에서 겨울로 바뀝니다. 겨울까지 남은 시간이 0이 되면 겨울이 와서 목숨을 잃습니다.</li>
-<li>조작: ← → 이동, ↑ ↓ 덩굴 타기, 스페이스 점프(공중에서 한 번 더, 깃털 날개가 있으면 두 번), X 지팡이 휘두르기, Z 솔방울 던지기(↑를 누른 채 던지면 위로). 카드를 고를 때는 1·2·3 키, ← → 키, 스페이스나 Z, 또는 마우스나 터치를 씁니다.</li>
+<li>조작: <span data-label="left">←</span> <span data-label="right">→</span> 이동, <span data-label="up">↑</span> <span data-label="down">↓</span> 덩굴 타기, <span data-label="jump">스페이스</span> 점프(공중에서 한 번 더, 깃털 날개가 있으면 두 번), <span data-label="staff">X</span> 지팡이 휘두르기, <span data-label="pinecone">Z</span> 솔방울 던지기(<span data-label="up">↑</span>를 누른 채 던지면 위로). 카드를 고를 때는 1·2·3 키, 이동 키, 점프나 솔방울 키, 또는 마우스나 터치를 씁니다. 키는 화면 아래 '조작 설정'에서 바꿀 수 있습니다.</li>
 <li>도토리를 3.5초 안에 이어 모으면 콤보가 쌓입니다. 5콤보부터 연속 채집 피버 7초 동안 점수가 2배이고 피해가 없습니다. 황금 도토리는 6초 무적과 겨울 12초 연장을 줍니다.</li>
 <li>아이템: 단풍씨 날개(10초 동안 공중 점프와 활강), 서리 이슬(5초 동안 모든 위험 정지), 송진 손(8초 동안 가까운 도토리와 솔방울을 끌어당김), 반딧불 등불(24초 동안 어둠 속 도토리 표시), 나뭇잎 방패(1회 방어), 독버섯(4초 동안 좌우 반대, 피하세요).</li>
 <li>썩은 발판은 밟으면 1.2초 뒤 무너집니다. 튀는 버섯은 위로 튕겨 올려 줍니다. 송진 웅덩이에서는 걸음이 느려집니다.</li>
-</ul></details></main></body></html>
+</ul></details></main>
+<div id="keys-panel" class="keys-panel" hidden><div class="keys-box" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+<h2 id="keys-title">조작 설정</h2>
+<p class="keys-note">바꿀 동작의 버튼을 누른 뒤 원하는 키를 누르세요. Esc는 취소입니다. 이미 쓰는 키를 고르면 두 동작의 키를 서로 바꿉니다. P 키는 언제나 일시정지예요.</p>
+<ul id="keys-list" class="keys-list"></ul>
+<p id="keys-msg" class="keys-msg" role="status" aria-live="polite"></p>
+<div class="keys-actions"><button id="keys-reset" type="button">기본 키로</button><button id="keys-close" type="button">닫기</button></div>
+</div></div>
+</body></html>

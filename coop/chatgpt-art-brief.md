@@ -1,76 +1,158 @@
-# 다람쥐 탑 등반 그림 제작 지시서 (ChatGPT / Gemini 생성용)
+# 다람쥐 탑 등반 — 그림 요청서 (시트 방식)
 
-이 문서는 다람쥐 탑 등반(towers.html)에 넣을 그림을 ChatGPT(또는 Gemini)로 만들 때 쓰는 지시서입니다.
-생성한 PNG를 대화창에 올려 주시면, Claude가 저장소의 알맞은 폴더에 넣고 게임에 연결합니다.
+이 문서는 ChatGPT에게 그림을 요청할 때 그대로 붙여 넣는 기준입니다.
+**그림 한 장씩 요청하지 않습니다. 시트 한 장에 한 동작 묶음을 24칸으로 담아 요청합니다.** 시트를 칸별로 잘라 프레임으로 씁니다.
 
-## 1. 만들 그림 (우선순위 순)
+## 1. 요청 방식 (모든 요청 공통)
 
-| 순서 | 파일 이름 (저장 위치: arcade/art/towers/) | 내용 | 장수 |
+1. 요청 한 번 = 시트 한 장. 시트 한 장에 한 동작 묶음 24프레임.
+2. 시트 규격
+   - 크기 1536 × 1024 픽셀, PNG.
+   - 6열 × 4행 = 24칸. 칸 하나는 256 × 256 픽셀.
+   - 칸 번호는 왼쪽→오른쪽, 위→아래 순서 (1~24). 시트 안에 번호나 글자는 넣지 않습니다.
+3. 칸 규칙
+   - 칸 경계선, 번호, 글자, 테두리, 워터마크 금지.
+   - 캐릭터는 칸의 가로 가운데에 둡니다. 발(또는 몸 아랫부분)은 모든 칸에서 같은 높이에 둡니다.
+   - 캐릭터가 칸 밖으로 나가면 안 됩니다. 칸 안쪽 여백은 최소 20px.
+   - 한 칸에 프레임 한 장만 넣습니다. 두 장면을 한 칸에 섞지 않습니다.
+   - 배경은 투명 PNG. 투명이 안 되면 #00FF00 단색 (모든 칸 같은 초록).
+4. 연속성
+   - 칸 번호 순서대로 보면 동작이 자연스럽게 이어져야 합니다. 인접한 칸의 자세 차이는 작게 둡니다.
+   - 순환 동작은 마지막 칸 다음에 첫 칸이 자연스럽게 이어지게 그립니다.
+5. 기준 그림
+   - 매 요청마다 해당 항목의 기준 그림을 첨부합니다 (아래 2번, 4번). 글로만 요청하면 캐릭터가 바뀝니다.
+
+## 2. 퀄리티와 캐릭터 고정 (모든 시트 공통)
+
+- 퀄리티: 기준 그림과 같은 3D 애니메이션 영화 느낌의 렌더링. 털 결, 가죽 질감과 주름, 금속 반사, 부드러운 명암(아래쪽 그림자). 해상도가 깨지거나 계단 현상이 보이면 안 됩니다.
+- 금지: 카툰·치비(머리 과장)·평면 일러스트·애니메이션 스타일, 기준에 없는 옷·소품·스카프·가방 추가, 색 변경, 과장된 표정, 배경 풍경, 다른 캐릭터, 글자.
+- 조명: 모든 칸에서 같은 방향(위 왼쪽에서 오는 빛)과 같은 세기.
+- 캐릭터 고정 설명
+  - 다람쥐: 주황빛 갈색 털, 배와 턱은 크림색, 굵고 풍성한 꼬리가 위로 말림. 머리 위 황동 테두리 항공 고글(가죽 끈). 갈색 가죽 조끼에 가죽 끈과 금속 버클, 허리에 작은 주머니 띠. 오른손에 나무 지팡이 (끝은 도토리 모양 장식, 가운데 청록 빛 구슬). 옆모습, 오른쪽을 봄.
+  - 부엉이: 정면. 황동 톱니 장식과 가죽 날개, 큰 노란 눈, 발톱. 기준 그림은 enemy/owl.png.
+  - 멧돼지: 갈색 털, 흰 엄니, 붉은 코. 옆모습, 왼쪽을 봄. 기준 그림은 enemy/boar.png.
+  - 벌: 기준 그림 없음. 현재 벌 자리에 있는 그림(wisp.png)은 벌이 아니라 푸른 유령 불꽃이므로 쓰지 않습니다. 통통한 꿀벌, 노란 몸에 검은 줄무늬 3줄, 투명한 날개 2쌍, 옆모습 3/4, 왼쪽을 봄.
+  - 전갈: 기준 그림 없음. 협곡의 적입니다. 생김새는 S8 설명을 따릅니다.
+
+## 3. 지금 게임에서 쓰는 그림 (이미 있음 — 다시 만들지 않음)
+
+| 파일 | 크기(px) | 내용 | 쓰는 곳 |
 |---|---|---|---|
-| 1 | enemy/snake_idle.png | 뱀이 넝쿨에 감겨 머리를 든 대기 자세 | 1 |
-| 2 | enemy/snake_strike.png | 뱀이 머리를 앞으로 뻗어 입을 벌린 공격 자세 | 1 |
-| 3 | squirrel/act_thrust_01~03.png | 지팡이 찌르기: 당기기 → 찌르기 → 복귀 | 3 |
-| 4 | squirrel/act_sweep_01~03.png | 지팡이 휩쓸기: 뒤에서 앞으로 낮게 휘두르기 | 3 |
-| 5 | squirrel/act_chop_01~03.png | 지팡이 내려치기: 머리 위로 들었다가 앞으로 내려치기 | 3 |
-| 6 | squirrel/act_spin_01~04.png | 지팡이 회전 베기: 몸을 한 바퀴 돌리며 휘두르기 (90도씩 4장) | 4 |
-| 7 | squirrel/climb_up_01~04.png, climb_down_01~04.png | 넝쿨을 올라갈 때와 내려갈 때의 자세 | 8 |
+| squirrel/idle.png | 206×157 | 다람쥐 기본 자세 (기준 그림) | 서 있기 |
+| squirrel/run01~12.png | 206×157 | 달리기 12장 (run01은 지팡이를 듦) | 걷기·달리기 |
+| squirrel/jump_up.png, jump_fall.png | 206×157 | 점프 올라갈 때 / 떨어질 때 | 점프 |
+| squirrel/attack.png | 206×157 | 솔방울을 던지는 자세 | Z 솔방울 |
+| enemy/boar.png | 148×150 | 멧돼지 (왼쪽을 봄) | 돌진하는 적 |
+| enemy/owl.png | 96×150 | 부엉이 (정면) | 날아다니며 급강하 |
+| enemy/beetle.png | 143×111 | 딱정벌레 (왼쪽을 봄) | 길 위의 적 |
+| enemy/wisp.png | 113×143 | 푸른 유령 불꽃 (벌 자리에 임시로 쓰는 그림, 벌 아님) | 벌 자리 |
+| enemy/vine.png | 135×150 | 덩굴 적 | 덩굴 위 |
+| (이미지 없음) | - | 전갈: 지금은 코드로 그린 임시 그림 | 협곡 적 (S8로 교체 예정) |
+| hazard/log.png | 150×115 | 굴러오는 통나무 | 장애물 |
+| hazard/trunk_wall.png | 49×144 | 나무 벽 (임시) | 벽 |
+| item/*.png (8종) | 94~132 | 아이템: 날개, 얼음, 자석, 등불, 방패, 독, 금, 열기 | 아이템 |
+| face/*.png (7종) | 157~160 | 얼굴 표정 (기쁨, 걱정 등) | 화면 표시 |
+| bg/stage1~8.jpg | - | 단계별 배경 | 배경 |
 
-1~2번이 먼저입니다. 3~7번은 지금 코드가 회전으로 흉내 내고 있어서, 그림이 오면 그림 프레임으로 바꿉니다.
+## 4. 시트 목록 (지금 요청할 순서)
 
-## 2. 크기와 맞춤 (코드와 맞추는 규칙)
+### S1. 부엉이 날갯짓 — 파일명 owl_sheet_A.png  ← 지금 요청
+- 기준 그림: enemy/owl.png (정면)
+- 칸 1~6 (날개 내림): 1 날개가 머리 위 최고점 → 2 조금 내려옴 → 3 수평 → 4 더 내려옴 → 5 거의 최저점 → 6 최저점
+- 칸 7~12 (날개 올림): 7 최저점 직후 조금 올라감 → 8 수평 → 9 위로 더 → 10 거의 최고점 → 11 최고점 직전 → 12 최고점 (칸 1로 이어짐)
+- 칸 13~18 (급강하 자세): 13 날개를 살짝 접기 시작 → 14~17 날개를 몸에 붙여 접고 발톱을 앞으로 내밈 → 18 접은 자세 유지
+- 칸 19~24 (활강): 날개를 옆으로 펴고 수평 유지, 몸이 위아래로 조금씩 흔들림 → 24는 19와 이어짐
+- 머리·눈·톱니·발은 24칸 모두 같은 디자인과 같은 위치. 움직이는 것은 날개뿐.
 
-- 다람쥐 그림 칸은 206 x 157 픽셀입니다. 기존 파일 arcade/art/towers/squirrel/idle.png와 같은 캔버스 크기로 만들어 주세요. 발 위치가 기존 그림과 같은 자리에 오도록 합니다.
-- 게임 화면에서 다람쥐 몸 높이는 약 94px입니다(그림 칸 0.6배). 곤충, 뱀, 지팡이 효과의 크기는 모두 이 몸 높이를 기준으로 맞춥니다.
-  - 뱀 대기 그림: 화면에서 약 100px 높이(몸 높이와 비슷하게). 몸이 굵고 길게, 콘셉트 이미지의 사실적인 뱀 비율을 따릅니다.
-  - 뱀 공격 그림: 화면에서 약 58px 높이, 머리 끝이 오른쪽 가장자리에 오도록.
-- 배경은 투명 PNG로 받는 것이 가장 좋습니다. 투명 배경을 받을 수 없으면 단색 초록(#00FF00)으로 받으세요. Claude가 초록 배경을 투명하게 바꿉니다.
-- 그림 한 장에는 한 가지 동작만 담습니다. 여러 장면을 한 그림에 넣지 마세요.
+### S2. 멧돼지 달리기·돌진 — boar_sheet_A.png
+- 기준 그림: enemy/boar.png (왼쪽을 봄)
+- 칸 1~6 (달리기 한 바퀴, 순환): 1 앞다리 하나를 앞으로, 반대쪽 뒷다리를 뒤로, 몸 낮음 → 2 중간 → 3 다리가 바뀌며 몸 높음 → 4 반대쪽 앞다리가 앞으로 → 5 중간 → 6 몸 낮음 (1로 이어짐)
+- 칸 7~12 (돌진 준비): 7 앞발로 땅을 긁음 → 8 머리를 숙임 → 9 몸을 웅크림 → 10 땅 긁기 반복 → 11 머리를 들고 엄니를 앞으로 → 12 낮은 자세 유지
+- 칸 13~18 (돌진): 13 웅크렸다 튀어 나감 → 14 몸을 앞으로 기울이고 전력 질주 → 15 다리 교차 → 16 다리 최대로 벌림 → 17 앞발로 착지 → 18 다음 질주
+- 칸 19~24 (부딪힌 뒤 멈춤): 19 머리로 부딪히며 몸이 뒤로 밀림 → 20~21 흔들림 → 22 머리를 흔들며 일어남 → 23 몸 털기 → 24 달리기 1번 자세로 복귀
 
-## 3. 스타일 기준 (사용자가 보낸 콘셉트 이미지 7장)
+### S3. 벌 날갯짓·벌침 — bee_sheet_A.png
+- 기준 그림 없음 (2번 벌 설명을 따름)
+- 칸 1~6 (제자리 날갯짓, 순환): 날개가 위·아래로 빠르게 떨리며 흐릿하게 보임
+- 칸 7~12 (돌진): 7 뒤로 살짝 물러남 → 8 몸을 웅크리고 침을 뒤로 → 9 돌진 시작, 몸을 앞으로 기울임 → 10 최고 속도, 날개 흐림 강하게 → 11 목표 앞에서 몸을 세움 → 12 찌른 직후
+- 칸 13~18 (벌침 찌르기): 13~15 침이 점점 앞으로 나옴 → 16 침이 최대 길이 → 17 침을 뺌 → 18 기본 자세
+- 칸 19~24 (돌아가며 떠다님): 위아래로 흔들리는 비행 자세, 날갯짓 유지. 24는 1과 이어짐
 
-콘셉트 이미지는 게임 화면 위에 AI로 그린 장면입니다. 글자와 화면 표시(HUD)는 그림에 넣지 않고, 질감과 동작 방향만 참고합니다.
+### S4. 다람쥐 부음·넘어짐·일어남 — squirrel_sheet_A.png
+- 기준 그림: squirrel/idle.png (오른쪽을 봄). 24칸 모두 같은 다람쥐.
+- 칸 1~6 (벌침을 맞고 천천히 걷기, 순환): 볼과 배가 통통하게 부은 모습. 1 디딤 → 2 몸을 조금 낮춤 → 3 중간 → 4 반대쪽 디딤 → 5 몸을 낮춤 → 6 중간 (1로 이어짐)
+- 칸 7~12 (뒤로 넘어짐): 7 공격을 받아 상체가 뒤로 젖혀짐 → 8 뒤로 약 30° 기울어짐 → 9 약 60° → 10 약 80° → 11 등이 땅에 닿기 직전 → 12 등을 땅에 대고 누움 (발은 앞쪽). 넘어지는 방향은 다람쥐 기준 뒤쪽.
+- 칸 13~18 (누움 → 일어남): 13 누워서 숨쉼 → 14 누워서 숨쉼 (반대) → 15 팔로 땅을 짚고 상체를 듦 → 16 무릎을 세움 → 17 거의 일어섬 → 18 기본 자세 (idle과 같음)
+- 칸 19~24 (부은 채 서서 숨쉬기, 순환): 서 있는 자세에서 몸이 조금씩 부풀었다 가라앉음 (19~21 부풂, 22~24 가라앉음). 발 위치 고정.
 
-- 솔방울 줄 그네 화면(1장): 동력 게이지, 고도, 도탄 콤보가 있는 새 기능 콘셉트입니다. 이번 그림 작업에는 넣지 않습니다.
-- 지팡이 휘두르기 화면(2장): 흰 호 잔상과, 적의 입 쪽에 터지는 노란 충격 불꽃. 내려치기와 휩쓸기 효과의 기준입니다.
-- 지팡이 회전 베기 화면(1장): 큰 소용돌이 호, 먼지, 잎 조각. 회전 베기 효과의 기준입니다.
-- 지팡이 찌르기 화면(1장): 끝의 초록 구슬과 청록 번개가 뱀 머리로 뻗습니다. 번개는 코드로 그리므로, 그림에는 구슬이 달린 지팡이만 필요합니다.
-- 숲 장면(2장): 덩굴 아래의 다람쥐, 입을 벌린 사실적인 뱀, 여우, 독수리, 톱니바퀴 장식이 있는 나무. 배경 톤과 뱀의 질감 기준입니다.
+### S5. 다람쥐 근접 공격 (지팡이) — squirrel_sheet_B.png
+- 근접 공격은 적 바로 앞에서 지팡이로 치는 동작입니다. 솔방울을 던지는 동작(S7)과 섞이면 안 됩니다. 손에는 지팡이만 듭니다.
+- 기준 그림: squirrel/run01.png (지팡이를 든 모습), squirrel/idle.png (얼굴·옷·고글)
+- 칸 1~6 (찌르기): 1 지팡이를 가슴 앞에 세운 기본 자세 → 2 지팡이 끝을 뒤로 당김 → 3 찌르기 시작 → 4 팔을 쭉 뻗은 최대 찌르기 → 5 회수 시작 → 6 기본 자세
+- 칸 7~12 (휩쓸기): 7 지팡이를 뒤로 낮게 → 8 허리 높이로 앞쪽을 휘두르기 시작 → 9 중간 → 10 몸 앞쪽에서 멈춘 자세 → 11 유지 → 12 기본 자세
+- 칸 13~18 (내려치기): 13 지팡이를 머리 위로 듦 → 14 최고점 → 15 대각선으로 내려치기 → 16 내려친 순간 (지팡이 끝이 바닥 쪽) → 17 반동 → 18 기본 자세
+- 칸 19~24 (회전 베기): 몸을 한 바퀴 돌리며 지팡이를 옆으로 휘두름. 19 정면 → 20 약 45° → 21 약 90° (옆모습) → 22 약 135° → 23 약 180° (뒷모습) → 24 약 225°
 
-공통 질감: 그림풍의 반사실적 동화 일러스트, 따뜻한 숲 빛, 얇고 어두운 윤곽선, 그림자는 아래쪽에 부드럽게.
-금지: 글자, 워터마크(Gemini 별 표시 등), 배경 풍경, 여우나 독수리 같은 다른 캐릭터.
+### S6. 다람쥐 넝쿨 오르기 — squirrel_sheet_C.png
+- 기준 그림: squirrel/idle.png
+- 칸 1~6 (올라감, 순환): 옆모습. 넝쿨을 두 앞발로 잡고 번갈아 위로 당김
+- 칸 7~12 (내려감, 순환): 넝쿨을 잡고 번갈아 아래로 미끄러짐
+- 칸 13~18 (매달려 흔들림, 순환): 넝쿨에 매달린 정지 자세, 몸이 좌우로 살짝 흔들림
+- 칸 19~24: 비워 둡니다 (아직 요청하지 않음)
 
-기준 그림으로 함께 올려 주세요: arcade/art/towers/squirrel/idle.png, arcade/art/towers/squirrel/run01.png (다람쥐 질감을 맞추기 위해).
+### S7. 다람쥐 원거리 공격 (솔방울 던지기) — squirrel_sheet_D.png
+- 원거리 공격은 지팡이를 쓰지 않고 솔방울을 멀리 던지는 동작입니다. 근접(S5)과 동작이 완전히 달라야 합니다: 지팡이를 들지 않고, 팔을 뒤로 당겼다가 크게 던지는 "투구" 동작입니다. 오른손은 솔방울을 쥔 모양으로 그리고, 솔방울 자체는 그림에 넣지 않습니다.
+- 기준 그림: squirrel/attack.png (솔방울을 던지는 기존 자세), squirrel/idle.png (얼굴·옷·고글)
+- 칸 1~6 (수평 던지기 준비): 1 기본 자세, 오른손은 솔방울을 쥔 모양 → 2 몸을 뒤로 조금 젖히며 팔을 뒤로 당김 → 3 어깨를 뒤로 돌려 팔을 최대로 당김 → 4 체중을 뒤쪽 발에 실음 → 5 던지기 시작, 팔이 앞으로 나옴 → 6 팔이 머리 높이에서 던지기 직전
+- 칸 7~12 (수평 던지기, 끝): 7 솔방울을 놓음, 팔을 앞으로 쭉 뻗음 → 8 어깨가 앞으로 돌아감 → 9 팔이 최대로 앞으로 나간 순간 → 10 팔을 몸 옆으로 흘려 내림 (팔로우스루) → 11 몸을 세움 → 12 기본 자세로 복귀
+- 칸 13~18 (위로 던지기, 방향키 위를 누른 채 던짐): 13 몸을 살짝 웅크림 → 14 팔을 머리 위로 높이 듦 → 15 머리 위 최고점에서 던짐 → 16 팔이 위로 쭉 뻗음 → 17 팔로우스루, 몸이 위를 올려다봄 → 18 기본 자세로 복귀
+- 칸 19~24 (던진 뒤 자세, 연속): 던진 방향을 바라보는 자세로 천천히 기본 자세에 돌아옴. 24는 1과 이어짐.
+- 던질 때 솔방울은 그림에 넣지 않습니다. 솔방울은 게임에서 따로 그립니다 (손 모양만 맞추면 됨).
 
-## 4. 프롬프트 (영문, 그대로 복사해서 사용)
+### S8. 전갈 걷기·꼬리 들기·찌르기·회복 — scorpion_sheet_A.png (협곡 적)
+- 기준 그림 없음. 생김새는 아래 설명과 `2026-12-02_Claude-to-GPT_전갈시트요청.txt`를 따릅니다.
+- 한 행이 한 동작: 1행(1~6) 걷기, 2행(7~12) 꼬리 들기, 3행(13~18) 찌르기, 4행(19~24) 회복.
+- 생김새 (모든 칸 같음): 전갈. 지네·개미·거미·게처럼 보이면 안 됩니다. 넓은 방패 모양 앞몸에 집게발 2개, 다리 4쌍. 배는 줄무늬 마디 4개. 꼬리는 마디 5개가 점점 가늘어지는 곡선이고 끝에 독주머니와 침. 옆모습, 왼쪽을 봄.
+- 걷기 (1~6, 순환): 다리 쌍이 번갈아 나가며 몸이 약간 오르내림. 꼬리는 등 위로 말린 자세 유지.
+- 꼬리 들기 (7~12): 꼬리가 등 위로 솟아 최고 높이에 이르고, 침이 앞을 겨눔. 12는 찌르기 직전 (침 끝이 앞쪽 아래).
+- 찌르기 (13~18): 꼬리가 앞으로 채찍처럼 내려와 16에서 침이 최대로 뻗음.
+- 회복 (19~24): 꼬리가 등 위로 돌아오고 몸을 다시 세움. 24는 1과 이어짐.
+- 공통: 발끝 높이 고정, 앞몸 중심은 칸의 가로 가운데, 침만 앞으로 뻗음. 기절 자세는 이 시트에 없음 (게임에서 걷기 1번 + 별).
 
-공통 머리말 (모든 프롬프트 앞에 붙이기):
-> Painterly semi-realistic 3D storybook illustration, warm forest light, thin dark soft outline, soft shadow below the subject. Isolated subject on a flat pure green background (#00FF00). No text, no watermark, no background scenery, no other characters. Keep the same art style as the reference squirrel image.
+## 5. 질감 (칸 없이 한 장씩 — 이것만 예외)
 
-1) enemy/snake_idle.png
-> A realistic green tree snake with darker olive-green bands along its back, coiled around a thick vine, head raised and turned to the right, forked tongue slightly out, thick muscular body, fine scales. Side view. Canvas 300 x 400 px, subject centered at the bottom.
+- T1 terrain/log_top.png: 나무토막 발판의 옆면. 1536 × 512. 나무 결이 가로로 흐르고 옹이 1~2개. 좌우 끝이 이어지게. 배경 없이 꽉 찬 질감.
+- T2 terrain/log_rot.png: 썩은 통나무. 1536 × 512. 갈라짐, 곰팡이 얼룩, 더 어두운 색. 좌우 끝이 이어지게. 배경 없이 꽉 찬 질감.
+- T3 hazard/trunk_bark.png: 나무 기둥 껍질. 1024 × 1536. 세로 결, 옹이 구멍 1개. 배경 없이 꽉 찬 질감.
+- T4 terrain/vine.png: 세로로 이어지는 넝쿨 줄기와 잎. 512 × 1536. 배경은 #00FF00 단색.
 
-2) enemy/snake_strike.png
-> The same realistic green tree snake, head striking forward to the right, jaws wide open showing fangs, body stretched out to the left, slightly curved. Side view. Canvas 420 x 170 px, head at the right edge.
+## 6. 보내기 전 체크리스트 (ChatGPT가 스스로 확인)
 
-3) squirrel/act_thrust_01~03.png
-> The same squirrel from the reference (brown fur, cream belly, big tail), holding a wooden staff with both hands. Frame 1: pulling the staff back near the chest. Frame 2: thrusting the staff straight forward, arms fully extended. Frame 3: returning to guard. Side view facing right. Canvas 206 x 157 px, feet at the same position as the reference.
+- [ ] 시트가 1536 × 1024이고 6열 × 4행 칸 격자가 맞는가
+- [ ] 모든 칸이 같은 캐릭터인가 (털색, 고글, 조끼, 지팡이)
+- [ ] 발 높이가 모든 칸에서 같은가
+- [ ] 캐릭터가 칸 밖으로 나가지 않는가
+- [ ] 배경이 투명(또는 단색 초록)이고, 칸 경계선·글자·번호가 없는가
+- [ ] 칸 번호 순서대로 보면 동작이 이어지는가
+- [ ] 기준 그림에 없는 옷·소품이 추가되지 않았는가
 
-4) squirrel/act_sweep_01~03.png
-> The same squirrel holding a wooden staff horizontally at waist height. Frame 1: staff behind the body. Frame 2: mid-swing low across the front. Frame 3: staff finished on the far side. Side view facing right. Canvas 206 x 157 px.
+## 7. 우리 쪽 처리
 
-5) squirrel/act_chop_01~03.png
-> The same squirrel holding a wooden staff. Frame 1: staff raised high above the head, arms bent. Frame 2: staff swinging down diagonally in front. Frame 3: staff at the bottom after the strike, feet planted. Side view facing right. Canvas 206 x 157 px.
+- 시트를 칸 단위로 잘라 `arcade/art/towers/` 아래 개별 프레임 파일로 만듭니다 (예: enemy/owl_fly_01.png ~ owl_fly_24.png).
+- 초록 배경은 투명으로 바꾸고, 모든 칸을 같은 틀(발 높이 고정)로 맞춥니다.
+- 게임 코드는 프레임 수에 맞춰 연결합니다 (`ENEMY_FRAMES_ENABLED`, `ACTION_FRAMES_ENABLED`를 켬). 테스트 후 게임에 적용합니다.
+- 시트 파일은 `coop/art/` 에 올리거나 대화창에 첨부합니다.
 
-6) squirrel/act_spin_01~04.png
-> The same squirrel holding a wooden staff in front, spinning the body in a full circle. Four frames at 90 degree steps, from a front view to a side view to a back view. Canvas 206 x 157 px, centered.
+## 8. 파일 이름 (시트 → 프레임)
 
-7) squirrel/climb_up_01~04.png and climb_down_01~04.png
-> The same squirrel gripping a thick vine with both paws, side view. Up: alternating paws reaching up, body pulling upward. Down: alternating paws sliding down, head pointing down. Canvas 206 x 157 px.
-
-## 5. 받은 뒤 확인할 것
-
-- 파일 이름과 장수가 위 표와 같은지 확인합니다.
-- 배경이 단색 초록인지, 투명인지 말해 주세요. 그에 맞춰 처리합니다.
-- 다람쥐 그림은 발 위치가 기존 그림과 같은지 확인합니다(Claude가 게임 안에서 한 번 더 봅니다).
-- 권리 기록: 사용한 도구(ChatGPT / Gemini), 날짜, 프롬프트를 함께 알려 주세요. 게임 자산 기록(arcade/game-asset-credits.json)에 적습니다. 생성 도구의 이용 약관을 확인해 주세요. 법률 판단은 Claude가 하지 않습니다.
-- 뱀 그림이 들어오면 SNAKE_ENABLED를 켜서 뱀 출현을 다시 엽니다.
+| 시트 파일 | 칸 | 잘라 쓸 프레임 이름 |
+|---|---|---|
+| owl_sheet_A.png | 1~24 | enemy/owl_fly_01~24.png |
+| boar_sheet_A.png | 1~24 | enemy/boar_run_01~06, boar_windup_07~12, boar_charge_13~18, boar_stop_19~24 |
+| bee_sheet_A.png | 1~24 | enemy/bee_fly_01~06, bee_dart_07~12, bee_sting_13~18, bee_return_19~24 |
+| squirrel_sheet_A.png | 1~24 | squirrel/swell_walk_01~06, squirrel_down_07~12, squirrel_getup_13~18, swell_idle_19~24 |
+| squirrel_sheet_B.png | 1~24 | squirrel/act_thrust_01~06, act_sweep_07~12, act_chop_13~18, act_spin_19~24 |
+| squirrel_sheet_C.png | 1~18 | squirrel/climb_up_01~06, climb_down_07~12, climb_hang_13~18 |
+| squirrel_sheet_D.png | 1~24 | squirrel/throw_h_01~12 (수평 던지기: 1~6 준비, 7~12 던짐·복귀), throw_up_13~18 (위로 던지기), throw_after_19~24 (예비: 던진 뒤 여운, 지금 게임은 쓰지 않음) |
+| scorpion_sheet_A.png | 1~24 | enemy/scorpion_walk_01~06, scorpion_raise_07~12, scorpion_sting_13~18, scorpion_recover_19~24 |
+| T1~T4 | 한 장씩 | terrain/log_top.png, terrain/log_rot.png, hazard/trunk_bark.png, terrain/vine.png |
