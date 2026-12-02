@@ -788,16 +788,25 @@
       for (const tip of pl.free) drawLeaves(sx(tip + pl.dx) + jig, top);
     }
   }
+  // 프레임이 적을 때 다음 프레임을 서서히 겹쳐 그려 움직임을 부드럽게 합니다
+  function blendPair(frames, pos) {
+    const n = frames.length, i = Math.floor(pos), f = pos - i;
+    return [frames[((i % n) + n) % n], frames[(((i + 1) % n) + n) % n], f];
+  }
+  function drawBlend(frames, pos, fn) {
+    const [a, b, f] = blendPair(frames, pos);
+    fn(a);
+    if (f > 0.02 && b && b.naturalWidth) { const g = ctx.globalAlpha; ctx.globalAlpha = g * f; fn(b); ctx.globalAlpha = g; }
+  }
   const WALK_FPS = { beetle: 9, worm: 6, snail: 5, spider: 6 };
   function drawBeetle(b) {
     const wf = SPR.walk[b.skin], W0 = WALKERS[b.skin].w;
-    const im = wf[Math.floor(clock * WALK_FPS[b.skin] + Math.abs(b.x) * 2) % 6];
-    if (!im || !im.naturalWidth) return;
-    const w = W0 * PPU, h = w * im.naturalHeight / im.naturalWidth;
+    if (!wf[0].naturalWidth) return;
+    const w = W0 * PPU;
     ctx.save();
     ctx.translate(sx(b.x), sy(b.pl.y + b.pl.drop));
     if (b.dir > 0) ctx.scale(-1, 1);          // 그림은 왼쪽을 보고 있습니다
-    ctx.drawImage(im, -w / 2, -h, w, h);
+    drawBlend(wf, clock * WALK_FPS[b.skin] + Math.abs(b.x) * 2, im => { const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -w / 2, -h, w, h); });
     ctx.restore();
   }
   function drawItem(it) {
@@ -822,7 +831,7 @@
   function drawOwl(o) {
     const yy = o.y + (o.dy || 0);
     if (o.kind === "spider" || o.kind === "cone") {
-      const im = o.kind === "spider" ? SPR.walk.spider[Math.floor(clock * WALK_FPS.spider + o.t * 3) % 6] : SPR.foe[o.kind];
+      const im = o.kind === "spider" ? SPR.walk.spider[0] : SPR.foe[o.kind];
       if (!im || !im.naturalWidth) return;
       const w = (o.kind === "spider" ? 0.75 : 0.5) * PPU, h = w * im.naturalHeight / im.naturalWidth;
       ctx.save();
@@ -833,7 +842,8 @@
       } else {
         ctx.translate(sx(o.x), sy(yy)); ctx.rotate(o.t2 * 2.2 + o.t);
       }
-      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      if (o.kind === "spider") drawBlend(SPR.walk.spider, clock * WALK_FPS.spider + o.t * 3, fr => { const hh = w * fr.naturalHeight / fr.naturalWidth; ctx.drawImage(fr, -w / 2, -hh / 2, w, hh); });
+      else ctx.drawImage(im, -w / 2, -h / 2, w, h);
       ctx.restore();
       return;
     }
@@ -850,35 +860,43 @@
       return;
     }
     const f = FLY[o.kind], frames = SPR.fly[o.kind];
-    const im = frames[Math.floor((clock * f.fps + o.t * 3) % 6)];
-    if (!im || !im.naturalWidth) return;
-    const w = f.w * PPU, h = w * im.naturalHeight / im.naturalWidth;
+    if (!frames[0].naturalWidth) return;
+    const w = f.w * PPU;
     ctx.save();
     ctx.translate(sx(o.x), sy(yy));
     if (f.left ? o.vx > 0 : false) ctx.scale(-1, 1);         // 왼쪽을 보는 그림은 오른쪽으로 날 때 뒤집음
-    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    ctx.rotate(Math.sin(clock * 2 + o.t) * 0.05);           // 날며 몸이 살짝 기울어집니다
+    drawBlend(frames, clock * f.fps + o.t * 3, im => { const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -w / 2, -h / 2, w, h); });
     ctx.restore();
   }
+  let sqCycle = null;
   function squirrelFrame() {
+    sqCycle = null;
     const pick = im => skinPilot ? pilotOf(im) : im;
     if (P.hitT !== null) return pick(SPR.stun);
-    if (P.jet > 0) return pick(SPR.wingA[Math.floor(clock * 12) % SPR.wingA.length]);
+    if (P.jet > 0) { sqCycle = [SPR.wingA, clock * 12]; return pick(SPR.wingA[Math.floor(clock * 12) % SPR.wingA.length]); }
     if (P.vy > 3 && P.jet <= 0) return pick(SPR.up);
     if (P.vy < -4 && P.jet <= 0) return pick(SPR.fall);
-    if (Math.abs(P.vy) < 4 && Math.abs(P.vx) > 0.5) return pick(SPR.run[Math.floor(P.runT) % SPR.run.length]);
+    if (Math.abs(P.vy) < 4 && Math.abs(P.vx) > 0.5) { sqCycle = [SPR.run, P.runT]; return pick(SPR.run[Math.floor(P.runT) % SPR.run.length]); }
     return pick(SPR.idle);
   }
   function drawSquirrel() {
     const im = squirrelFrame();
     if (!im.width) return;
-    const s = SQ_SCALE, cx = sx(P.x), fy = sy(P.y);
+    const s = SQ_SCALE, cx = sx(P.x);
+    const running = sqCycle && sqCycle[0] === SPR.run;
+    const fy = sy(P.y) - (running ? Math.abs(Math.sin(P.runT * 1.2)) * 0.035 * PPU : 0);   // 달릴 때 몸이 통통 튐
     ctx.save();
     ctx.translate(cx, fy);
+    if (P.hitT === null) ctx.rotate(clamp(P.vx * 0.018, -0.14, 0.14) - clamp(P.vy * 0.011, -0.14, 0.14) * P.face);   // 가는 쪽으로 기울고, 오를 땐 코를 듦
     if (P.hitT !== null) ctx.rotate(Math.sin(clock * 10) * 0.35);
     ctx.scale(1 + P.sq * 0.12, 1 - P.sq * 0.18);
     if (P.face < 0) ctx.scale(-1, 1);          // 그림은 오른쪽을 보고 있습니다
     // 그림 안에서 몸통 가운데(x 128)와 발 끝(y 236)을 발 위치에 맞춥니다
-    ctx.drawImage(im, -128 * s, -236 * s, 256 * s, 256 * s);
+    if (sqCycle) {
+      const cyc = sqCycle[0], pos = sqCycle[1];
+      drawBlend(cyc, pos, fr => ctx.drawImage(skinPilot ? pilotOf(fr) : fr, -128 * s, -236 * s, 256 * s, 256 * s));
+    } else ctx.drawImage(im, -128 * s, -236 * s, 256 * s, 256 * s);
     ctx.restore();
     if (P.shield) {
       ctx.save();
