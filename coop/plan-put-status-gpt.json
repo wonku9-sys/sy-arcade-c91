@@ -1,0 +1,66 @@
+{
+ "_설명": "GPT용 현황 메모를 협력 폴더에 올립니다. 같은 이름의 파일이 있으면 건너뜁니다.",
+ "mkcol": [],
+ "put": [
+  {
+   "local": "coop/2026-12-03_Claude-to-GPT_현황과다음작업.txt",
+   "remote": "004 게임폴더/00 협력/2026-12-03_Claude-to-GPT_현황과다음작업.txt"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run01.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run01.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run02.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run02.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run03.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run03.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run04.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run04.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run05.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run05.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run06.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run06.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run07.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run07.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run08.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run08.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA1.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA2.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA3.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA4.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/wingA5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/wingA5.png"
+  },
+  {
+   "local": "coop/gemini-원본/다람쥐_달리기날개_원본시트2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/다람쥐_달리기날개_원본시트2.png"
+  }
+ ]
+}

@@ -44,7 +44,8 @@
   const ART = {
     idle: "squirrel2/idle.png", up: "squirrel2/up.png", fall: "squirrel2/fall.png", stun: "squirrel2/stun.png",
     wingUp: "squirrel2/wing_up.png", wingRun: "squirrel2/wing_run.png",
-    run: Array.from({ length: 16 }, (_, i) => `squirrel2/run${String(i + 1).padStart(2, "0")}.png`),
+    wingA: Array.from({ length: 5 }, (_, i) => `squirrel2/wingA${i + 1}.png`),
+    run: Array.from({ length: 8 }, (_, i) => `squirrel2/run${String(i + 1).padStart(2, "0")}.png`),
     foe: { spider: "foe/spider.png", cone: "foe/cone.png", beetle: "foe/beetle.png", worm: "foe/worm.png", snail: "foe/snail.png", fairy: "foe/fairy.png" },
     acorn: "item/gold.png", shield: "item/shield.png", wings: "item/wings.png",
     trunk: "tree/trunk_bark.jpg",
@@ -64,7 +65,7 @@
   const loadImg = path => { const im = new Image(); im.src = ART_DIR + path; ALL_IMGS.push(im); return im; };
   const SPR = {
     idle: loadImg(ART.idle), up: loadImg(ART.up), fall: loadImg(ART.fall), stun: loadImg(ART.stun),
-    wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun),
+    wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun), wingA: ART.wingA.map(loadImg),
     run: ART.run.map(loadImg),
     foe: Object.fromEntries(Object.entries(ART.foe).map(([k, v]) => [k, loadImg(v)])),
     walk: Object.fromEntries(["spider","beetle","worm","snail"].map(k => [k, Array.from({ length: 6 }, (_, i) => loadImg(`foe_anim/${k}_${i + 1}.png`))])),
@@ -811,7 +812,7 @@
   function squirrelFrame() {
     const pick = im => skinPilot ? pilotOf(im) : im;
     if (P.hitT !== null) return pick(SPR.stun);
-    if (P.jet > 0) return pick(P.vy > 1 ? SPR.wingUp : SPR.wingRun);
+    if (P.jet > 0) return pick(SPR.wingA[Math.floor(clock * 12) % SPR.wingA.length]);
     if (P.vy > 3 && P.jet <= 0) return pick(SPR.up);
     if (P.vy < -4 && P.jet <= 0) return pick(SPR.fall);
     if (Math.abs(P.vy) < 4 && Math.abs(P.vx) > 0.5) return pick(SPR.run[Math.floor(P.runT) % SPR.run.length]);
