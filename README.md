@@ -11,7 +11,7 @@
 | 프리즘 벽돌깨기 | `arcade/brick.html` |
 | 오목 | `arcade/omok.html` |
 | 중력 슬링샷 | `arcade/squadron.html` |
-| 루미의 별빛 점프 | `arcade/sky-hopper.html` |
+| 다람쥐의 별빛 점프 | `arcade/sky-hopper.html` |
 
 시작 화면은 `arcade/index.html`입니다.
 
