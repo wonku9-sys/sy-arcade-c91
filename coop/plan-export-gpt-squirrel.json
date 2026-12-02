@@ -1,0 +1,8 @@
+{
+  "_설명": "GPT가 올린 다람쥐 동작 시트 3장을 가져옵니다. NAS는 읽기만 합니다.",
+  "export": [
+    {"from": "004 게임폴더/00 협력/GPT-결과/다람쥐동작/starlight_squirrel_run_01.png", "to": "GPT-결과/다람쥐동작/run.png"},
+    {"from": "004 게임폴더/00 협력/GPT-결과/다람쥐동작/starlight_squirrel_flight_jump_01.png", "to": "GPT-결과/다람쥐동작/flight.png"},
+    {"from": "004 게임폴더/00 협력/GPT-결과/다람쥐동작/starlight_squirrel_idle_land_hit_01.png", "to": "GPT-결과/다람쥐동작/idle.png"}
+  ]
+}
