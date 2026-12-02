@@ -48,6 +48,7 @@
     foe: { spider: "foe/spider.png", cone: "foe/cone.png", beetle: "foe/beetle.png", worm: "foe/worm.png", snail: "foe/snail.png", fairy: "foe/fairy.png" },
     acorn: "item/gold.png", shield: "item/shield.png", wings: "item/wings.png",
     trunk: "tree/trunk_bark.jpg",
+    trunks: { spring: "tree2/trunk_spring.jpg", summer: "tree2/trunk_summer.jpg", autumn: "tree2/trunk_autumn.jpg", winter: "tree2/trunk_winter.jpg" },
     season: ["petal1","petal2","petal_pair","leaf_oak","leaf_maple_green","leaf_round","maple_red","maple_orange","ginkgo","oak_dry","snow_crystal","snowball"],
     branch: { normal: "tree/branch_normal.png", ice: "tree/branch_ice.png", crumble: "tree/branch_crumble.png", spring: "tree/branch_spring.png" },
     bg: { night: "bg/night.jpg", spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg" },
@@ -66,9 +67,12 @@
     wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun),
     run: ART.run.map(loadImg),
     foe: Object.fromEntries(Object.entries(ART.foe).map(([k, v]) => [k, loadImg(v)])),
+    walk: Object.fromEntries(["spider","beetle","worm","snail"].map(k => [k, Array.from({ length: 6 }, (_, i) => loadImg(`foe_anim/${k}_${i + 1}.png`))])),
     fly: Object.fromEntries(Object.keys(FLY).map(k => [k, Array.from({ length: 6 }, (_, i) => loadImg(`foe_anim/${k}_${i + 1}.png`))])),
     acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings), fairy: loadImg("foe/fairy.png"),
     trunk: loadImg(ART.trunk),
+    trunks: Object.fromEntries(Object.entries(ART.trunks).map(([k, v]) => [k, loadImg(v)])),
+    bran: Object.fromEntries(["swing", "crumble", "spring", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
     season: Object.fromEntries(ART.season.map(n => [n, loadImg(`season/${n}.png`)])),
     branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
@@ -289,6 +293,7 @@
     P.landT = 0;
     P.sq = clamp(impact / 18, 0.3, 1);
     if (pl.kind === "ice") P.ice = 0.9;
+    if (pl.kind === "spring") pl.boing = 0.4;
     if (pl.kind === "crumble" && pl.fuse < 0) pl.fuse = 0.35;
     // 이미 올라온 높이보다 낮은 가지에서는 점수·콤보가 오르지 않습니다 (제자리 점프로 점수 쌓기 방지)
     if (pl.y <= P.topLand + 0.01) {
@@ -467,6 +472,7 @@
     for (let i = platforms.length - 1; i >= 0; i--) {
       const pl = platforms[i];
       if (pl.kind === "swing") pl.dx = Math.sin(clock * pl.speed + pl.phase) * pl.amp;
+      if (pl.boing > 0) pl.boing -= dt;
       if (pl.fuse > 0) {
         pl.fuse -= dt;
         if (pl.fuse <= 0) { pl.broken = true; burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 12, 3, 8); }
@@ -609,7 +615,7 @@
   }
   function drawTrunks() {
     const wpx = TRUNK_HALF * 2 * PPU;
-    const im = SPR.trunk;
+    const im = SPR.trunks[bgTo] && SPR.trunks[bgTo].naturalWidth ? SPR.trunks[bgTo] : SPR.trunk;
     for (let ti = 0; ti < TRUNK_X.length; ti++) {
       const tx = TRUNK_X[ti];
       const left = sx(tx - TRUNK_HALF);
@@ -618,11 +624,16 @@
       if (im.naturalWidth) {
         // 그림 한 장은 위아래가 이어지는 타일입니다. 줄기마다 시작 위치와 좌우를 달리해 같은 무늬가 나란히 보이지 않게 합니다.
         const tileH = wpx * im.naturalHeight / im.naturalWidth;         // 화면에서 타일 한 장의 높이(px)
-        const off = ((camY * PPU) + ti * tileH * 0.37) % tileH;
+        const per = tileH * 2, off = ((((camY * PPU) + ti * tileH * 0.37) % per) + per) % per;
         ctx.save();
         ctx.beginPath(); ctx.rect(left, 0, wpx, H); ctx.clip();
         if (ti === 1) { ctx.translate(left + wpx, 0); ctx.scale(-1, 1); ctx.translate(-left, 0); }
-        for (let y = H + off - tileH; y > -tileH; y -= tileH) ctx.drawImage(im, left, y, wpx, tileH + 1);
+        // 위아래로 한 장씩 뒤집어 이으면 이음새가 보이지 않습니다
+        let k = 0;
+        for (let y = H + off - tileH; y > -tileH; y -= tileH, k++) {
+          if (k % 2) { ctx.save(); ctx.translate(0, y + tileH); ctx.scale(1, -1); ctx.drawImage(im, left, 0, wpx, tileH + 1); ctx.restore(); }
+          else ctx.drawImage(im, left, y, wpx, tileH + 1);
+        }
         ctx.restore();
       }
       if (TINT[bgTo]) { ctx.fillStyle = TINT[bgTo]; ctx.fillRect(left, 0, wpx, H); }
@@ -649,9 +660,19 @@
   const BRANCH_META = {
     normal: { w: 480, h: 68, top: 7.0, body: 47.6 }, ice: { w: 480, h: 82, top: 10.6, body: 55.1 },
     crumble: { w: 480, h: 83, top: 6.7, body: 63.3 }, spring: { w: 480, h: 79, top: 7.5, body: 61.6 },
+    swingA: { h: 138, top: 72, body: 33 }, crumbleA: { h: 82, top: 9, body: 42 }, springA: { h: 120, top: 70, body: 42 }, iceA: { h: 54, top: 10, body: 37 },
   };
-  function drawBranchSprite(kind, x0, x1, rootLeft, top, jig) {
-    const im = SPR.branch[kind], m = BRANCH_META[kind];
+  // 움직임 그림: 흔들림·부서짐·탄력·반짝임을 가지 상태에 맞춰 고릅니다
+  function branchAnim(pl, sk) {
+    const set = SPR.bran;
+    if (pl.kind === "swing") return [set.swing[Math.min(3, Math.floor((Math.sin(clock * pl.speed + pl.phase) + 1) * 2))], "swingA"];
+    if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : 0], "crumbleA"];
+    if (pl.kind === "spring") return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 2 : 1) : 0], "springA"];
+    if (sk === "ice") return [set.ice[Math.floor(clock * 2.5 + pl.phase) % 4], "iceA"];
+    return null;
+  }
+  function drawBranchSprite(kind, x0, x1, rootLeft, top, jig, anim) {
+    const im = anim ? anim[0] : SPR.branch[kind], m = BRANCH_META[anim ? anim[1] : kind];
     if (!im || !im.naturalWidth) return false;
     const len = Math.abs(x1 - x0), left = Math.min(x0, x1) + jig;
     const sy1 = (0.30 * PPU) / m.body;                 // 몸통 두께를 0.30m로 맞춤
@@ -672,6 +693,11 @@
     const kind = pl.kind;
     {
       const sk = kind === "swing" ? "normal" : kind === "normal" && bgTo === "winter" ? "ice" : kind;
+      const an = pl.free.length ? branchAnim(pl, sk) : null;
+      if (an && an[0] && an[0].naturalWidth) {
+        drawBranchSprite(sk, a1, a2, pl.free[0] === pl.bx2, sy(pl.y + pl.drop), 0, an);
+        return;
+      }
       if (SPR.branch[sk] && SPR.branch[sk].naturalWidth) {
         const sTop = sy(pl.y + pl.drop);
         if (!pl.free.length) {   // 시작 가지: 양쪽 기둥에서 가운데로 뻗은 두 가지
@@ -723,8 +749,10 @@
       for (const tip of pl.free) drawLeaves(sx(tip + pl.dx) + jig, top);
     }
   }
+  const WALK_FPS = { beetle: 9, worm: 6, snail: 5, spider: 6 };
   function drawBeetle(b) {
-    const im = SPR.foe[b.skin], W0 = WALKERS[b.skin].w;
+    const wf = SPR.walk[b.skin], W0 = WALKERS[b.skin].w;
+    const im = wf[Math.floor(clock * WALK_FPS[b.skin] + Math.abs(b.x) * 2) % 6];
     if (!im || !im.naturalWidth) return;
     const w = W0 * PPU, h = w * im.naturalHeight / im.naturalWidth;
     ctx.save();
@@ -755,8 +783,8 @@
   function drawOwl(o) {
     const yy = o.y + (o.dy || 0);
     if (o.kind === "spider" || o.kind === "cone") {
-      const im = SPR.foe[o.kind];
-      if (!im.naturalWidth) return;
+      const im = o.kind === "spider" ? SPR.walk.spider[Math.floor(clock * WALK_FPS.spider + o.t * 3) % 6] : SPR.foe[o.kind];
+      if (!im || !im.naturalWidth) return;
       const w = (o.kind === "spider" ? 0.75 : 0.5) * PPU, h = w * im.naturalHeight / im.naturalWidth;
       ctx.save();
       if (o.kind === "spider") {

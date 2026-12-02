@@ -1,0 +1,273 @@
+{
+ "_설명": "적 걷기 동작, 계절 기둥, 가지 동작, 표시 아이콘을 자료실에 올립니다. 같은 이름은 건너뜁니다.",
+ "mkcol": [
+  "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작",
+  "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일"
+ ],
+ "put": [
+  {
+   "local": "coop/gemini-원본/적동작_원본시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/적동작_원본시트.png"
+  },
+  {
+   "local": "coop/gemini-원본/가지동작_원본시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/가지동작_원본시트.png"
+  },
+  {
+   "local": "coop/gemini-원본/계절기둥_원본시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/계절기둥_원본시트.png"
+  },
+  {
+   "local": "coop/gemini-원본/표시아이콘_원본시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/표시아이콘_원본시트.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/crumble_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/crumble_1.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/crumble_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/crumble_2.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/crumble_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/crumble_3.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/crumble_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/crumble_4.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/ice_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/ice_1.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/ice_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/ice_2.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/ice_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/ice_3.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/ice_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/ice_4.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/spring_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/spring_1.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/spring_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/spring_2.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/spring_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/spring_3.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/spring_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/spring_4.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/swing_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/swing_1.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/swing_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/swing_2.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/swing_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/swing_3.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/swing_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/swing_4.png"
+  },
+  {
+   "local": "arcade/art/towers/tree2/trunk_autumn.jpg",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/trunk_autumn.jpg"
+  },
+  {
+   "local": "arcade/art/towers/tree2/trunk_spring.jpg",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/trunk_spring.jpg"
+  },
+  {
+   "local": "arcade/art/towers/tree2/trunk_summer.jpg",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/trunk_summer.jpg"
+  },
+  {
+   "local": "arcade/art/towers/tree2/trunk_winter.jpg",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/12 계절 기둥과 가지 동작/trunk_winter.jpg"
+  },
+  {
+   "local": "arcade/art/towers/icons2/acorn.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/acorn.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/arrow_up.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/arrow_up.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/boots.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/boots.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/clover.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/clover.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/compass.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/compass.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/gear.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/gear.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/heart.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/heart.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/home.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/home.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/hourglass.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/hourglass.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/key.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/key.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/magnet.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/magnet.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/pause.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/pause.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/restart.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/restart.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/shield.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/shield.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/sound_off.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/sound_off.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/sound_on.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/sound_on.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/star.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/star.png"
+  },
+  {
+   "local": "arcade/art/towers/icons2/trophy.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/13 표시 아이콘 통일/trophy.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/spider_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/spider_1.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/spider_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/spider_2.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/spider_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/spider_3.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/spider_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/spider_4.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/spider_5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/spider_5.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/spider_6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/spider_6.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/beetle_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/beetle_1.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/beetle_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/beetle_2.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/beetle_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/beetle_3.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/beetle_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/beetle_4.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/beetle_5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/beetle_5.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/beetle_6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/beetle_6.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/worm_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/worm_1.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/worm_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/worm_2.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/worm_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/worm_3.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/worm_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/worm_4.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/worm_5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/worm_5.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/worm_6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/worm_6.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/snail_1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/snail_1.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/snail_2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/snail_2.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/snail_3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/snail_3.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/snail_4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/snail_4.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/snail_5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/snail_5.png"
+  },
+  {
+   "local": "arcade/art/towers/foe_anim/snail_6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/9 적 날갯짓/snail_6.png"
+  }
+ ]
+}
