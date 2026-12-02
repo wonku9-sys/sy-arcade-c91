@@ -1,0 +1,110 @@
+{
+  "_설명": "아이템·표시 아이콘·장애물 소품 그림을 '나무 점프 그림 자료실'에 종류별로 올립니다. 같은 이름이 있으면 건너뜁니다.",
+  "mkcol": [
+    "004 게임폴더/나무 점프 그림 자료실/6 아이템",
+    "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘",
+    "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품"
+  ],
+  "put": [
+    {
+      "local": "coop/gemini-원본/아이템과아이콘_원본시트.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/아이템과아이콘_원본시트.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/gold_acorn.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/gold_acorn.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/honey.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/honey.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/magnet.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/magnet.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/hourglass.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/hourglass.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/clover.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/clover.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/star.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/star.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/heart.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/heart.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/shield_blue.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/shield_blue.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/feather.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/feather.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/magic_berry.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/magic_berry.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/potion.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/potion.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/key.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/6 아이템/key.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/icon_acorn.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘/icon_acorn.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/icon_heart.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘/icon_heart.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/icon_shield.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘/icon_shield.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/icon_boots.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘/icon_boots.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/icon_star.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘/icon_star.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/icon_clock.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/7 표시 아이콘/icon_clock.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/pinecones.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품/pinecones.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/twigs.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품/twigs.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/bark_pieces.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품/bark_pieces.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/thorn_vine.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품/thorn_vine.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/honeycomb.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품/honeycomb.png"
+    },
+    {
+      "local": "arcade/art/towers/item2/dry_leaf.png",
+      "remote": "004 게임폴더/나무 점프 그림 자료실/4 장애물·소품/dry_leaf.png"
+    }
+  ]
+}
