@@ -553,9 +553,13 @@
         }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
-        burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
-        tone(880, 0.2, "triangle", 1320);
-        banner("요정의 축복! 보호막과 도토리 3개", "#ffd0f0");
+        burst(it.x, it.y, "#ffd0f0", 26, 4, 2);
+        tone(880, 0.2, "triangle", 1320); tone(1320, 0.25, "sine", 1760, 0.12);
+        P.fairyT = 3.2; P.fairyFlash = 0.6; P.fairyRing = 0;                        // 요정이 다람쥐 곁을 돌며 반짝이고, 화면이 환해집니다
+        const wish = Math.floor(Math.random() * 3);                                  // 요정의 소원: 날개 신발 / 완전 회복 / 도토리 비
+        if (wish === 0) { P.jet = Math.max(P.jet, 4); banner("요정의 소원: 날개 신발! 쭉쭉 올라가요", "#ffd0f0"); }
+        else if (wish === 1) { heal(100); P.inv = Math.max(P.inv, 3); banner("요정의 소원: 에너지 가득 + 3초 무적!", "#ffd0f0"); }
+        else { for (let i = 0; i < 9; i++) addItem("acorn", P.x + rand(-1.8, 1.8), P.y + 1.2 + i * 0.7); banner("요정의 소원: 도토리 비!", "#ffd0f0"); }
       } else if (it.type === "glide") {
         burst(it.x, it.y, "#aef0c0", 18, 4, 2);
         startGlide();
@@ -622,6 +626,7 @@
       }
       return;
     }
+    if (P.fairyT > 0) { P.fairyT -= dt; if (P.fairyFlash > 0) P.fairyFlash -= dt; P.fairyRing = (P.fairyRing || 0) + dt; }
     P.jet = Math.max(0, P.jet - dt); P.helper = Math.max(0, (P.helper || 0) - dt);
     if (P.rocket > 0) { P.rocket -= dt; if (Math.random() < dt * 90) spark(P.x + rand(-0.15, 0.15), P.y - 0.2, rand(-0.4, 0.4), -rand(1, 3), 0, "#fff3c0", 0.5, 3, "dot"); }
     P.inv = Math.max(0, P.inv - dt);
@@ -1684,6 +1689,22 @@
     for (const b of beetles) if (b.alive) drawBeetle(b);
     for (const it of items) if (it.alive) { if (it.given && clock - it.given > 2.4) { it.alive = false; continue; } drawItem(it); }
     for (const o of owls) if (o.alive) drawOwl(o);
+    if (P.fairyT > 0) {                                                      // 요정이 다람쥐 둘레를 돌며 날개를 팔랑이고 빛 가루를 뿌립니다
+      const a = clock * 4.2, fx = sx(P.x) + Math.cos(a) * 0.75 * PPU, fy = sy(P.y + 0.55) + Math.sin(a * 1.3) * 0.5 * PPU, wing = Math.abs(Math.sin(clock * 30)) * 0.26 * PPU;
+      const k = Math.min(1, P.fairyT);
+      ctx.save(); ctx.globalAlpha = k;
+      const gl = ctx.createRadialGradient(fx, fy, 1, fx, fy, 0.5 * PPU); gl.addColorStop(0, "rgba(255,235,250,0.9)"); gl.addColorStop(1, "rgba(255,200,240,0)");
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(fx, fy, 0.5 * PPU, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(220,240,255,0.85)"; ctx.beginPath(); ctx.ellipse(fx - 0.1 * PPU, fy - 0.05 * PPU, 0.18 * PPU, wing, -0.6, 0, 7); ctx.ellipse(fx + 0.1 * PPU, fy - 0.05 * PPU, 0.18 * PPU, wing, 0.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(fx, fy, 0.07 * PPU, 0, 7); ctx.fill();
+      ctx.restore();
+      if (Math.random() < 0.6) spark(P.x + Math.cos(a) * 0.75, P.y + 0.55 + Math.sin(a * 1.3) * 0.5, rand(-0.4, 0.4), -rand(0.1, 0.5), 0.6, "#ffd8f4", 0.7, 2.6, "dot");
+      if (P.fairyRing < 0.8) {                                                                 // 퍼져 나가는 빛의 고리
+        const rr = P.fairyRing / 0.8; ctx.save(); ctx.globalAlpha = (1 - rr) * 0.8; ctx.strokeStyle = "#ffe6f8"; ctx.lineWidth = 5 * (1 - rr) + 1;
+        ctx.beginPath(); ctx.arc(sx(P.x), sy(P.y + 0.5), rr * 3.2 * PPU, 0, 7); ctx.stroke(); ctx.restore();
+      }
+      if (P.fairyFlash > 0) { ctx.save(); ctx.globalAlpha = P.fairyFlash / 0.6 * 0.45; ctx.fillStyle = "#fff0fa"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    }
     if (P.swing) {                                                           // 빙글빙글: 늘어난 긴 팔, 잔상, 바람 소리 줄
       const sw = P.swing, ax = sx(sw.x), ay = sy(sw.y + 0.25), px = sx(P.x), py = sy(P.y);
       ctx.save(); ctx.lineCap = "round";
