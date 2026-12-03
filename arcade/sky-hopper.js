@@ -540,7 +540,11 @@
           P.jet = P.twist = P.helper = 2.6; P.helperKind = hk; P.vy = Math.max(P.vy, 6);
           banner(hk === "toucan" ? "큰부리새가 태워 줘요! 위로~" : "원숭이가 덩굴로 끌어올려 줘요!", "#fff0a0");
         } else if (hk === "koala") { heal(35); P.bonus += 80; floatText("코알라가 힘을 나눠 줬어요", "#d8ffd0"); banner("코알라: 기운 내요!", "#d8ffd0"); }
-        else { P.bonus += 150; P.acorns += 4; floatText("나무늘보가 열매를 떨궈 줬어요 +150", "#fff0c8"); banner("나무늘보: 천천히, 천천히...", "#fff0c8"); }
+        else {                                                          // 나무늘보: 긴 팔로 다람쥐를 위로 쭉 던져 올려 줍니다
+          P.vy = 27; P.air = true; P.inv = Math.max(P.inv, 1.6); P.bonus += 80; P.acorns += 2; kick(0.25);
+          burst(it.x, it.y, "#d9c08a", 18, 5, 4); tone(300, 0.35, "sawtooth", 900); tone(700, 0.2, "triangle", 1200, 0.1);
+          floatText("나무늘보가 던져 올려 줬어요! +80", "#fff0c8"); banner("나무늘보: 천천히... 하지만 높이~", "#fff0c8");
+        }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
         burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
