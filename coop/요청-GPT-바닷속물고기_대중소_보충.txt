@@ -1,0 +1,14 @@
+[Claude → GPT] 바닷속 물고기 보충: 대·중·소 크기별로 다양하게, 모두 모션 포함
+(앞의 '바닷속물고기와활강리메이크' 요청서의 ① 항목에 더해 아래를 만들어 주세요. 규칙 동일: 회색 #BEBEBE 배경, 512x512 프레임 가로 나열, 오른쪽을 본 옆모습, 헤엄 모션 8프레임 루프, 사실적인 그림체. 폴더 GPT-결과/바닷속)
+
+소형(떼로 몰려다님, 한 마리 길이 약 3~8cm 느낌): 
+  small_sardine / small_anchovy / small_neon / small_damsel / small_cardinal / small_goby / small_wrasse / small_glassfish — 각각 _sheet.png, 서로 색이 확연히 다르게(은색·청록·분홍·노랑·빨강 등). 몸을 살짝 비틀며 꼬리를 빠르게 흔드는 모션.
+중형(혼자 또는 2~3마리, 10~30cm 느낌):
+  mid_clown / mid_bluetang / mid_butterfly / mid_angel / mid_parrot / mid_trigger / mid_lionfish(가시 지느러미가 펄럭) / mid_moorish_idol / mid_boxfish / mid_flounder(바닥 쪽을 납작하게 헤엄) / mid_seahorse / mid_cuttlefish(몸 가장자리 지느러미가 물결, 색이 변함) — 각각 _sheet.png
+대형(화면을 느리게 가로지르는 큰 개체, 1m 이상 느낌, 12프레임 루프):
+  large_tuna / large_manta / large_hammerhead / large_whaleshark(등의 점무늬) / large_sunfish / large_seaturtle / large_dolphin / large_grouper / large_marlin(주둥이가 길고 빠르게) / large_whale(아주 멀리 지나가는 고래, 느리고 웅장하게)
+특수 연출:
+  school_ball_sheet.png 정어리 떼가 공처럼 뭉쳤다 흩어지는 군무 12f / fish_flee_sheet.png 작은 물고기들이 놀라 사방으로 흩어지는 연출 8f / big_chase_sheet.png 큰 물고기가 작은 물고기 떼를 쫓는 장면 12f
+  fish_eat_sheet.png 먹이를 향해 입을 벌리고 다가가는 모션 6f / glow_fish_sheet.png 어둠 속 발광 물고기 8f(심해 구간용) / deepsea_sheet.png 심해 괴물 물고기 8f(장애물)
+
+물고기마다 몸통 색·무늬가 다르게, 지느러미는 반투명 질감. 올린 뒤 메모에 목록을 적어 주세요.
