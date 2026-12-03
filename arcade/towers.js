@@ -1967,7 +1967,15 @@ if (typeof window !== "undefined") (() => {
           ctx.beginPath(); ctx.ellipse(e.dive.endX, e.dive.endY + 16, 14 + 14 * k, 5 + 2 * k, 0, 0, Math.PI * 2); ctx.fill();
         }
       }
-      if (!drawArt(owlImg, e.x, e.y, 70)) {
+      // 날갯짓 그림이 없을 때도 날아다니는 느낌이 나도록 몸을 늘였다 줄이고 위아래로 출렁이게 한다 (날갯짓 그림이 오면 그 그림이 우선)
+      const fl = reduced.matches || e.stun > 0 ? 0 : Math.sin(time * (e.dive ? 18 : 9));
+      ctx.save();
+      ctx.translate(e.x, e.y - fl * 3);
+      ctx.scale(1 + fl * 0.1, 1 - fl * 0.08);
+      ctx.rotate(fl * 0.05 * (e.vx > 0 ? 1 : -1));
+      const owlOk = drawArt(owlImg, 0, 0, 70);
+      ctx.restore();
+      if (!owlOk) {
         oval(e.x - 27, e.y - 5, 31, 11, "#8e543a", 0.39 + flap * 0.018); oval(e.x + 27, e.y - 5, 31, 11, "#8e543a", -0.39 - flap * 0.018);
         oval(e.x, e.y, 19, 24, "#ae7250"); oval(e.x, e.y - 5, 16, 14, "#e2bc86");
         for (const side of [-1, 1]) { oval(e.x + 6 * side, e.y - 8, 5, 5, "#ffd785"); oval(e.x + 6 * side, e.y - 8, 2, 2, "#2b2431"); }
