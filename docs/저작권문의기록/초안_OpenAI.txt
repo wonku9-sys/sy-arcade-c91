@@ -1,0 +1,11 @@
+받는곳: OpenAI Support (help.openai.com 문의 양식) / support@openai.com
+제목: Commercial use of ChatGPT/DALL·E-generated images in an iOS game (App Store)
+
+Hello,
+We are an independent developer planning to publish a mobile game on the Apple App Store. Some game art was generated with ChatGPT image generation (account: <계정>), based on text prompts and, in some cases, on our own reference images.
+Please confirm in writing:
+1. That we own, or may freely use commercially, the output images under the current Terms of Use / Service Terms.
+2. Whether any restrictions apply to App Store distribution or to selling the app.
+3. Whether the C2PA metadata embedded in the images may or must be kept in the shipped app.
+4. Whether there is any indemnity or claim process if a third party alleges infringement.
+Please reply by email so we can keep the record. Thank you.

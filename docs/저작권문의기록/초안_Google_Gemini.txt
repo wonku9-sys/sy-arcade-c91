@@ -1,0 +1,7 @@
+받는곳: Google Gemini Apps support (support.google.com/gemini 의견·문의) 
+제목: Commercial use of Gemini-generated images in an iOS game (App Store)
+
+Hello,
+We plan to publish a mobile game on the Apple App Store using images generated with Gemini (account: <계정>), some derived from our own reference images (SynthID/C2PA markers present).
+Please confirm in writing: (1) commercial use is permitted under current terms; (2) no restriction on app distribution/sale; (3) whether SynthID/metadata markers must remain; (4) the process if a third party raises an infringement claim.
+Please reply by email so we can keep the record. Thank you.
