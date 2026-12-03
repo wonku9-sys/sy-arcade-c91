@@ -348,8 +348,32 @@
     if (!sfxOn) return;
     try {
       const A = window.AudioContext || window.webkitAudioContext;
-      if (A) { ac ??= new A(); if (ac.state === "suspended") ac.resume().catch(() => {}); }
+      if (A) { ac ??= new A(); if (ac.state === "suspended") ac.resume().catch(() => {}); loadSfx(); }
     } catch {}
+  }
+  /* ---- 샘플 효과음 (Kenney CC0, arcade/audio/CREDITS.txt) : 없거나 못 읽으면 합성음으로 대체됩니다 ---- */
+  const SFX_GROUPS = {
+    land: ["land1", "land2", "land3"], step_g: ["step_g1", "step_g2", "step_g3"], step_s: ["step_s1", "step_s2"], perfect: ["perfect"], edge: ["edge"],
+    spring: ["spring"], crack: ["crack"], break: ["break"], ice: ["ice"], acorn: ["acorn"], fruit: ["fruit"], nest: ["nest"], hurt: ["hurt"], die: ["die"],
+    stomp: ["stomp"], bell: ["bell"], check: ["check"], click: ["click"], select: ["select"], back: ["back"], puff: ["puff"], splat: ["splat"], burr: ["burr"], thud: ["thud"],
+  };
+  const sfxBuf = {}; let sfxLoading = false;
+  function loadSfx() {
+    if (sfxLoading || !ac) return; sfxLoading = true;
+    for (const n of new Set(Object.values(SFX_GROUPS).flat())) {
+      try { fetch(`audio/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b)).then(buf => { sfxBuf[n] = buf; }).catch(() => {}); } catch {}
+    }
+  }
+  function sfx(group, vol = 1, rate = 1) {                                   // 재생했으면 true, 소리 파일이 아직 없으면 false(합성음 사용)
+    if (!sfxOn || !ac || ac.state !== "running") return false;
+    const list = SFX_GROUPS[group]; if (!list) return false;
+    const b = sfxBuf[list[(Math.random() * list.length) | 0]]; if (!b) return false;
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = rate * (0.94 + Math.random() * 0.12); g.gain.value = vol;
+    src.connect(g); g.connect(ac.destination); src.start(); return true;
+  }
+  function landSfx(pl) {                                                      // 착지: 가지 종류와 계절에 맞는 소리
+    if (pl && pl.kind === "ice") return sfx("ice", 0.7);
+    const ok = sfx("land", 0.75); sfx(seasonAt(P.y) === "winter" ? "step_s" : "step_g", 0.35); return ok;
   }
   function tone(f, d = 0.1, type = "sine", f2 = f, delay = 0) {
     if (!sfxOn || !ac || ac.state !== "running") return;
@@ -413,19 +437,19 @@
     if (pl.kind === "crumble" && pl.fuse < 0) {
       pl.hp = (pl.hp || 1) - 1; pl.crack = 0.3;
       if (pl.hp <= 0) pl.fuse = 0.35;
-      else { tone(200, 0.1, "square", 120); burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 5, 2, 6); floatText(`삐걱! ${pl.hp}번 더 버텨요`, "#ffd9a0"); }
+      else { sfx("crack", 0.8) || tone(200, 0.1, "square", 120); burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 5, 2, 6); floatText(`삐걱! ${pl.hp}번 더 버텨요`, "#ffd9a0"); }
     }
     // 이미 올라온 높이보다 낮은 가지에서는 점수·콤보가 오르지 않습니다 (제자리 점프로 점수 쌓기 방지)
     if (pl.y <= P.topLand + 0.01) {
-      if (pl.kind === "spring") { tone(260, 0.2, "triangle", 780); kick(0.08); }
-      else tone(330, 0.08, "sine", 420);
+      if (pl.kind === "spring") { sfx("spring", 0.8) || tone(260, 0.2, "triangle", 780); kick(0.08); }
+      else landSfx(pl) || tone(330, 0.08, "sine", 420);
       return;
     }
     P.topLand = pl.y;
     const edge = Math.abs(P.x - center) / half;
     burst(P.x, pl.y + 0.05, pl.kind === "ice" ? "#dff4ff" : "#c8a06a", 6, 2, 6);
     if (pl.kind === "spring") {
-      tone(260, 0.2, "triangle", 780);
+      sfx("spring", 0.8) || tone(260, 0.2, "triangle", 780);
       burst(P.x, pl.y + 0.3, "#ff8a5a", 10, 4, 4);
       kick(0.12);
     } else if (edge < 0.28) {
@@ -435,16 +459,16 @@
       P.bonus += bonus;
       floatText(`완벽 x${P.combo} +${bonus}`, "#ffd54a");
       burst(P.x, pl.y + 0.4, "#ffd54a", 14, 3.5, 6);
-      tone(660); tone(880, 0.12, "triangle", 1100, 0.08);
+      landSfx(pl); sfx("perfect", 0.45) || (tone(660), tone(880, 0.12, "triangle", 1100, 0.08));
       kick(0.08);
     } else if (edge > 0.85) {
       P.bonus += 15;
       floatText("아슬아슬! +15", "#9fe8ff");
-      tone(540, 0.08, "sine", 480);
+      landSfx(pl); sfx("edge", 0.6) || tone(540, 0.08, "sine", 480);
     } else {
       if (P.combo >= 3) floatText("콤보 끊김", "#ff9279");
       P.combo = 0;
-      tone(330, 0.12, "sine", 520);
+      landSfx(pl) || tone(330, 0.12, "sine", 520);
     }
   }
 
@@ -456,7 +480,7 @@
     P.landT = 0; P.air = true; P.gliding = false; P.glideLeft = GLIDE_TIME;
     P.bonus += 30;
     burst(b.x, top + 0.1, "#c9b6ff", 16, 4, 6);
-    tone(700, 0.1, "square", 1000);
+    sfx("stomp", 0.9) || tone(700, 0.1, "square", 1000);
     floatText(`${WALKERS[b.skin].name} 처치 +30`, "#d9ccff");
     kick(0.08);
   }
@@ -470,7 +494,7 @@
     P.vy = Math.max(P.vy, 0) + 10.5;
     P.sq = 0.4;
     for (let i = 0; i < 10; i++) spark(P.x + rand(-0.3, 0.3), P.y + 0.1, rand(-1, 1), -rand(1, 3), 0, "#fff3b0", 0.5, 3, "dot");
-    tone(620, 0.12, "triangle", 1100);
+    sfx("puff", 0.7) || tone(620, 0.12, "triangle", 1100);
     floatText(`공중 도약! 에너지 -${AIR_COST}`, "#fff0a0");
   }
   function heal(n) {
@@ -489,7 +513,7 @@
       P.vx = -Math.sign(P.vx || P.face || 1) * 3.5;
       P.combo = 0;
       burst(P.x, P.y + 0.6, "#ff7a7a", 14, 4, 6);
-      tone(240, 0.18, "sawtooth", 100);
+      sfx("hurt", 0.9) || tone(240, 0.18, "sawtooth", 100);
       kick(0.25);
       floatText(`${reason} 에너지 -${dmg}`, "#ff9279");
       return;
@@ -501,7 +525,7 @@
     P.vx = -Math.sign(P.vx || 1) * 3;
     P.combo = 0;
     burst(P.x, P.y + 0.6, "#9b6bff", 16, 4, 6);
-    tone(220, 0.25, "sawtooth", 70);
+    sfx("die", 1) || tone(220, 0.25, "sawtooth", 70);
     kick(0.35);
     floatText(reason, "#ff9279");
   }
@@ -513,19 +537,19 @@
       if (it.type === "acorn") {
         P.acorns++;
         burst(it.x, it.y, "#ffd45a", 14, 3, 4);
-        tone(990, 0.1, "sine", 1480);
+        sfx("acorn", 0.8) || tone(990, 0.1, "sine", 1480);
         floatText("+50 도토리", "#ffe36a");
       } else if (it.type === "fruit") {
         const [nm, pts, ac, sh] = FRUITS[it.kind];
         P.bonus += pts; if (ac) P.acorns += ac; if (sh) P.shield = true;
         heal(sh ? HP_MAX : pts >= 50 ? 25 : 18);
         burst(it.x, it.y, it.kind === "gold_apple" ? "#ffd45a" : "#ff8a7a", 12, 3, 4);
-        tone(820, 0.1, "sine", 1240);
+        sfx("fruit", 0.8) || tone(820, 0.1, "sine", 1240);
         floatText(`${nm} +${pts} · 에너지 회복`, "#ffd6a0");
         if (sh) banner("황금 사과! 보호막", "#ffe36a");
       } else if (it.type === "nest") {
         burst(it.x, it.y, "#f2e6c8", 12, 3, 4);
-        tone(600, 0.15, "triangle", 900);
+        sfx("nest", 0.7) || tone(600, 0.15, "triangle", 900);
         if (it.kind === "empty") {                      // 빈 둥지: 안전하게 쉬어 가는 곳
           P.bonus += 40; P.acorns += 1; heal(10);
           floatText("빈 둥지에서 한숨 돌렸어요 +40", "#fff0c8");
@@ -549,7 +573,7 @@
         if (P.shield) { P.shield = false; burst(it.x, it.y, "#9fe8ff", 12, 4, 5); banner("보호막이 가시를 막았어요"); }
         else {
           hit("밤송이 가시!", 8); P.vy = -17; P.vx = 0; P.inv = Math.max(P.inv, 1.2);
-          burst(it.x, it.y, "#7a9a3a", 14, 5, 6); tone(200, 0.2, "sawtooth", 90); floatText("앗 따가워! 밑으로 뚝~", "#ffb28a");
+          burst(it.x, it.y, "#7a9a3a", 14, 5, 6); sfx("burr", 0.9) || tone(200, 0.2, "sawtooth", 90); floatText("앗 따가워! 밑으로 뚝~", "#ffb28a");
         }
       } else if (it.type === "helper") {              // 착한 동물: 만나면 도와줍니다
         burst(it.x, it.y, "#fff2a8", 16, 4, 3); tone(660, 0.3, "triangle", 1200);
@@ -2092,7 +2116,7 @@
     const m = Math.floor(P.maxY / 100);
     if (m > P.milestone) {
       P.milestone = m;
-      if (m >= 1) { cpY = Math.max(cpY, m * 100); banner(`체크포인트 ${m * 100}m 통과!`, "#ffe08a"); tone(880, 0.12, "triangle", 1320); } 
+      if (m >= 1) { cpY = Math.max(cpY, m * 100); banner(`체크포인트 ${m * 100}m 통과!`, "#ffe08a"); sfx("bell", 0.8); sfx("check", 0.5) || tone(880, 0.12, "triangle", 1320); } 
     }
   }
 
@@ -2190,8 +2214,8 @@
       if (o.type === "acorn" || o.type === "fruit") {
         if (dx < 60 && dy < 60) {
           o.alive = false; G.got++;
-          if (o.type === "acorn") { P.acorns++; floatText("+50 도토리", "#ffe36a"); tone(990, 0.08, "sine", 1480); }
-          else { P.bonus += 50; heal(18); floatText("열매 · 에너지 회복", "#ffd6a0"); tone(820, 0.1, "sine", 1240); }
+          if (o.type === "acorn") { P.acorns++; floatText("+50 도토리", "#ffe36a"); sfx("acorn", 0.8) || tone(990, 0.08, "sine", 1480); }
+          else { P.bonus += 50; heal(18); floatText("열매 · 에너지 회복", "#ffd6a0"); sfx("fruit", 0.8) || tone(820, 0.1, "sine", 1240); }
         }
       } else if (o.type === "ring") {
         if (dx < 85 && dy < 85) {

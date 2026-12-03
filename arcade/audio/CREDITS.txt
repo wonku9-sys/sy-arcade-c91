@@ -1,0 +1,7 @@
+효과음 출처 (모두 저작권 없음, CC0 1.0 퍼블릭 도메인, 상업적 이용 가능, 표기 의무 없음)
+
+- Kenney "Impact Sounds" (www.kenney.nl) — CC0 1.0
+- Kenney "Interface Sounds" (www.kenney.nl) — CC0 1.0
+받은 곳: GitHub 이식본 Boyquotes/kenney-impact-sounds-for-godot, Calinou/kenney-interface-sounds (원본 라이선스 파일에 CC0 명시 확인)
+파일은 mp3로 변환하고 길이와 음량만 조정했습니다.
+https://creativecommons.org/publicdomain/zero/1.0/
