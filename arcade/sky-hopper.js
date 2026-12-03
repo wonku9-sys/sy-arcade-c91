@@ -692,12 +692,27 @@
           if (o.outT <= 0) {
             o.out--; o.outT = 0.28;
             const dir = P.x < o.x ? -1 : 1, f = FLY.wasp;
-            owls.push({ kind: "wasp", x: o.x, y: o.y, vx: dir * rand(f.vx[0], f.vx[1]) * 0.9, t: rand(0, 6), t2: 0, dy: 0, hx: f.hx, hy: f.hy, alive: true });
+            owls.push({ kind: "wasp", x: o.x, y: o.y, vx: dir * rand(f.vx[0], f.vx[1]) * 0.9, t: rand(0, 6), t2: 0, dy: 0, hx: f.hx, hy: f.hy, alive: true, homing: 3.2 + rand(0, 0.8) });
             tone(900 + rand(0, 300), 0.08, "square", 500);
           }
         }
       }
-      else { o.x += o.vx * dt; o.dy = FLY[o.kind].wob(o.t2 + o.t); }
+      else {
+        o.x += o.vx * dt; o.dy = FLY[o.kind].wob(o.t2 + o.t);
+        if (o.kind === "wasp" && o.homing !== undefined && mode === "playing") {            // 벌집에서 나온 벌: 잠깐 다람쥐를 쫓아오다가 포기하고 날아갑니다
+          if (o.homing > 0) {
+            o.homing -= dt;
+            const dx = P.x - o.x, dy = P.y + 0.4 - (o.y + o.dy), d = Math.hypot(dx, dy) || 1, sp = 2.9;
+            o.vx += (dx / d * sp - o.vx) * Math.min(1, 3 * dt); o.y += dy / d * sp * dt * 0.9;
+          } else { o.y += 2.4 * dt; o.vx *= 1 + 0.5 * dt; }
+        }
+        if (mode === "playing" && (o.kind === "crow" || o.kind === "owl")) {      // 새는 다람쥐를 따라 높이를 맞추며 쫓아오다가, 잠시 뒤 포기하고 날아갑니다
+          const toward = (P.x - o.x) * o.vx > 0, d = Math.abs(P.x - o.x);
+          if (o.chase === undefined && toward && d < 3.6 && Math.abs(P.y - o.y) < 5) { o.chase = o.eagle ? 2.6 : 2.0; tone(o.kind === "crow" ? 1300 : 420, 0.25, "sawtooth", o.kind === "crow" ? 700 : 300); banner(o.eagle ? "독수리가 노려봅니다!" : o.kind === "crow" ? "까마귀가 쫓아와요!" : "올빼미가 쫓아와요!", "#ffd070"); }
+          if (o.chase > 0) { o.chase -= dt; const tgt = P.y + 0.3 - (o.y + o.dy); o.y += Math.max(-1, Math.min(1, tgt)) * (o.eagle ? 2.6 : 2.0) * dt; o.vx *= 1 - 0.25 * dt; }
+          else if (o.chase !== undefined) { o.y += 2.2 * dt; o.vx *= 1 + 0.6 * dt; }
+        }
+      }
       if (!o.alive || Math.abs(o.x) > HALF_W + 1.5 || o.y < camY - 1.5) owls.splice(i, 1);
     }
   }
@@ -1234,6 +1249,11 @@
       ctx.drawImage(im, -w / 2, -h / 2, w, h);
       ctx.restore();
       return;
+    }
+    if ((o.kind === "crow" || o.kind === "owl") && Math.abs(o.x) > HALF_W - 0.15 && o.vx * o.x < 0) {   // 화면 옆에서 들어오기 직전: 가장자리에 경고
+      const ex = o.x < 0 ? 22 : W - 22, ey = sy(yy), pul = 0.6 + 0.4 * Math.sin(clock * 14);
+      ctx.save(); ctx.globalAlpha = pul; ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex + 17, ey + 12); ctx.lineTo(ex - 17, ey + 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", ex, ey + 10); ctx.restore();
     }
     const f = FLY[o.kind], frames = SPR.fly[o.kind];
     if (!frames[0].naturalWidth) return;
