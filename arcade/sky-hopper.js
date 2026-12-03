@@ -839,6 +839,34 @@
         if (Math.floor(clock * 14) % 2 === 0 && Math.random() < 0.5) spark(hx + rand(-0.15, 0.15), hy + rand(-0.1, 0.2), rand(-1.5, 1.5), rand(0.5, 1.8), 6, "#c8935a", 0.5, 2.5, "dot");
         if (Math.abs(hy - P.y) < 6 && clock - (holeTap[id] || 0) > 0.07 && Math.floor(clock * 14) % 2 === 0) { holeTap[id] = clock; tone(1500, 0.02, "square", 900); }
       }
+      // 깜짝쇼: 눈이 반짝이거나 쪼는 구멍에서 가끔 딱따구리가 쑥 튀어나옵니다(경고 → 튀어나옴 → 들어감)
+      if (kind !== 0 && hy > 6) {
+        const per = 11 + hsh(id + 13) * 6, t = (clock + hsh(id + 17) * 40) % per, side = hsh(id + 19) < 0.5 ? -1 : 1;
+        const warn = t < 0.9, out = t >= 0.9 && t < 1.9;
+        if (warn) {                                                                    // 경고: 구멍이 흔들리고 눈이 번쩍, 톡톡 소리
+          ctx.fillStyle = "#ff5a3a";
+          for (const dx of [-0.35, 0.35]) { ctx.beginPath(); ctx.arc(cx + dx * w, cy + h * 0.1, 3.2, 0, 7); ctx.fill(); }
+          if (Math.abs(hy - P.y) < 5 && clock - (holeTap[id] || 0) > 0.12) { holeTap[id] = clock; tone(1100, 0.04, "square", 1600); }
+        }
+        if (out || (t >= 1.9 && t < 2.3)) {
+          const e = out ? Math.min(1, (t - 0.9) / 0.18) : 1 - (t - 1.9) / 0.4;
+          const hr = w * 1.25, bx = cx + side * hr * 0.6 * e, by = cy - h * 0.1;
+          ctx.save();
+          ctx.fillStyle = "#26211f"; ctx.beginPath(); ctx.ellipse(bx, by, hr * (0.4 + 0.7 * e), hr * 0.95, 0, 0, 7); ctx.fill();     // 머리
+          ctx.fillStyle = "#d9392b"; ctx.beginPath(); ctx.ellipse(bx - side * hr * 0.1, by - hr * 0.75, hr * 0.55, hr * 0.3, 0, 0, 7); ctx.fill(); // 빨간 볏
+          ctx.fillStyle = "#f2efe6"; ctx.beginPath(); ctx.ellipse(bx + side * hr * 0.2, by + hr * 0.1, hr * 0.28, hr * 0.4, 0, 0, 7); ctx.fill(); // 뺨
+          ctx.fillStyle = "#e8c46a"; ctx.beginPath();                                                                                              // 부리
+          const bl = hr * 1.9 * e; ctx.moveTo(bx + side * hr * 0.5, by - hr * 0.22); ctx.lineTo(bx + side * (hr * 0.5 + bl), by + hr * 0.02); ctx.lineTo(bx + side * hr * 0.5, by + hr * 0.24); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx + side * hr * 0.3, by - hr * 0.2, hr * 0.17, 0, 7); ctx.fill();
+          ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(bx + side * hr * 0.34, by - hr * 0.2, hr * 0.08, 0, 7); ctx.fill();
+          ctx.restore();
+          if (out && e > 0.6 && !holeTap["h" + id + "_" + Math.floor((clock + hsh(id + 17) * 40) / per)] ) {
+            const tipX = hx + side * (0.2 + 0.7 * e), dx = P.x - tipX, dy = P.y + 0.6 - hy;
+            if (mode === "playing" && P.inv <= 0 && Math.abs(dx) < 0.55 && Math.abs(dy) < 0.7) { holeTap["h" + id + "_" + Math.floor((clock + hsh(id + 17) * 40) / per)] = 1; hit("딱따구리 깜짝쇼", 12); tone(180, 0.15, "square", 90); }
+          }
+          if (out && t < 1.1) { tone(700, 0.05, "square", 300); spark(hx, hy, side * 2, rand(0.5, 1.5), 6, "#c8935a", 0.5, 2.5, "dot"); }
+        }
+      }
       ctx.restore();
     }
   }
