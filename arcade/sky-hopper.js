@@ -204,6 +204,10 @@
     const mid = (pl.bx1 + pl.bx2) / 2;
     owls.push({ kind: "snake", pl, x: mid, y: pl.y + 0.12, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.3, hy: 0.25, alive: true, dir: Math.random() < 0.5 ? -1 : 1, st: "patrol", sT: 0, raise: 0, strike: 0, cool: 0, len: 1.15 });
   }
+  function addFrog(pl) {                                               // 청개구리: 가지 위에 앉아 있다가 다가가면 혀를 쏩니다
+    const mid = (pl.bx1 + pl.bx2) / 2;
+    owls.push({ kind: "frog", pl, x: mid, y: pl.y + 0.12, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.3, hy: 0.4, alive: true, dir: Math.random() < 0.5 ? -1 : 1, st: "idle", sT: 0, cool: 0, hop: 0 });
+  }
   function addHive(cx, y) {
     const skin = ["hive_small", "hive_bell", "hive_honey"][Math.floor(Math.random() * 3)];
     owls.push({ kind: "hive", skin, x: cx, y: y + 1.25, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.5, angry: false, alive: true });
@@ -272,7 +276,8 @@
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
       if (inForest && y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.04) addItem("helper", cx, y + 0.75, ["toucan", "monkey", "koala", "sloth"][Math.floor(Math.random() * 4)]);
-      if (false) {} else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
+      if (inForest && y0 > 30 && kind === "normal" && L > 1.2 && Math.random() < 0.05) addFrog(pl);
+      else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
@@ -491,8 +496,8 @@
 
   function collide() {
     for (const it of items) {
-      if (!it.alive || it.given || Math.abs(P.x - it.x) > (it.kind === "sloth" ? 0.9 : 0.5) || Math.abs(P.y + 0.45 - it.y) > (it.kind === "sloth" ? 0.9 : 0.6)) continue;
-      if (it.type === "helper" && it.kind === "sloth") it.given = clock; else it.alive = false;
+      if (!it.alive || it.given || Math.abs(P.x - it.x) > (it.kind === "sloth" || it.kind === "koala" ? 0.9 : 0.5) || Math.abs(P.y + 0.45 - it.y) > (it.kind === "sloth" || it.kind === "koala" ? 0.9 : 0.6)) continue;
+      if (it.type === "helper" && (it.kind === "sloth" || it.kind === "koala")) it.given = clock; else it.alive = false;
       if (it.type === "acorn") {
         P.acorns++;
         burst(it.x, it.y, "#ffd45a", 14, 3, 4);
@@ -586,8 +591,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -700,6 +705,27 @@
       else if (o.kind === "drop" || o.kind === "icicle") {
         if (o.warn > 0) { o.warn -= dt; o.y = camY + VIEW_H - 0.5; o.hx = -1; if (o.warn <= 0) { o.hx = o.kind === "icicle" ? 0.16 : 0.2; o.y = camY + VIEW_H - 0.7; } }
         else { o.vy -= (o.kind === "icicle" ? 22 : 16) * dt; o.y += o.vy * dt; }
+      }
+      else if (o.kind === "frog") {
+        if (!platforms.includes(o.pl)) o.alive = false;
+        else {
+          const [bx1, bx2] = plX(o.pl), lo = Math.min(bx1, bx2) + 0.35, hi = Math.max(bx1, bx2) - 0.35, dx = P.x - o.x;
+          const near = mode === "playing" && Math.abs(dx) < 2.2 && Math.abs(P.y - o.y) < 1.8;
+          o.y = o.pl.y + o.pl.drop + 0.12; o.t2 += dt;
+          if (o.cool > 0) o.cool -= dt;
+          if (o.st === "tongue") {
+            o.sT += dt; o.hx = 1.3; o.hy = 0.45;
+            if (o.sT >= 0.5) { o.st = "idle"; o.sT = 0; o.cool = 1.6; o.hx = 0.3; o.hy = 0.4; if (Math.random() < 0.45) { o.st = "hop"; o.sT = 0; o.dir = o.x > (lo + hi) / 2 ? -1 : 1; } }
+          } else if (o.st === "hop") {
+            o.sT += dt; o.x = clamp(o.x + o.dir * 1.6 * dt, lo, hi);
+            if (o.sT >= 0.6) { o.st = "idle"; o.sT = 0; }
+          } else if (near && o.cool <= 0) {
+            o.dir = dx < 0 ? -1 : 1;
+            if (o.st !== "alert") { o.st = "alert"; o.sT = 0; tone(260, 0.2, "sine", 200); }
+            o.sT += dt;
+            if (o.sT > 0.65) { o.st = "tongue"; o.sT = 0; tone(900, 0.1, "square", 300); }
+          } else if (o.st === "alert") { o.st = "idle"; o.sT = 0; }
+        }
       }
       else if (o.kind === "snake") {
         if (!platforms.includes(o.pl)) { o.alive = false; }
@@ -1233,7 +1259,7 @@
     }
     ctx.restore();
   }
-  const ANIM = { sloth: loadImg("anim/sloth_sheet.png"), flower: loadImg("anim/flower_bloom_sheet.png") };     // GPT 모션 시트(프레임 256px 가로 나열)
+  const ANIM = { sloth: loadImg("anim/sloth_sheet.png"), flower: loadImg("anim/flower_bloom_sheet.png"), koala: loadImg("anim/koala_sheet.png"), frog: loadImg("anim/frog_sheet.png") };     // GPT 모션 시트(프레임 256px 가로 나열)
   function animFrame(im, n, f, cx, cy, w, flip) {                         // 시트에서 f번째 프레임을 가운데 기준으로 그립니다
     if (!im || !im.complete || !im.naturalWidth) return false;
     const fw = im.naturalWidth / n, h = w * im.naturalHeight / fw;
@@ -1243,6 +1269,11 @@
   const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
+    if (it.type === "helper" && it.kind === "koala" && ANIM.koala.naturalWidth) {                   // 코알라: 가지에 앉아 잎을 먹다가, 만나면 손을 흔들어 줌
+      const w = 1.7 * PPU, cx = sx(it.x), cy = sy(it.y - 0.7) - 0.36 * w;
+      let f; if (it.given) { const q = (clock - it.given) * 6; f = 6 + Math.min(3, q % 4); } else f = (clock * 1.3 + it.t) % 6;
+      animFrame(ANIM.koala, 10, f, cx, cy, w, false); return;
+    }
     if (it.type === "helper" && it.kind === "sloth" && ANIM.sloth.naturalWidth) {                  // 나무늘보: 느리게 매달려 있다가, 만나면 열매를 잡았다 놓음
       const cx = sx(it.x), cy = sy(it.y + 0.35);
       let f; if (it.given) { const q = (clock - it.given) * 5; f = q < 3 ? 10 + q : 12; } else f = (clock * 1.4 + it.t) % 6;
@@ -1376,6 +1407,12 @@
       ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", ex, ey + 10); ctx.restore();
     }
     if (o.kind === "snake") { drawSnake(o, yy); return; }
+    if (o.kind === "frog" && ANIM.frog.naturalWidth) {
+      const w = 1.6 * PPU, cx = sx(o.x) + (o.st === "tongue" ? o.dir * 0.2 * PPU : 0), top = sy(o.pl.y + o.pl.drop);
+      let f = (o.t2 * 2.2 + o.t) % 4;
+      if (o.st === "alert") f = 2; else if (o.st === "tongue") f = o.sT < 0.12 ? 4 : o.sT < 0.34 ? 5 : 6; else if (o.st === "hop") f = 7 + Math.min(4, Math.floor(o.sT / 0.6 * 5));
+      animFrame(ANIM.frog, 12, f, cx + o.dir * 0.28 * w * (o.st === "tongue" ? 0.6 : 0), top - 0.3 * w, w, o.dir < 0); return;
+    }
     const f = FLY[o.kind], frames = SPR.fly[o.kind];
     if (!frames[0].naturalWidth) return;
     const w = f.w * PPU * (o.eagle ? 1.6 : 1);
@@ -2180,7 +2217,7 @@
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
   window.SkyHopper = {
-    P, platforms, items, owls, beetles, startGlide, glide: () => G, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addSnake, addDrop, addIcicle,
+    P, platforms, items, owls, beetles, startGlide, glide: () => G, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addSnake, addFrog, addDrop, addIcicle,
     mode: () => mode,
     world: () => worldAt(P.maxY).id,
     cam: () => camY,
