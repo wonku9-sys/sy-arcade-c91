@@ -1,0 +1,8 @@
+[Claude] 2026-12-03 로드맵 추가: 요정숲 10스테이지 (숲길달리기_10스테이지_요정숲.jpg) — 읽기용, 지금 만들 것 아님
+
+1 MUSHROOM VILLAGE GATE(버섯 마을 입구) / 2 MOSSY ALLEYWAY(이끼 골목) / 3 ACORN SUSPENSION BRIDGE(도토리 출렁다리) / 4 FAIRY MARKET SQUARE(요정 시장) / 5 HOLLOW OAK TUNNEL(속 빈 참나무 터널) / 6 GIANT FERN CANYON(거대 고사리 협곡) / 7 DEWDROP LILY PAD POND(이슬 연잎 연못) / 8 FIREFLY LANTERN WOODS(반딧불 등불 숲) / 9 DANDELION WIND VALLEY(민들레 바람 골짜기) / 10 GRAND ELDER TREE PALACE(큰 어른 나무 궁전, 목표)
+
+■ GPT가 알아 둘 점
+- 이 그림의 다람쥐는 초록 망토와 작은 가방 차림이라, 기존 기준 다람쥐(가죽 조끼·고글 모자)와 옷이 다릅니다. 어느 쪽을 쓸지 사용자가 정하기 전에는 그림을 만들지 마세요. 기본은 기존 기준 다람쥐입니다.
+- 4번 장면의 파란색 작은 존재는 기존 유명 캐릭터와 너무 닮았습니다. 게임에는 쓸 수 없으니, 만들 때는 닮지 않은 독자적인 요정 상인(버섯 모자를 쓴 작은 요정 등)으로 새로 디자인해 주세요.
+- 이전 로드맵의 5개 지구 스테이지(숲길·사막·설산·화산·항구)와 이 10개 스테이지 중 무엇을 본 줄기로 할지는 사용자가 정합니다. 결정 전에는 만들지 마세요.
