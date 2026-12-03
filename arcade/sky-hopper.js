@@ -243,6 +243,7 @@
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
       else if (roll < 0.085) addItem("fairy", cx, y + 1.0);
       else if (y0 > 80 && roll < 0.1) addItem("tornado", cx, y + 1.0);
+      else if (y0 > 140 && roll < 0.118) addItem("glide", cx, y + 1.0);
       const stormBoost = weather.storm ? 0.06 : 0;
       if (y0 > 90 && Math.random() < 0.1 + stormBoost) {
         const pool = ["owl"]; if (y0 > 150) pool.push("wasp"); if (y0 > 220) pool.push("bat"); if (y0 > 300) pool.push("crow");
@@ -492,6 +493,10 @@
         burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
         tone(880, 0.2, "triangle", 1320);
         banner("요정의 축복! 보호막과 도토리 3개", "#ffd0f0");
+      } else if (it.type === "glide") {
+        burst(it.x, it.y, "#aef0c0", 18, 4, 2);
+        startGlide();
+        return;
       } else if (it.type === "tornado") {
         P.jet = 3.4; P.twist = 3.4;
         burst(it.x, it.y, "#bfe8ff", 22, 5, 1);
@@ -1017,6 +1022,16 @@
   }
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
+    if (it.type === "glide") {                                  // 날개 달린 잎사귀
+      const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08), a = Math.sin(clock * 8) * 0.25;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = "#7ed26a"; ctx.strokeStyle = "#2f7a3a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 14, 24, 0.3, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      for (const d of [-1, 1]) { ctx.save(); ctx.rotate(d * (0.7 + a)); ctx.beginPath(); ctx.ellipse(d * 26, -6, 22, 9, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.restore();
+      return;
+    }
     const im = it.type === "fruit" ? SPR.nat[it.kind] : it.type === "nest" ? SPR.nat[{ empty: "nest_empty", chick: "nest_chick" }[it.kind] || "nest_eggs"] : SPR[it.type];
     if (!im || !im.naturalWidth) return;
     const yy = it.y + Math.sin(clock * 3 + it.t) * 0.08;
@@ -1238,6 +1253,7 @@
     ctx.restore();
   }
   function draw(dt) {
+    if (mode === "glide" && G) { drawGlide(dt); return; }
     const shk = shake * 7;
     const ox = (Math.random() - 0.5) * shk, oy = (Math.random() - 0.5) * shk;
     ctx.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR);
@@ -1416,6 +1432,188 @@
     }
   }
 
+  /* ---------------- 활강 장면: 멀리 숲이 보이는 옆 시점으로 날아가 다른 나무 위에 내려앉습니다 ---------------- */
+  let G = null, glideHold = false;
+  const GL_LEN = 3400, GL_SPEED = 270, GL_X = 150;
+  function startGlide() {
+    mode = "glide";
+    G = { vehicle: ["hang", "balloon", "leaf", "kite"][Math.floor(Math.random() * 4)], x: 0, y: H * 0.35, vy: 0, t: 0, fade: 1, out: 0, inv: 0.8, got: 0, hits: 0, items: [], birds: [], seed: Math.random() * 100, landed: false, season: seasonAt(P.y) };
+    for (let i = 0; i < 26; i++) {                       // 물결 모양으로 이어진 열매 길
+      const x = 500 + i * 85 + Math.floor(i / 9) * 160, y = H * (0.42 + 0.22 * Math.sin(i * 0.5 + Math.floor(i / 9) * 2));
+      G.items.push({ x, y, kind: i % 9 === 4 ? "fruit" : "acorn", fk: FRUIT_KEYS[(i * 5) % (FRUIT_KEYS.length - 1)], alive: true });
+    }
+    for (let i = 0; i < 6; i++) G.birds.push({ x: 800 + i * 420 + rand(0, 160), y: rand(H * 0.25, H * 0.7), vx: -rand(70, 140), t: rand(0, 6), alive: true });
+    tone(500, 0.5, "sine", 900);
+    banner(`${{ hang: "행글라이더", balloon: "열기구", leaf: "낙엽 글라이더", kite: "연" }[G.vehicle]} 활강! 누르고 있으면 위로 떠올라요`, "#bfe8ff");
+  }
+  function endGlide() {
+    const rise = 35 + G.got * 2;
+    const ny = Math.floor(P.y + rise);
+    platforms.length = items.length = owls.length = beetles.length = 0;
+    parts.length = 0;
+    const L = layoutAt(ny), gp = gapsOf(L)[0];
+    const x1 = gp[0] + 0.05, x2 = gp[1] - 0.05;
+    addBranch({ kind: "normal", bx1: x1, bx2: x2, y: ny, free: [] });
+    P.y = ny + 0.05; P.prevY = P.y; P.x = (x1 + x2) / 2; P.vx = 0; P.vy = 0; P.maxY = Math.max(P.maxY, P.y); P.topLand = ny;
+    P.inv = 1.5; P.air = true; P.jet = 0; P.twist = 0; P.landT = 0;
+    P.bonus += 200 + G.got * 20;
+    camY = camTarget = P.y - VIEW_H * 0.38;
+    nextY = ny + 1.8;
+    mode = "playing";
+    G = null;
+    spawnRows();
+    banner(`활강 성공! +${rise}m 올라왔어요`, "#bfe8ff");
+    tone(700, 0.15, "triangle", 1000); tone(990, 0.2, "sine", 1320, 0.1);
+  }
+  function updateGlide(dt) {
+    G.t += dt; G.inv = Math.max(0, G.inv - dt);
+    if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 2.2);
+    if (G.out > 0) { G.out += dt * 2.2; if (G.out >= 1.2) endGlide(); return; }
+    const guide = G.x > GL_LEN - 520;                              // 끝이 가까우면 착지할 나무 가지로 알아서 내려갑니다
+    const target = H * 0.72 - 60;
+    if (guide) { G.y += (target - G.y) * Math.min(1, dt * 2.2); G.vy *= 0.9; }
+    else {
+      G.vy += (glideHold ? -760 : 420) * dt;
+      G.vy = clamp(G.vy, -300, 260);
+      G.y = clamp(G.y + G.vy * dt, 90, H - 150);
+    }
+    G.x += GL_SPEED * dt * (guide ? 0.85 : 1);
+    for (const it of G.items) {
+      if (!it.alive || Math.abs(it.x - G.x - GL_X) > 40 || Math.abs(it.y - G.y) > 48) continue;
+      it.alive = false; G.got++;
+      if (it.kind === "acorn") { P.acorns++; floatText("+50 도토리", "#ffe36a"); tone(990, 0.08, "sine", 1480); }
+      else { P.bonus += 50; heal(18); floatText("열매 · 에너지 회복", "#ffd6a0"); tone(820, 0.1, "sine", 1240); }
+    }
+    for (const b of G.birds) {
+      b.t += dt; b.x += b.vx * dt; b.y += Math.sin(b.t * 2) * 30 * dt;
+      if (!b.alive || G.inv > 0 || Math.abs(b.x - G.x - GL_X) > 55 || Math.abs(b.y - G.y) > 42) continue;
+      b.alive = false; G.inv = 1.2; G.vy = 140; kick(0.3);
+      P.hp = Math.max(1, P.hp - 18); P.hurtT = 0;
+      tone(220, 0.2, "sawtooth", 90);
+      floatText("새와 부딪혔어요 에너지 -18", "#ff9279");
+    }
+    if (G.x >= GL_LEN && !G.landed) { G.landed = true; G.out = 0.001; burst(0, 0, "#fff", 1); tone(400, 0.2, "triangle", 600); }
+  }
+  function glideTrees(par, base, size, col, seed, dens) {            // 먼 숲: 줄기와 둥근 잎 덩어리를 겹친 실루엣
+    ctx.fillStyle = col; ctx.fillRect(0, base - size * 0.45, W, H);   // 나무 아래를 같은 색으로 채워 빈틈이 없게
+    for (let i = -1; i < 6; i++) {
+      const wx = i * 130 + (hsh(Math.floor((G.x * par) / 130) + i + seed) - 0.5) * 40 - (G.x * par) % 130;
+      const h = size * (0.7 + 0.5 * hsh(Math.floor((G.x * par) / 130) + i * 3 + seed));
+      ctx.fillStyle = col;
+      ctx.fillRect(wx - h * 0.05, base - h, h * 0.1, h);
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(wx + (k - 1.5) * h * 0.17, base - h - (k % 2) * h * 0.08, h * (0.15 + 0.03 * (k % 2)), 0, 7); ctx.fill(); }
+    }
+  }
+  function drawGlide(dt) {
+    const s = G.season, sky = { spring: ["#bfe6ff", "#fff1d9"], summer: ["#8fd2ff", "#e6f7ff"], autumn: ["#ffcf94", "#fff0d0"], winter: ["#b9d4ec", "#f4f9ff"] }[s] || ["#bfe6ff", "#fff1d9"];
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 구름
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    for (let i = 0; i < 6; i++) { const cx = ((i * 260 - G.x * 0.12) % (W + 300) + W + 300) % (W + 300) - 150, cy = 90 + hsh(i + 3) * 300; ctx.beginPath(); ctx.ellipse(cx, cy, 70, 22, 0, 0, 7); ctx.ellipse(cx + 40, cy - 12, 46, 20, 0, 0, 7); ctx.fill(); }
+    const tint = s === "autumn" ? ["#a77a4e", "#8a5a38", "#6b4328"] : s === "winter" ? ["#a9bdcc", "#8fa6b8", "#6e8798"] : ["#8fb98c", "#5f9a6b", "#3f7a52"];
+    glideTrees(0.15, H * 0.62, 260, tint[0], 1); glideTrees(0.3, H * 0.74, 340, tint[1], 7); glideTrees(0.55, H * 0.86, 440, tint[2], 13);
+    // 구름 그림자가 아닌 아래쪽 숲 바닥
+    const fg = ctx.createLinearGradient(0, H * 0.86, 0, H); fg.addColorStop(0, tint[2]); fg.addColorStop(1, "#1f3b2a");
+    ctx.fillStyle = fg; ctx.fillRect(0, H * 0.86, W, H * 0.14);
+    // 착지할 큰 나무
+    const tx = GL_LEN + 130 - G.x + GL_X;
+    if (tx > -300 && tx < W + 300) {
+      const im = SPR.trunks[bgTo] && SPR.trunks[bgTo].naturalWidth ? SPR.trunks[bgTo] : SPR.trunk;
+      const tw = 120;
+      ctx.fillStyle = "#5d4a36"; ctx.fillRect(tx - tw / 2, H * 0.55, tw, H);
+      if (im.naturalWidth) ctx.drawImage(im, tx - tw / 2, H * 0.55, tw, H * 0.5);
+      ctx.fillStyle = "#6b4a2a"; ctx.fillRect(tx - 230, H * 0.72, 230, 18);               // 착지 가지
+      ctx.fillStyle = tint[2];
+      for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.arc(tx - 100 + (k - 4) * 34, H * 0.52 - (k % 3) * 24, 60, 0, 7); ctx.fill(); }
+    }
+    // 열매 길과 새
+    for (const it of G.items) {
+      if (!it.alive) continue;
+      const x = it.x - G.x, y = it.y + Math.sin(clock * 4 + it.x) * 4;
+      if (x < -50 || x > W + 50) continue;
+      const im = it.kind === "acorn" ? SPR.acorn : SPR.nat[it.fk];
+      if (im && im.naturalWidth) { const h = 46, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, y - h / 2, w, h); }
+    }
+    for (const b of G.birds) {
+      if (!b.alive) continue;
+      const x = b.x - G.x, fr = SPR.fly.crow[Math.floor(clock * 9) % 6];
+      if (x < -120 || x > W + 120 || !fr || !fr.naturalWidth) continue;
+      const w = 100, h = w * fr.naturalHeight / fr.naturalWidth;
+      ctx.drawImage(fr, x - w / 2, b.y - h / 2, w, h);
+    }
+    // 다람쥐 (날다람쥐처럼 팔다리를 펴고 납니다)
+    const chute = G.x > GL_LEN - 560;
+    const fr = chute ? SPR.idleA[Math.floor(clock * 5) % SPR.idleA.length] : SPR.jumpA[3] && SPR.jumpA[3].naturalWidth ? SPR.jumpA[3] : SPR.wingA[Math.floor(clock * 10) % 6];
+    if (fr && fr.naturalWidth) {
+      const k = 0.62, tilt = clamp(G.vy / 600, -0.35, 0.35);
+      ctx.save();
+      if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
+      ctx.translate(G.out > 0 ? GL_X + G.out * 20 : GL_X, G.y);
+      ctx.rotate(tilt);
+      if (!chute) {
+        const wob = Math.sin(clock * 3) * 3, V = G.vehicle;
+        ctx.strokeStyle = "rgba(60,40,20,0.85)"; ctx.lineWidth = 2;
+        if (V === "hang") {                                              // 행글라이더: 날개 아래에 매달립니다
+          ctx.beginPath(); ctx.moveTo(-22, -105 + wob); ctx.lineTo(-10, -36); ctx.moveTo(34, -116 + wob); ctx.lineTo(18, -36); ctx.stroke();
+          ctx.fillStyle = s === "autumn" ? "#e9633c" : "#3f8fe0";
+          ctx.beginPath(); ctx.moveTo(112, -112 + wob); ctx.lineTo(-78, -168 + wob); ctx.lineTo(-44, -112 + wob); ctx.lineTo(-78, -62 + wob); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.8)";
+          ctx.beginPath(); ctx.moveTo(112, -112 + wob); ctx.lineTo(-44, -112 + wob); ctx.lineTo(-18, -127 + wob); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#2a2a2a"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(112, -112 + wob); ctx.lineTo(-44, -112 + wob); ctx.stroke();
+        } else if (V === "balloon") {                                    // 열기구: 풍선 아래 바구니에 타고 갑니다
+          const by = -215 + wob, r = 78;
+          ctx.beginPath(); for (const d of [-0.8, -0.3, 0.3, 0.8]) { ctx.moveTo(d * 30, -60); ctx.lineTo(d * r * 0.9, by + 50); } ctx.stroke();
+          const gr = ctx.createRadialGradient(-20, by - 25, 8, 0, by, r * 1.1); gr.addColorStop(0, "#ffd36a"); gr.addColorStop(1, "#e8573c");
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, by, r, r * 1.08, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.ellipse(0, by, r * 0.3, r * 1.07, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = "#a8743c"; ctx.fillRect(-34, -64 + wob * 0.3, 68, 30); ctx.strokeStyle = "#6b4a2a"; ctx.strokeRect(-34, -64 + wob * 0.3, 68, 30);
+          if (Math.floor(clock * 6) % 2) { ctx.fillStyle = "rgba(255,170,60,0.9)"; ctx.beginPath(); ctx.ellipse(0, -75, 6, 12, 0, 0, 7); ctx.fill(); }
+        } else if (V === "leaf") {                                       // 큰 낙엽을 타고 바람을 탑니다
+          const lf = SPR.season[G.season === "autumn" ? "maple_red" : "leaf_maple_green"];
+          if (lf && lf.naturalWidth) { ctx.save(); ctx.translate(0, -100 + wob); ctx.rotate(Math.sin(clock * 2) * 0.1); ctx.drawImage(lf, -120, -70, 240, 240 * lf.naturalHeight / lf.naturalWidth); ctx.restore(); }
+          ctx.beginPath(); ctx.moveTo(-20, -90 + wob); ctx.lineTo(-8, -36); ctx.moveTo(24, -90 + wob); ctx.lineTo(12, -36); ctx.stroke();
+        } else {                                                         // 연: 꼬리를 흔들며 끌어 줍니다
+          const ky = -200 + wob;
+          ctx.beginPath(); ctx.moveTo(0, ky + 50); ctx.lineTo(0, -40); ctx.stroke();
+          ctx.fillStyle = "#ffd447"; ctx.beginPath(); ctx.moveTo(0, ky - 60); ctx.lineTo(48, ky); ctx.lineTo(0, ky + 66); ctx.lineTo(-48, ky); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#e8573c"; ctx.beginPath(); ctx.moveTo(0, ky - 60); ctx.lineTo(48, ky); ctx.lineTo(0, ky); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-48, ky); ctx.lineTo(0, ky + 66); ctx.lineTo(0, ky); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#444"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ky - 60); ctx.lineTo(0, ky + 66); ctx.moveTo(-48, ky); ctx.lineTo(48, ky); ctx.stroke();
+          ctx.strokeStyle = "#e8573c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, ky + 66);
+          for (let q = 1; q <= 5; q++) ctx.lineTo(-q * 14, ky + 66 + q * 12 + Math.sin(clock * 6 + q) * 8); ctx.stroke();
+        }
+      }
+      ctx.drawImage(skinPilot ? pilotOf(fr) : fr, -128 * k, -150 * k, 256 * k, 256 * k);
+      ctx.restore();
+    }
+    // 착지 직전에는 낙하산이 펴집니다
+    if (G.x > GL_LEN - 560) {
+      const o = clamp((G.x - (GL_LEN - 560)) / 140, 0, 1), px = G.out > 0 ? GL_X + G.out * 20 : GL_X, py = G.y - 150 * o, r = 78 * o;
+      ctx.save();
+      ctx.strokeStyle = "rgba(60,40,20,0.8)"; ctx.lineWidth = 1.5;
+      for (const d of [-1, -0.5, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(px, G.y - 40); ctx.lineTo(px + d * r, py); ctx.stroke(); }
+      ctx.fillStyle = "#ff7a6a";
+      ctx.beginPath(); ctx.ellipse(px, py, r, r * 0.62 * (0.4 + 0.6 * o), 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#fff3d8";
+      ctx.beginPath(); ctx.ellipse(px, py, r * 0.34, r * 0.62 * (0.4 + 0.6 * o), 0, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(px, py, r, r * 0.62 * (0.4 + 0.6 * o), 0, Math.PI, 0); ctx.stroke();
+      ctx.restore();
+    }
+    // 바람 줄기 효과
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { const y = ((i * 131 + G.x * 0.3) % H), x = ((i * 97 - G.x * 1.6) % (W + 200) + W + 200) % (W + 200) - 100; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 60, y); ctx.stroke(); }
+    // 에너지 바와 안내
+    drawHpBar();
+    const prog = clamp(G.x / GL_LEN, 0, 1);
+    ctx.fillStyle = "rgba(10,18,30,0.55)"; ctx.fillRect(W - 170, 14, 156, 10);
+    ctx.fillStyle = "#9fe8ff"; ctx.fillRect(W - 170, 14, 156 * prog, 10);
+    const fadeA = Math.max(G.fade, clamp(G.out, 0, 1));
+    if (fadeA > 0) { ctx.fillStyle = `rgba(255,255,255,${fadeA})`; ctx.fillRect(0, 0, W, H); }
+  }
+
   /* ---------------- camera ---------------- */
   function updateCamera(dt) {
     // 바닥은 올라가기만 합니다. 가만히 있으면 점점 빨리 밀려 올라옵니다.
@@ -1438,10 +1636,11 @@
       if (tag !== "BUTTON") act();
       return;
     }
+    if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && mode === "glide") { glideHold = true; return; }
     if (!e.repeat && (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && mode === "playing") { airJump(); return; }
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) { held.add(e.code); updateDir(); }
   });
-  window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); });
+  window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") glideHold = false; });
   window.addEventListener("blur", () => { held.clear(); updateDir(); if (mode === "playing") togglePause(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "playing") togglePause(); });
   canvas.addEventListener("pointerdown", e => {
@@ -1450,12 +1649,13 @@
     const r = canvas.getBoundingClientRect();
     touchDir = (e.clientX - r.left) < r.width / 2 ? -1 : 1;
     const now = performance.now();
+    if (mode === "glide") glideHold = true;
     if (mode === "playing" && (now - lastTap < 280 || e.isPrimary === false)) airJump();   // 두 번 빠르게 누르거나 손가락 두 개
     lastTap = now;
     canvas.setPointerCapture(e.pointerId);
     if (mode === "intro" || mode === "over") act();
   });
-  const stopTouch = () => { touchDir = 0; };
+  const stopTouch = () => { touchDir = 0; glideHold = false; };
   canvas.addEventListener("pointerup", stopTouch);
   canvas.addEventListener("pointercancel", stopTouch);
   $("action").addEventListener("click", act);
@@ -1503,7 +1703,8 @@
     last = now;
     clock += dt;
     shake = Math.max(0, shake - dt * 2.5);
-    if (mode === "playing" || mode === "hit") {
+    if (mode === "glide") { acc = 0; updateGlide(dt); }
+    else if (mode === "playing" || mode === "hit") {
       acc += dt;
       while (acc >= STEP) { update(STEP); acc -= STEP; }
     } else {
@@ -1521,7 +1722,7 @@
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
   window.SkyHopper = {
-    P, platforms, items, owls, beetles, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop, addIcicle,
+    P, platforms, items, owls, beetles, startGlide, glide: () => G, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop, addIcicle,
     mode: () => mode,
     cam: () => camY,
     loaded: () => ALL_IMGS.every(im => im.complete && im.naturalWidth > 0),
