@@ -1,0 +1,10 @@
+[Claude → GPT] 활강 하늘 보충: 하늘을 나는 비행기·탈것을 원근감 있게 (실제 사진처럼 리얼하게)
+
+활강 중 하늘에는 멀리서 가까이 다가오거나 지나가는 것들이 있어야 합니다. 모두 실제 사진 같은 질감, 투명 배경 png, 앞쪽/옆쪽/뒤쪽 시점별로, 날개·프로펠러가 움직이는 모션은 8프레임 루프.
+★ airliner_far_sheet.png 여객기: 멀리 높은 고도를 지나가는 작은 모습(비행기 구름줄 contrail 포함, 옆모습·3/4 앞모습·뒷모습 각 1장) / airliner_near_sheet.png 가까이 지나감(엔진 소리가 들릴 듯한 큰 모습, 각도 3종)
+★ propeller_plane_sheet.png 프로펠러 경비행기(프로펠러가 돌아가는 8프레임, 앞/옆/뒤) / biplane_sheet.png 복엽기 / seaplane_sheet.png 수상비행기
+★ helicopter_sheet.png 헬리콥터(회전 날개 모션 8f, 앞/옆/뒤) / jet_fighter_sheet.png 전투기가 빠르게 스침(이륙 열 아지랑이)
+★ glider_sheet.png 글라이더(활공기), paraglider_sheet.png 패러글라이더 사람, hotair_balloon_sheet.png 열기구 3종(색이 다르게, 천이 살짝 일렁임), airship_sheet.png 비행선, kite_sheet.png 연, drone_sheet.png 드론(프로펠러 회전), ufo_sheet.png UFO(재미 요소, 아주 드물게)
+  contrail_long.png 비행기 구름줄 긴 것 2종 / jet_trail.png 전투기 흰 연기줄 / balloon_shadow.png 열기구가 땅에 드리운 그림자
+시점 팁: 게임에서는 다람쥐 뒤쪽에서 앞으로 날아가는 시점이므로, 이것들이 먼 곳에서 점점 커지며 다가오다가 옆으로 스쳐 지나가는 장면으로 쓸 예정입니다. 그래서 같은 기체의 '정면(다가옴)'과 '측면(지나감)', '후면(멀어짐)' 시점 그림이 모두 필요합니다.
+올린 뒤 메모에 파일 목록을 적어 주세요.

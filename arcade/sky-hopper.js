@@ -2047,6 +2047,7 @@
       banner(`체크포인트 ${cpY}m에서 다시 시작! 에너지 70`, "#ffe08a");
     } else banner(SEASON_NAME[lastSeason] + " 시작");
     updateHud();
+    if (landFade > 0) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = `rgba(232,250,222,${Math.min(1, landFade)})`; ctx.fillRect(0, 0, W, H); landFade -= dt * 1.1; }   // 화면 전환: 환하게 밝아졌다 나무 위에서 다시 시작
   }
 
   function togglePause() {
@@ -2139,7 +2140,7 @@
     camY = camTarget = P.y - VIEW_H * 0.38;
     nextY = ny + 1.8;
     mode = "playing";
-    G = null;
+    G = null; landFade = 1.15;
     spawnRows();
     banner(`활강 성공! +${rise}m 올라왔어요`, "#bfe8ff");
     tone(700, 0.15, "triangle", 1000); tone(990, 0.2, "sine", 1320, 0.1);
@@ -2147,7 +2148,13 @@
   function updateGlide(dt) {
     G.t += dt; G.inv = Math.max(0, G.inv - dt);
     if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 2.2);
-    if (G.out > 0) { G.out += dt * 1.6; if (G.out >= 1.3) endGlide(); return; }
+    if (G.out > 0) {                                                 // 숲 속으로 내려앉는 장면(약 2.4초)
+      G.out += dt * 0.62; G.t += 0; G.chT = (G.chT || 0) + dt;
+      G.px += (0 - G.px) * Math.min(1, dt * 2.5); G.py += (-140 - G.py) * Math.min(1, dt * 1.3); G.bank *= 0.92; G.vx *= 0.9;
+      if (!G.touched && G.out > 1.0) { G.touched = true; tone(260, 0.18, "triangle", 150); tone(520, 0.12, "sine", 380, 0.05); }   // 가지에 사뿐히 닿음
+      if (G.out >= 1.5) endGlide();
+      return;
+    }
     G.landing = G.d >= GL_LEN - 900;
     const dir = keyDir || touchDir;
     if (G.landing) {                                               // 착지 구간: 낙하산을 펴고 나무 가지 쪽으로 알아서 내려갑니다
@@ -2279,6 +2286,8 @@
   function drawGlide(dt) {
     const s = G.season, prog = clamp(G.d / GL_LEN, 0, 1);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const uo = clamp(G.out / 1.5, 0, 1), Z = 1 + uo * uo * 1.25; G.zoom = Z;       // 내려앉을 때 숲 속으로 빨려 들어가는 확대
+    ctx.save(); ctx.translate(W / 2, H * 0.6); ctx.scale(Z, Z); ctx.translate(-W / 2, -H * 0.6);
     // 하늘: 낮 → 노을로 바뀜
     const skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null, skyB = GL.sky_dusk;
     const dusk = sstep(0.5, 0.88, prog);
@@ -2355,29 +2364,59 @@
       }
       ctx.restore();
     }
+    ctx.restore();
+    if (uo > 0) {                                                            // 숲 속: 큰 잎이 화면 가장자리를 스치고 가장자리가 어두워짐
+      const lv = ["leaf_oak", "leaf_maple_green", "leaf_round"], ln = s === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : lv;
+      ctx.save();
+      const vg = ctx.createRadialGradient(W / 2, H * 0.6, H * 0.25, W / 2, H * 0.6, H * 0.8); vg.addColorStop(0, "rgba(10,40,10,0)"); vg.addColorStop(1, `rgba(10,40,12,${uo * 0.55})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      for (let q = 0; q < 26; q++) {
+        const im = SPR.season[ln[q % ln.length]]; if (!im || !im.naturalWidth) continue;
+        const side = q % 2 ? 1 : -1, k2 = clamp(uo * 1.25 - hsh(q) * 0.5, 0, 1), a = hsh(q * 3 + 1) * 1.6 - 0.8;
+        const lx = W / 2 + side * (120 + k2 * (W * 0.62) * (0.5 + hsh(q + 9))), ly = H * 0.55 + a * H * 0.5 * (0.4 + k2) - k2 * 40, lw = (90 + hsh(q + 5) * 110) * (0.4 + k2 * 1.6);
+        ctx.globalAlpha = k2 * 0.95; ctx.translate(lx, ly); ctx.rotate(hsh(q * 5) * 6.28 + clock * 0.4 * side); ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); ctx.rotate(-(hsh(q * 5) * 6.28 + clock * 0.4 * side)); ctx.translate(-lx, -ly);
+      }
+      ctx.restore();
+    }
     // 바람 줄기
     ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2;
     for (let i = 0; i < 12; i++) { const a = i * 0.7 + 0.3, zz = ((i * 313 - G.d * 1.2) % 900 + 900) % 900, rr = 120 + zz * 0.5; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * rr, GL_VPY + 260 + Math.sin(a) * rr * 0.9); ctx.lineTo(W / 2 + Math.cos(a) * (rr + 50), GL_VPY + 260 + Math.sin(a) * (rr + 50) * 0.9); ctx.stroke(); }
     if (dusk > 0.02) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.12})`; ctx.fillRect(0, 0, W, H); }
     if (G.boost > 0) { ctx.strokeStyle = "rgba(255,240,170,0.5)"; ctx.lineWidth = 3; for (let i = 0; i < 18; i++) { const a = i * 0.35 + clock, r0 = 160 + ((clock * 900 + i * 97) % 380), r1 = r0 + 90; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, H * 0.55 + Math.sin(a) * r0 * 1.1); ctx.lineTo(W / 2 + Math.cos(a) * r1, H * 0.55 + Math.sin(a) * r1 * 1.1); ctx.stroke(); } }
+    if (!(G.out > 0)) {
     ctx.fillStyle = "rgba(10,18,30,0.55)"; ctx.fillRect(W - 40, H * 0.3, 22, 230);
     ctx.fillStyle = G.boost > 0 ? "#fff3a0" : "#ffcf3a"; const gh = (G.boost > 0 ? G.boost / 3 : G.gauge / 100) * 226; ctx.fillRect(W - 38, H * 0.3 + 228 - gh, 18, gh);
     ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOOST", W - 29, H * 0.3 + 248); ctx.textAlign = "left";
+    }
     drawHpBar();
     ctx.fillStyle = "rgba(10,18,30,0.55)"; ctx.fillRect(W - 170, 14, 156, 10);
     ctx.fillStyle = "#9fe8ff"; ctx.fillRect(W - 170, 14, 156 * prog, 10);
-    if (G.out > 0) {
-      ctx.save(); ctx.globalAlpha = clamp(G.out * 2, 0, 1); ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(10,18,30,0.6)"; ctx.fillRect(40, H * 0.22, W - 80, 110);
-      ctx.fillStyle = "#ffe27a"; ctx.font = "bold 40px sans-serif"; ctx.fillText("★ 활강 성공 ★", W / 2, H * 0.22 + 52);
-      ctx.fillStyle = "#fff"; ctx.font = "18px sans-serif"; ctx.fillText(`모은 것 ${G.got}개 · 올라온 높이 +${35 + G.got * 2}m`, W / 2, H * 0.22 + 88);
+    if (G.out > 0) {                                                         // 영화 같은 착지 연출
+      const e = clamp(G.out / 0.35, 0, 1), bar = 78 * e * (1 - clamp((G.out - 1.3) * 5, 0, 1));
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";                              // 나뭇잎 사이로 들어오는 햇살 빛줄기
+      for (let r = 0; r < 5; r++) {
+        const bx = W * (0.1 + r * 0.22) + Math.sin(clock * 0.5 + r) * 18, wd = 60 + r % 2 * 40;
+        const gr = ctx.createLinearGradient(bx, 0, bx - 160, H); gr.addColorStop(0, `rgba(255,244,190,${0.26 * uo})`); gr.addColorStop(1, "rgba(255,244,190,0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx + wd, 0); ctx.lineTo(bx + wd - 200, H); ctx.lineTo(bx - 160, H); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,248,210,0.8)";                               // 햇빛 속에 떠다니는 먼지와 꽃가루
+      for (let m = 0; m < 34; m++) { const mx = (hsh(m) * W + Math.sin(clock * 0.7 + m) * 14) % W, my = ((hsh(m + 40) * H - clock * (10 + hsh(m + 7) * 20) + G.out * 60) % H + H) % H; ctx.globalAlpha = uo * (0.25 + 0.5 * hsh(m + 3)) * (0.6 + 0.4 * Math.sin(clock * 2 + m)); ctx.beginPath(); ctx.arc(mx, my, 1 + hsh(m + 9) * 2.2, 0, 7); ctx.fill(); }
       ctx.restore();
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);   // 위아래 검은 띠
+      const ta = clamp((G.out - 0.75) * 3, 0, 1) * (1 - clamp((G.out - 1.3) * 6, 0, 1));
+      if (ta > 0) {
+        ctx.save(); ctx.globalAlpha = ta; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 8;
+        ctx.font = "600 26px 'Noto Serif KR', serif"; ctx.fillText("활강 성공", W / 2, H - bar + 8 - 34);
+        ctx.font = "15px sans-serif"; ctx.fillStyle = "#ffe9a8"; ctx.fillText(`모은 것 ${G.got}개 · 올라온 높이 +${35 + G.got * 2}m`, W / 2, H - bar + 8 - 8);
+        ctx.restore();
+      }
     }
     if (G.t < 2 && glOK(GL.start_branch)) {                    // 출발: 높은 가지에서 내려다보는 그림이 서서히 걷힙니다
       const im = GL.start_branch, sc = H / im.naturalHeight, w = im.naturalWidth * sc, k = G.t < 0.7 ? 1 : 1 - (G.t - 0.7) / 1.3;
       ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.drawImage(im, (W - w) / 2 - (1 - k) * 30, -(1 - k) * 40, w + (1 - k) * 60, H + (1 - k) * 80); ctx.restore();
     }
-    const fadeA = Math.max(G.fade, clamp(G.out - 0.6, 0, 1));
+    const fadeA = Math.max(G.fade, clamp((G.out - 1.2) * 3.3, 0, 1));
     if (fadeA > 0) { ctx.fillStyle = `rgba(255,255,255,${fadeA})`; ctx.fillRect(0, 0, W, H); }
   }
   // 다람쥐와 탈것: 뒤에서 본 모습
@@ -2388,7 +2427,8 @@
     const pit = G.pitch;
     ctx.save();
     if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
-    ctx.translate(p.x, p.y); ctx.rotate(bank * 0.5 + Math.sin(clock * 2.2) * 0.02);
+    ctx.translate(p.x, p.y); if (G.zoom > 1) { ctx.translate(0, -(p.y - H * 0.6) * (1 - 1 / G.zoom) * 0); ctx.scale(1 / G.zoom * 1.05, 1 / G.zoom * 1.05); }
+    ctx.rotate(bank * 0.5 + Math.sin(clock * 2.2) * 0.02);
     ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(bank * 40, 150 + (GL_GROUND - G.py) * 0.1, 60, 14, 0, 0, 7); ctx.fill();
     const sqH = 190, sqY = 40;
     const veh = chute ? GL.chute : V === "hang" ? GL.hang : V === "balloon" ? GL.balloon : V === "leaf" ? GL.leaf : GL.kite;
@@ -2406,7 +2446,8 @@
       if (chute) {                                                        // 낙하산이 퍽 하고 펴짐: 길쭉하게 접힌 채로 솟았다가 부풀며 출렁
         const t = G.chT || 0, op = t < 0.18 ? t / 0.18 * 0.35 : 0.35 + 0.65 * (1 - Math.exp(-(t - 0.18) * 5.5)) * (1 + 0.16 * Math.sin((t - 0.18) * 13) * Math.exp(-(t - 0.18) * 2.2));
         const sw = Math.sin(clock * 1.8) * 0.05;
-        ctx.rotate(sw); ctx.scale(0.18 + 0.82 * op, 1.35 - 0.35 * Math.min(1, op) + 0.03 * Math.sin(clock * 5.5)); ctx.translate(0, 0);
+        if (G.out > 1.0) { const f = clamp((G.out - 1.0) / 0.45, 0, 1); ctx.rotate(f * 0.35); ctx.translate(f * 26, f * 40); }      // 가지에 닿으면 천이 풀썩 접힘
+        ctx.rotate(sw); ctx.scale((0.18 + 0.82 * op) * (1 - (G.out > 1.0 ? clamp((G.out - 1.0) / 0.45, 0, 1) * 0.45 : 0)), 1.35 - 0.35 * Math.min(1, op) + 0.03 * Math.sin(clock * 5.5)); ctx.translate(0, 0);
       }
       ctx.rotate(-bank * 0.12);
       ctx.transform(1 - Math.abs(bank) * 0.12, 0, bank * 0.22 + flut * 0.045, 1 - pit * 0.06 + flut * 0.025, 0, 0);
@@ -2515,7 +2556,7 @@
   /* ---------------- loop ---------------- */
   let last = performance.now(), acc = 0;
   const STEP = 1 / 120;
-  let loopErr = 0;
+  let loopErr = 0, landFade = 0;
   function frame(now) {
     requestAnimationFrame(frame);                                      // 먼저 다음 프레임을 예약: 오류가 나도 게임이 멈추지 않습니다
     try { frameBody(now); loopErr = 0; }
