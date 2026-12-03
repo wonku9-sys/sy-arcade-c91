@@ -7,3 +7,4 @@
 https://creativecommons.org/publicdomain/zero/1.0/
 
 [합성음] 바람·비·회오리·활강 질주·천둥·추락·철퍼덕·부러짐·쿵·UI 소리는 sky-hopper.js 안에서 코드(Web Audio)로 직접 만든 소리라 외부 저작권이 없습니다.
+[배경음악] 오락실풍 8비트 배경음악과 점프·코인 소리는 sky-hopper.js 안에서 직접 작곡·합성한 것이라 외부 저작권이 없습니다.

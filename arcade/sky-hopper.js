@@ -382,14 +382,14 @@
     if (pl && pl.kind === "ice") return sfx("ice", 0.7);
     const ok = sfx("land", 0.75); sfx(seasonAt(P.y) === "winter" ? "step_s" : "step_g", 0.35); return ok;
   }
-  function tone(f, d = 0.1, type = "sine", f2 = f, delay = 0) {
+  function tone(f, d = 0.1, type = "sine", f2 = f, delay = 0, vol = 0.22) {
     if (!sfxOn || !ac || ac.state !== "running") return;
     const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
     o.type = type;
     o.frequency.setValueAtTime(f, t);
     o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(master());
     o.start(t); o.stop(t + d + 0.02);
@@ -426,10 +426,32 @@
   function splatSfx() { burstNoise(0.7, 0.22, "lowpass", 1800, 300); tone(160, 0.14, "sine", 70, 0.02); }
   function breakSfx() { burstNoise(0.8, 0.35, "bandpass", 1400, 260); burstNoise(0.5, 0.25, "lowpass", 700, 150, 0.12); tone(120, 0.2, "square", 55, 0.05); }
   let hopN = 0;
-  function hopSfx(h = 1, v = 1) {                                             // 점프할 때 뿅~ (콤보가 쌓일수록 음이 조금씩 올라감)
-    const f = 360 * (1 + Math.min(hopN, 8) * 0.04) * h; hopN = clock - (hopSfx.t || -9) < 1.4 ? hopN + 1 : 0; hopSfx.t = clock;
-    tone(f, 0.16, "sine", f * 2.1); tone(f * 2, 0.1, "triangle", f * 3.2, 0.03);
-    if (v > 1) tone(f * 0.6, 0.3, "sine", f * 2.6, 0.05);
+  function hopSfx(h = 1, v = 1) {                                             // 오락실 점프음: 네모파로 "뿅!" (연속 점프할수록 음이 올라감)
+    const f = 330 * (1 + Math.min(hopN, 8) * 0.045) * h; hopN = clock - (hopSfx.t || -9) < 1.4 ? hopN + 1 : 0; hopSfx.t = clock;
+    tone(f, 0.07, "square", f * 1.5, 0, 0.12); tone(f * 1.5, 0.1, "square", f * 2.4, 0.06, 0.12);
+    if (v > 1) { tone(f * 2.4, 0.08, "square", f * 3.2, 0.15, 0.1); tone(f * 3.2, 0.12, "square", f * 4, 0.22, 0.1); }
+  }
+  function coinSfx() { tone(988, 0.07, "square", 988, 0, 0.12); tone(1319, 0.25, "square", 1319, 0.07, 0.12); }   // 띠링! 도토리 코인음
+  /* ---- 오락실 배경음악(8비트, 직접 작곡한 곡이라 저작권 없음) ---- */
+  const BGM_MEL = [0,4,7,12,9,7,4,7, 5,9,12,9,7,4,2,4, 0,4,7,12,14,12,9,7, 5,7,9,7,4,2,0,-1];
+  const BGM_BASS = [0,0,5,5,0,0,7,7];                                         // 마디마다 2박씩
+  let bgmT = 0, bgmI = 0, bgmOn = true;
+  function bgmNote(t, f, d, type, vol) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(master()); o.start(t); o.stop(t + d + 0.02);
+  }
+  function updateBgm() {
+    if (!bgmOn || !(mode === "playing" || mode === "glide")) { bgmT = 0; return; }
+    const now = ac.currentTime, step = mode === "glide" ? 0.13 : 0.17;
+    if (bgmT < now) bgmT = now + 0.05;
+    while (bgmT < now + 0.35) {
+      const i = bgmI % 32, m = BGM_MEL[i];
+      if (m >= 0) bgmNote(bgmT, 523.25 * Math.pow(2, m / 12), step * 1.7, "square", 0.045);
+      if (i % 4 === 0) { const r = BGM_BASS[(i >> 2) % 8]; bgmNote(bgmT, 130.81 * Math.pow(2, r / 12), step * 3.2, "triangle", 0.1); }
+      if (i % 2 === 1) burstNoise(0.05, 0.04, "highpass", 6000, 6000, bgmT - now);             // 하이햇
+      bgmT += step; bgmI++;
+    }
   }
   function thudSfx() { tone(95, 0.18, "sine", 45); burstNoise(0.4, 0.12, "lowpass", 400, 120); }
   function uiSfx(k) { if (k === "back") tone(420, 0.08, "triangle", 300); else tone(k === "select" ? 720 : 560, 0.07, "triangle", k === "select" ? 900 : 640); }
@@ -437,6 +459,7 @@
   function updateAmbience() {                                                // 매 프레임: 상황에 맞는 바람·비·질주 소리
     if (!sfxOn || !ac || ac.state !== "running") { for (const k in amb) setLayer(k, 0); return; }
     const playing = mode === "playing" || mode === "glide";
+    updateBgm();
     layer("wind", "bandpass", 500, 0.8); layer("rain", "highpass", 3200, 0.4); layer("whirl", "bandpass", 700, 2.2); layer("rush", "highpass", 1400, 0.6);
     const hi = clamp((P.y - 20) / 160, 0, 1);
     setLayer("wind", playing ? 0.05 + hi * 0.1 + Math.abs(windForce) * 0.05 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
@@ -598,7 +621,7 @@
       if (it.type === "acorn") {
         P.acorns++;
         burst(it.x, it.y, "#ffd45a", 14, 3, 4);
-        sfx("acorn", 0.8) || tone(990, 0.1, "sine", 1480);
+        coinSfx();
         floatText("+50 도토리", "#ffe36a");
       } else if (it.type === "fruit") {
         const [nm, pts, ac, sh] = FRUITS[it.kind];
