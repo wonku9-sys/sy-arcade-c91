@@ -60,6 +60,21 @@
   }
   const SQ_SCALE = 0.38;                  // 다람쥐 그림 배율 (원본 256x256, 발은 (128, 236))
   const SEASON_LEN = 500, CHAR_UNLOCK = 300;
+  // 지역: 숲 → 하늘 구름 → 우주 → 바닷속 → 사막 → 숲... (400m마다 되풀이). 지역 그림은 GPT가 만든 world_*.jpg
+  const GLIDE_TIME = 2.8, ROUTE_LENGTH = 400;
+  const WORLDS = [
+    { id: "forest", start: 0, name: "숲", gravity: 1, glide: 2.7, color: "#a9efae" },
+    { id: "cloud", start: 130, name: "하늘 구름", gravity: 0.86, glide: 1.9, color: "#c9edff", tip: "구름 위에서는 더 가볍게 떠올라요" },
+    { id: "space", start: 180, name: "우주", gravity: 0.58, glide: 1.8, color: "#ddd0ff", tip: "중력이 약해 더 높이 뛰어요" },
+    { id: "reef", start: 235, name: "바닷속", gravity: 0.70, glide: 2.0, color: "#a6fff1", tip: "물살을 타고 움직이는 발판에 착지하세요" },
+    { id: "dunes", start: 290, name: "사막", gravity: 1.08, glide: 2.8, color: "#ffe1a3", tip: "금 간 사암 발판은 밟은 뒤 무너져요" },
+    { id: "forest", start: 340, name: "숲", gravity: 1, glide: 2.7, color: "#a9efae" },
+  ];
+  function worldAt(height) {
+    const local = Math.max(0, height) % ROUTE_LENGTH;
+    for (let i = WORLDS.length - 1; i >= 0; i--) if (local >= WORLDS[i].start) return WORLDS[i];
+    return WORLDS[0];
+  }
   const FLOOR_SPEED = 0.5;                // 가만히 있으면 아래 바닥이 올라옵니다 (m/s)
   const BEETLE_H = 0.5;                   // 딱정벌레 머리 높이 기본값 (가지 위에서 재는 값). 실제로는 b.h를 씁니다
 
@@ -81,7 +96,7 @@
     trunks: { spring: "tree2/trunk_spring.jpg", summer: "tree2/trunk_summer.jpg", autumn: "tree2/trunk_autumn.jpg", winter: "tree2/trunk_winter.jpg" },
     season: ["petal1","petal2","petal_pair","leaf_oak","leaf_maple_green","leaf_round","maple_red","maple_orange","ginkgo","oak_dry","snow_crystal","snowball"],
     branch: { normal: "tree/branch_normal.png", ice: "tree/branch_ice.png", crumble: "tree/branch_crumble.png", spring: "tree/branch_spring.png" },
-    bg: { night: "bg/night.jpg", spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg" },
+    bg: { night: "bg/night.jpg", spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg", cloud: "bg/world_cloud.jpg", space: "bg/world_space.jpg", reef: "bg/world_reef.jpg", dunes: "bg/world_dunes.jpg" },
   };
   // 날아다니는 적: 폭(m), 날갯짓 속도(초당 프레임), 속도 범위, 좌우 판정 크기, 위아래 판정 크기, 왼쪽을 보는지, 이름
   const FLY = {
@@ -154,7 +169,8 @@
   const seasonAt = h => seasonPref === "auto" ? SEASON_KEYS[Math.floor(Math.max(0, h) / SEASON_LEN) % 4] : seasonPref;
   let lastSeason = "", bgFrom = "spring", bgTo = "spring", bgMix = 1;
   let mode = "intro";                     // intro · playing · paused · hit · over
-  let lastTap = 0, lastLay = null;
+  let lastTap = 0, lastLay = null, lastWorld = "forest", glidePointer = null;
+  const AIR_DETAILS = 25;
   let keyDir = 0, touchDir = 0, shake = 0, clock = 0;
   const held = new Set();
   let skinPilot = false;
@@ -172,12 +188,12 @@
   function resetPlayer() {
     Object.assign(P, {
       x: 0, y: 0.05, prevY: 0, vx: 0, vy: JUMP_V, maxY: 0, combo: 0, maxCombo: 0, acorns: 0, bonus: 0,
-      hp: 100, hurtT: 9, air: true, twist: 0, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
+      hp: 100, hurtT: 9, air: true, twist: 0, glideLeft: GLIDE_TIME, gliding: false, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
     });
   }
   // kind: normal · swing(흔들림) · crumble(부러짐) · spring(탄력 버섯) · ice(겨울 얼음 가지)
   function addBranch(o) {
-    const pl = { kind: "normal", amp: 0, speed: 1, phase: 0, dx: 0, fuse: -1, broken: false, drop: 0, vdrop: 0, free: [], ...o };
+    const pl = { world: worldAt(o.y).id, kind: "normal", amp: 0, speed: 1, phase: 0, dx: 0, fuse: -1, broken: false, drop: 0, vdrop: 0, free: [], ...o };
     platforms.push(pl);
     return pl;
   }
@@ -214,7 +230,9 @@
       const y0 = nextY;
       const season = seasonAt(y0);
       const diff = clamp(y0 / 1400, 0, 1);
-      nextY += lerp(1.6, 2.2, diff) * rand(0.9, 1.05);
+      const world = worldAt(y0), inForest = world.id === "forest";
+      const distances = { cloud: [1.45, 1.8], space: [1.8, 2.3], reef: [1.45, 1.75], dunes: [1.55, 1.85] };
+      nextY += inForest ? lerp(1.6, 2.2, diff) * rand(0.9, 1.05) : rand(...distances[world.id]);
       const y = nextY;
       const r = Math.random();
       let kind = season === "winter" ? "ice" : "normal";
@@ -228,16 +246,26 @@
       if (b - a >= 1.8 && kind !== "spring" && Math.random() < 0.45) L = b - a;      // 긴 다리 가지: 이 나무에서 저 나무로 달려 건너갑니다
       L = Math.min(L, b - a - 0.02);
       const fromLeft = root === "a" ? true : root === "b" ? false : Math.random() < 0.5;   // 기둥 쪽에서 뻗을지, 반대쪽에서 뻗을지
-      const bx1 = fromLeft ? a : b - L, bx2 = fromLeft ? a + L : b;
+      let bx1 = fromLeft ? a : b - L, bx2 = fromLeft ? a + L : b;
+      if (!inForest) {                                   // 다른 지역: 기둥 없이 떠 있는 발판
+        const previous = platforms[platforms.length - 1];
+        const center = previous ? (previous.bx1 + previous.bx2) / 2 : 0;
+        const nextX = clamp(center + rand(-1.25, 1.25), -1.9, 1.9);
+        L = rand(world.id === "cloud" ? 1.55 : 1.15, world.id === "cloud" ? 1.85 : 1.6);
+        const step = Math.floor((y0 % ROUTE_LENGTH - world.start) / 2) % 4;
+        kind = "normal";
+        if (step !== 0 && (step === 1 || r < 0.4)) kind = world.id === "cloud" ? "spring" : world.id === "dunes" ? "crumble" : "swing";
+        bx1 = nextX - L / 2; bx2 = nextX + L / 2;
+      }
       const pl = addBranch({
-        kind, bx1, bx2, y, amp: swingAmp, speed: rand(0.9, 1.4), phase: rand(0, 6.28),
-        free: [fromLeft ? bx2 : bx1],
+        kind, bx1, bx2, y, amp: !inForest && kind === "swing" ? (world.id === "reef" ? 0.38 : 0.28) : swingAmp, speed: rand(0.9, 1.4), phase: rand(0, 6.28),
+        free: inForest ? [fromLeft ? bx2 : bx1] : [bx2],
       });
       const cx = (bx1 + bx2) / 2;
-      if (kind !== "spring" && Math.random() < (season === "autumn" ? 0.7 : 0.45)) addItem("acorn", cx + rand(-0.35, 0.35), y + 1.0);
-      if (Math.random() < (season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
-      if (y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
-      if (y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
+      if (kind !== "spring" && Math.random() < (inForest && season === "autumn" ? 0.7 : 0.45)) addItem("acorn", cx + rand(-0.35, 0.35), y + 1.0);
+      if (Math.random() < (inForest && season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
+      if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
+      if (inForest && y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
@@ -245,13 +273,13 @@
       else if (y0 > 80 && roll < 0.1) addItem("tornado", cx, y + 1.0);
       else if (y0 > 140 && roll < 0.118) addItem("glide", cx, y + 1.0);
       const stormBoost = weather.storm ? 0.06 : 0;
-      if (y0 > 90 && Math.random() < 0.1 + stormBoost) {
+      if (inForest && y0 > 90 && Math.random() < 0.1 + stormBoost) {
         const pool = ["owl"]; if (y0 > 150) pool.push("wasp"); if (y0 > 220) pool.push("bat"); if (y0 > 300) pool.push("crow");
         addOwl(y + rand(0.2, 1.0), diff, pool[Math.floor(Math.random() * pool.length)]);
       }
-      if (y0 > 60 && Math.random() < 0.06) addSpider(y + rand(0.8, 1.4));
-      if (y0 > 140 && Math.random() < 0.05) addCone();
-      if (y0 > 35 && (kind === "normal" || kind === "ice") && L > 1.1 && Math.random() < 0.12) addBeetle(pl);
+      if (inForest && y0 > 60 && Math.random() < 0.06) addSpider(y + rand(0.8, 1.4));
+      if (inForest && y0 > 140 && Math.random() < 0.05) addCone();
+      if (inForest && y0 > 35 && (kind === "normal" || kind === "ice") && L > 1.1 && Math.random() < 0.12) addBeetle(pl);
     }
   }
 
@@ -350,10 +378,10 @@
     if (pl.kind === "spring" && pl.power > 1.3) floatText("슈퍼 버섯!", "#ffb07a");
     P.y = pl.y;
     P.air = true;
-    P.landT = 0;
+    P.landT = 0; P.gliding = false; P.glideLeft = GLIDE_TIME;
     P.sq = clamp(impact / 18, 0.3, 1);
     if (pl.kind === "ice") P.ice = 0.9;
-    else if (weather.storm && pl.kind !== "spring") {                  // 여름 소나기: 젖은 가지는 미끄럽습니다
+    else if (pl.world === "forest" && weather.storm && pl.kind !== "spring") {                  // 여름 소나기: 젖은 가지는 미끄럽습니다
       P.ice = 0.6;
       if (clock - wetMsgT > 6) { wetMsgT = clock; floatText("젖은 가지! 미끄러워요", "#9fd0ff"); }
     }
@@ -397,7 +425,7 @@
     b.alive = false;
     P.vy = JUMP_V * 0.9;
     P.y = top;
-    P.landT = 0; P.air = true;
+    P.landT = 0; P.air = true; P.gliding = false; P.glideLeft = GLIDE_TIME;
     P.bonus += 30;
     burst(b.x, top + 0.1, "#c9b6ff", 16, 4, 6);
     tone(700, 0.1, "square", 1000);
@@ -555,7 +583,7 @@
     if (P.hitT !== null) P.hitT += dt;
     if (mode === "playing") {
       const dir = keyDir || touchDir;
-      const speed = MOVE * (P.jet > 0 ? BOOST : 1);
+      const speed = MOVE * (P.jet > 0 ? BOOST : P.gliding ? 1.22 : 1);
       const k = P.ice > 0 ? 2.2 : P.landT < 0.12 ? 14 : 7;
       P.vx += (dir * speed - P.vx) * Math.min(1, dt * k);
       if (dir) P.face = Math.sign(dir);
@@ -563,13 +591,19 @@
     } else {
       P.vx *= Math.max(0, 1 - dt * 2.5);
     }
-    P.vx += windForce * dt;
+    const worldNow = worldAt(P.maxY);
+    P.gliding = mode === "playing" && P.jet <= 0 && P.vy < 0 && P.glideLeft > 0 && (held.has("Space") || glidePointer !== null);
+    const current = worldNow.id === "reef" ? Math.sin(P.y * 0.35 + clock * 0.9) * 2 : worldNow.id === "cloud" ? Math.sin(clock * 1.3) * 1.4 : worldNow.id === "dunes" ? Math.sin(clock * 0.7) * 1.8 : 0;
+    P.vx += (windForce + current) * dt;
     if (P.jet > 0) {
       P.vy += ((P.twist > 0 ? 17 : JET_V) - P.vy) * Math.min(1, dt * 10);
       if (P.twist > 0) { P.twist -= dt; P.vx *= 0.9; P.x += (Math.sin(clock * 5) * 1.8 - P.x * 0.5) * dt; P.inv = Math.max(P.inv, 0.5); }
       if (Math.random() < dt * 40) spark(P.x, P.y + 0.3, rand(-0.6, 0.6), -rand(0.5, 1.5), 0, "#ffe9a8", 0.5, 2.5, "dot");
+    } else if (P.gliding) {                               // 낙하 늦추기: 날개를 펼쳐 천천히 떨어집니다
+      P.glideLeft = Math.max(0, P.glideLeft - dt);
+      P.vy = Math.max(P.vy - 2.4 * dt, -worldNow.glide);
     } else {
-      P.vy -= GRAVITY * dt;
+      P.vy -= GRAVITY * worldNow.gravity * dt;
     }
     P.vy = Math.max(P.vy, -FALL_CAP);
     P.prevY = P.y;
@@ -618,7 +652,7 @@
         if (pl.fuse <= 0) { pl.broken = true; burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 12, 3, 8); }
       }
       if (pl.broken) { pl.vdrop += GRAVITY * 0.6 * dt; pl.drop -= pl.vdrop * dt; }
-      if (pl.y + pl.drop < camY - 1.5) {
+      if (pl.y + pl.drop < camY - 8) {
         platforms.splice(i, 1);
         for (const b of beetles) if (b.pl === pl) b.alive = false;
       }
@@ -634,7 +668,7 @@
 
   let dropT = 2, iceT = 3;
   function updateOwls(dt) {
-    if (seasonAt(P.y) === "winter" && mode === "playing") { iceT -= dt; if (iceT <= 0) { addIcicle(); iceT = rand(4, 7); } }     // 겨울: 고드름이 떨어집니다
+    if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "winter" && mode === "playing") { iceT -= dt; if (iceT <= 0) { addIcicle(); iceT = rand(4, 7); } }     // 겨울: 고드름이 떨어집니다
     if (weather.storm && mode === "playing") { dropT -= dt; if (dropT <= 0) { addDrop(); dropT = rand(0.9, 1.7); } }
     for (let i = owls.length - 1; i >= 0; i--) {
       const o = owls[i];
@@ -668,10 +702,19 @@
 
   /* ---------------- weather ---------------- */
   function updateWeather(dt) {
-    const s = seasonAt(P.y);
-    if (s !== bgTo) { bgFrom = bgTo; bgTo = s; bgMix = 0; }
-    if (s !== lastSeason && mode === "playing") banner(`${SEASON_NAME[s]}이(가) 찾아옵니다`, "#ffe9a8");
+    const s = seasonAt(P.y), world = worldAt(P.maxY);
+    const background = world.id === "forest" ? s : world.id;
+    if (background !== bgTo) { bgFrom = bgTo; bgTo = background; bgMix = 0; }
+    if (world.id !== lastWorld && mode === "playing") banner(world.tip ? `${world.name} · ${world.tip}` : "숲으로 돌아왔어요", world.color);
+    else if (world.id === "forest" && s !== lastSeason && mode === "playing") banner(`${SEASON_NAME[s]}이(가) 찾아옵니다`, "#ffe9a8");
+    lastWorld = world.id;
     lastSeason = s;
+    if (world.id !== "forest") {
+      windForce = 0; weather.gustT = weather.flash = 0; weather.storm = false;
+      weather.rainA = Math.max(0, weather.rainA - dt * 2);
+      bgMix = Math.min(1, bgMix + dt / 1.2);
+      return;
+    }
     weather.gustCool -= dt;
     if (weather.gustCool <= 0) {
       weather.gustCool = rand(5, 9);
@@ -749,10 +792,12 @@
   function drawBackground() {
     ctx.fillStyle = "#10261a";
     ctx.fillRect(-10, -10, W + 20, H + 20);
-    drawCover(SPR.bg[bgFrom], 1);
-    if (bgMix < 1) drawCover(SPR.bg[bgTo], bgMix);
-    ctx.fillStyle = TINT[bgTo];
-    ctx.fillRect(-10, -10, W + 20, H + 20);
+    if (bgMix < 1) drawCover(SPR.bg[bgFrom], 1);
+    drawCover(SPR.bg[bgTo], bgMix);
+    if (TINT[bgTo]) {
+      ctx.fillStyle = TINT[bgTo];
+      ctx.fillRect(-10, -10, W + 20, H + 20);
+    }
   }
   function drawNight(night) {
     if (night <= 0.01) return;
@@ -885,7 +930,7 @@
     ctx.fillRect(left, yTop, wpx, segH);
   }
   function drawLeaves(cx, cy) {
-    const [c1, c2, c3] = LEAF[bgTo];
+    const [c1, c2, c3] = LEAF[seasonAt(P.y)];
     const blobs = [[-0.12, -0.2, 0.2, c1], [0.1, -0.24, 0.24, c2], [0.2, -0.08, 0.18, c3], [-0.02, -0.06, 0.16, c2]];
     for (const [dx, dy, r, col] of blobs) {
       ctx.fillStyle = col;
@@ -922,7 +967,50 @@
     ctx.restore();
     return true;
   }
+  const LEDGE_COLORS = { cloud: ["#fcfdff", "#719dd5"], space: ["#b8b8dc", "#4d4869"], reef: ["#9beacb", "#276b72"], dunes: ["#ffc67a", "#ab5b30"] };
+  function drawWorldPlatform(pl, left, top, width) {
+    const h = pl.world === "cloud" ? 29 : 25;
+    const [lit, dark] = LEDGE_COLORS[pl.world];
+    const shade = ctx.createLinearGradient(0, top, 0, top + h);
+    shade.addColorStop(0, lit); shade.addColorStop(1, dark);
+    ctx.fillStyle = shade;
+    if (pl.world === "cloud") {
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(left, top, width, h, 12) : ctx.rect(left, top, width, h); ctx.fill();
+      for (const portion of [0.20, 0.5, 0.8]) { ctx.beginPath(); ctx.ellipse(left + width * portion, top + 10, width * 0.17, 10, 0, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.beginPath(); ctx.moveTo(left, top + 2); ctx.lineTo(left + width, top + 2); ctx.lineTo(left + width * 0.86, top + h * 0.85);
+      ctx.lineTo(left + width * 0.43, top + h); ctx.lineTo(left + width * 0.10, top + h * 0.67); ctx.closePath(); ctx.fill();
+    }
+    if (pl.world === "reef") {
+      ctx.fillStyle = "#50bca6";
+      for (const x of [0.18, 0.42, 0.76]) { ctx.beginPath(); ctx.ellipse(left + width * x, top + h * 0.62, 4, 8 + x * 4, x - 0.5, 0, 2 * Math.PI); ctx.fill(); }
+    } else if (pl.world === "dunes") {
+      ctx.lineWidth = 2; ctx.strokeStyle = "#e59c62"; ctx.beginPath();
+      ctx.moveTo(left + width * 0.15, top + 10); ctx.lineTo(left + width * 0.51, top + 15); ctx.lineTo(left + width * 0.90, top + 8); ctx.stroke();
+    }
+    ctx.lineWidth = 2; ctx.strokeStyle = lit; ctx.beginPath(); ctx.moveTo(left + 3, top + 1); ctx.lineTo(left + width - 3, top + 1); ctx.stroke();
+    if (pl.kind === "crumble") {
+      ctx.strokeStyle = "#603820";
+      for (const part of [0.35, 0.67]) { const x = left + width * part; ctx.beginPath(); ctx.moveTo(x, top + 2); ctx.lineTo(x - 6, top + h * 0.5); ctx.lineTo(x + 2, top + h - 4); ctx.stroke(); }
+    } else if (pl.kind === "spring") {
+      ctx.strokeStyle = "#f9dc74"; ctx.lineWidth = 3; const x = left + width / 2;
+      ctx.beginPath(); ctx.moveTo(x - 10, top + 15); ctx.lineTo(x, top + 7); ctx.lineTo(x + 10, top + 15); ctx.stroke();
+    }
+  }
+  function drawWorldAir(id) {
+    ctx.save();
+    const bubble = id === "reef", sand = id === "dunes";
+    ctx.strokeStyle = bubble ? "#bcfff3" : sand ? "#ffe6bc" : "#e4efff"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.5;
+    for (let i = 0; i < AIR_DETAILS; i++) {
+      const st = STARS[i % STARS.length];
+      const y = ((st.y * 1.4 * H - clock * (bubble ? 34 : 9)) % H + H) % H, x = ((st.x * W + clock * (sand ? 48 : 6)) % W + W) % W;
+      ctx.globalAlpha = 0.15 + 0.16 * Math.sin(clock + st.p);
+      if (bubble) { ctx.beginPath(); ctx.arc(x, y, st.z * 2, 0, 2 * Math.PI); ctx.stroke(); } else ctx.fillRect(x, y, sand ? st.z * 4 : st.z, 1.5);
+    }
+    ctx.restore();
+  }
   function drawBranch(pl) {
+    if (pl.world !== "forest") { const [wx1, wx2] = plX(pl); drawWorldPlatform(pl, Math.min(sx(wx1), sx(wx2)), sy(pl.y + pl.drop), Math.abs(sx(wx2) - sx(wx1))); return; }
     const [x1, x2] = plX(pl);
     const jig = pl.fuse > 0 ? Math.sin(clock * 60) * 2 : 0;   // 부러지기 전 떨림
     const a1 = sx(x1) + jig, a2 = sx(x2) + jig;
@@ -1108,7 +1196,11 @@
     sqCycle = null;
     const pick = im => skinPilot ? pilotOf(im) : im;
     if (P.hitT !== null) return pick(SPR.hitA[Math.min(2, Math.floor(P.hitT * 7))]);
-    if (P.jet > 0) { sqCycle = [SPR.wingA, clock * 12]; return pick(SPR.wingA[Math.floor(clock * 12) % SPR.wingA.length]); }
+    if (P.jet > 0 || P.gliding) {
+      const pos = clock * (P.gliding ? 8 : 12);
+      sqCycle = [SPR.wingA, pos];
+      return pick(SPR.wingA[Math.floor(pos) % SPR.wingA.length]);
+    }
     if (P.vy > 3 && P.jet <= 0) return pick(SPR.jumpA[P.vy > 7 ? 1 : 2]);        // 솟구침 → 꼭대기
     if (P.vy < -4 && P.jet <= 0) return pick(SPR.jumpA[P.vy > -9 ? 3 : 4]);      // 떨어지기 시작 → 가속
     if (Math.abs(P.vy) < 4 && Math.abs(P.vx) > 0.5) { sqCycle = [SPR.run, P.runT]; return pick(SPR.run[Math.floor(P.runT) % SPR.run.length]); }
@@ -1260,10 +1352,13 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     drawBackground();
-    drawNight(sstep(1500, 2100, P.maxY));
-    drawTrunks();
-    drawHoles();
-    drawFoliage();
+    const worldDraw = worldAt(P.maxY);
+    if (worldDraw.id === "forest") {
+      drawNight(sstep(1500, 2100, P.maxY));
+      drawTrunks();
+      drawHoles();
+      drawFoliage();
+    } else drawWorldAir(worldDraw.id);
     for (const pl of platforms) drawBranch(pl);
     for (const b of beetles) if (b.alive) drawBeetle(b);
     for (const it of items) if (it.alive) drawItem(it);
@@ -1298,7 +1393,10 @@
     set("combo", "x" + P.combo);
     set("best", read("bestAlt") + "m");
     const pick = [P.shield ? "보호막" : "", P.jet > 0 ? "날개 신발 " + P.jet.toFixed(1) + "s" : ""].filter(Boolean).join(" · ");
-    set("equipment", `계절: ${SEASON_NAME[seasonAt(P.y)]} · 날씨: ${weatherLabel()}${pick ? " · " + pick : ""}`);
+    const wd = worldAt(P.maxY);
+    set("equipment", [wd.name, wd.id === "forest" ? `${SEASON_NAME[seasonAt(P.y)]} · ${weatherLabel()}` : "", pick].filter(Boolean).join(" · "));
+    const gb = $("glide");
+    if (gb) { const act = String(P.gliding); if (gb.getAttribute("aria-pressed") !== act) gb.setAttribute("aria-pressed", act); gb.style.setProperty("--glide-level", `${Math.round(P.glideLeft * 100 / GLIDE_TIME)}%`); }
   }
 
   const BADGES = [
@@ -1333,6 +1431,7 @@
 
   function screen(state, heading, detail, action) {
     $("overlay").hidden = state === "playing";
+    if ($("glide")) { $("glide").hidden = state !== "playing"; if (state !== "playing") glidePointer = null; }
     $("pause").disabled = !["playing", "paused"].includes(state);
     $("pause").textContent = state === "paused" ? "계속" : "일시정지";
     if (state === "playing") { canvas.focus({ preventScroll: true }); return; }
@@ -1370,7 +1469,8 @@
 
   function resetRun() {
     resetWorld();
-    weather.acc = 0;
+    Object.assign(weather, { acc: 0, gustT: 0, gustCool: 5, storm: false, stormCool: 30, flash: 0, rainA: 0 });
+    held.clear(); keyDir = touchDir = 0; glidePointer = null; lastWorld = "forest";
   }
 
   function startGame() {
@@ -1685,7 +1785,8 @@
     // 바닥은 올라가기만 합니다. 가만히 있으면 점점 빨리 밀려 올라옵니다.
     const running = mode === "playing" || mode === "hit";
     const floor = running ? (FLOOR_SPEED + Math.min(0.6, P.maxY / 1200)) * dt : 0;
-    camTarget = Math.max(camTarget + floor, P.y - VIEW_H * 0.38);
+    const advance = P.gliding ? -dt * 4 : floor;
+    camTarget = Math.max(camTarget + advance, P.y - VIEW_H * 0.38);
     camY = lerp(camY, camTarget, 1 - Math.exp(-dt * 5));
   }
 
@@ -1703,11 +1804,12 @@
       return;
     }
     if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && mode === "glide") { glideHold = true; return; }
-    if (!e.repeat && (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && mode === "playing") { airJump(); return; }
+    if (e.code === "Space" && mode === "playing") { held.add("Space"); return; }
+    if (!e.repeat && (e.code === "ArrowUp" || e.code === "KeyW") && mode === "playing") { airJump(); return; }
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) { held.add(e.code); updateDir(); }
   });
   window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") glideHold = false; });
-  window.addEventListener("blur", () => { held.clear(); updateDir(); if (mode === "playing") togglePause(); });
+  window.addEventListener("blur", () => { held.clear(); updateDir(); touchDir = 0; glidePointer = null; if (mode === "playing") togglePause(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "playing") togglePause(); });
   canvas.addEventListener("pointerdown", e => {
     e.preventDefault();
@@ -1724,6 +1826,11 @@
   const stopTouch = () => { touchDir = 0; glideHold = false; };
   canvas.addEventListener("pointerup", stopTouch);
   canvas.addEventListener("pointercancel", stopTouch);
+  const glideButton = $("glide");
+  if (glideButton) {
+    glideButton.addEventListener("pointerdown", e => { if (mode !== "playing" || glidePointer !== null || e.button !== 0) return; e.preventDefault(); glidePointer = e.pointerId; glideButton.setPointerCapture(e.pointerId); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) glideButton.addEventListener(ev, e => { if (glidePointer === e.pointerId) glidePointer = null; });
+  }
   $("action").addEventListener("click", act);
   $("pause").addEventListener("click", togglePause);
   $("sound").addEventListener("click", () => {
@@ -1778,7 +1885,7 @@
       if (mode === "over" || mode === "paused") update(0);
     }
     updateWeather(dt);
-    if (mode === "playing") weatherParticles(dt);
+    if (mode === "playing" && worldAt(P.maxY).id === "forest") weatherParticles(dt);
     updateParts(dt);
     updateCamera(dt);
     draw(dt);
@@ -1790,6 +1897,7 @@
   window.SkyHopper = {
     P, platforms, items, owls, beetles, startGlide, glide: () => G, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop, addIcicle,
     mode: () => mode,
+    world: () => worldAt(P.maxY).id,
     cam: () => camY,
     loaded: () => ALL_IMGS.every(im => im.complete && im.naturalWidth > 0),
   };
