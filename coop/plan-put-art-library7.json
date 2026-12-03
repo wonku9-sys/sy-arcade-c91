@@ -1,0 +1,110 @@
+{
+ "_설명": "GPT 달리기 12프레임과 서기·착지·피격 그림을 자료실에 올립니다. 같은 이름은 건너뜁니다.",
+ "mkcol": [],
+ "put": [
+  {
+   "local": "coop/gemini-원본/다람쥐_A_달리기12_GPT시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/다람쥐_A_달리기12_GPT시트.png"
+  },
+  {
+   "local": "coop/gemini-원본/다람쥐_C_서기착지피격12_GPT시트.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/0 원본 시트/다람쥐_C_서기착지피격12_GPT시트.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/hitA1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/hitA1.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/hitA2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/hitA2.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/hitA3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/hitA3.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/idleA1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/idleA1.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/idleA2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/idleA2.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/idleA3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/idleA3.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/idleA4.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/idleA4.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/idleA5.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/idleA5.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/idleA6.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/idleA6.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/landA1.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/landA1.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/landA2.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/landA2.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/landA3.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/landA3.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run01.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run01.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run02.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run02.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run03.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run03.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run04.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run04.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run05.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run05.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run06.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run06.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run07.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run07.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run08.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run08.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run09.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run09.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run10.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run10.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run11.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run11.png"
+  },
+  {
+   "local": "arcade/art/towers/squirrel2/run12.png",
+   "remote": "004 게임폴더/나무 점프 그림 자료실/8 다람쥐 동작/run12.png"
+  }
+ ]
+}

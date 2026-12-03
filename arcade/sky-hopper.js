@@ -46,7 +46,10 @@
     wingUp: "squirrel2/wing_up.png", wingRun: "squirrel2/wing_run.png",
     wingA: Array.from({ length: 6 }, (_, i) => `squirrel2/wingA${i + 1}.png`),
     jumpA: Array.from({ length: 6 }, (_, i) => `squirrel2/jump${i + 1}.png`),
-    run: Array.from({ length: 8 }, (_, i) => `squirrel2/run${String(i + 1).padStart(2, "0")}.png`),
+    idleA: Array.from({ length: 6 }, (_, i) => `squirrel2/idleA${i + 1}.png`),
+    landA: Array.from({ length: 3 }, (_, i) => `squirrel2/landA${i + 1}.png`),
+    hitA: Array.from({ length: 3 }, (_, i) => `squirrel2/hitA${i + 1}.png`),
+    run: Array.from({ length: 12 }, (_, i) => `squirrel2/run${String(i + 1).padStart(2, "0")}.png`),
     foe: { spider: "foe/spider.png", cone: "foe/cone.png", beetle: "foe/beetle.png", worm: "foe/worm.png", snail: "foe/snail.png", fairy: "foe/fairy.png" },
     acorn: "item/gold.png", shield: "item/shield.png", wings: "item/wings.png",
     trunk: "tree/trunk_bark.jpg",
@@ -69,7 +72,7 @@
   const loadImg = path => { const im = new Image(); im.src = ART_DIR + path; ALL_IMGS.push(im); return im; };
   const SPR = {
     idle: loadImg(ART.idle), up: loadImg(ART.up), fall: loadImg(ART.fall), stun: loadImg(ART.stun),
-    wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun), wingA: ART.wingA.map(loadImg), jumpA: ART.jumpA.map(loadImg),
+    wingUp: loadImg(ART.wingUp), wingRun: loadImg(ART.wingRun), wingA: ART.wingA.map(loadImg), jumpA: ART.jumpA.map(loadImg), idleA: ART.idleA.map(loadImg), landA: ART.landA.map(loadImg), hitA: ART.hitA.map(loadImg),
     run: ART.run.map(loadImg),
     foe: Object.fromEntries(Object.entries(ART.foe).map(([k, v]) => [k, loadImg(v)])),
     nat: Object.fromEntries(NAT_NAMES.map(k => [k, loadImg(`nature/${k}.png`)])),
@@ -874,12 +877,14 @@
   function squirrelFrame() {
     sqCycle = null;
     const pick = im => skinPilot ? pilotOf(im) : im;
-    if (P.hitT !== null) return pick(SPR.stun);
+    if (P.hitT !== null) return pick(SPR.hitA[Math.min(2, Math.floor(P.hitT * 7))]);
     if (P.jet > 0) { sqCycle = [SPR.wingA, clock * 12]; return pick(SPR.wingA[Math.floor(clock * 12) % SPR.wingA.length]); }
     if (P.vy > 3 && P.jet <= 0) return pick(SPR.jumpA[P.vy > 7 ? 1 : 2]);        // 솟구침 → 꼭대기
     if (P.vy < -4 && P.jet <= 0) return pick(SPR.jumpA[P.vy > -9 ? 3 : 4]);      // 떨어지기 시작 → 가속
     if (Math.abs(P.vy) < 4 && Math.abs(P.vx) > 0.5) { sqCycle = [SPR.run, P.runT]; return pick(SPR.run[Math.floor(P.runT) % SPR.run.length]); }
-    return pick(SPR.idle);
+    if (P.landT < 0.26 && P.landT > 0 && mode === "playing") return pick(SPR.landA[Math.min(2, Math.floor(P.landT * 12))]);   // 착지: 발 닿음 → 눌림 → 일어섬
+    sqCycle = [SPR.idleA, clock * 5];                                                                                       // 서 있기: 숨쉬기와 깜빡임
+    return pick(SPR.idleA[Math.floor(clock * 5) % SPR.idleA.length]);
   }
   function drawSquirrel() {
     const im = squirrelFrame();
