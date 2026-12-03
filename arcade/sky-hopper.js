@@ -977,7 +977,7 @@
     const s = seasonAt(P.y), world = worldAt(P.maxY);
     const background = world.id === "forest" ? s : world.id;
     if (background !== bgTo) { bgFrom = bgTo; bgTo = background; bgMix = 0; }
-    if (world.id !== lastWorld && mode === "playing") banner(world.tip ? `${world.name} · ${world.tip}` : "숲으로 돌아왔어요", world.color);
+    if (world.id !== lastWorld && mode === "playing") { banner(world.tip ? `${world.name} · ${world.tip}` : "숲으로 돌아왔어요", world.color); landFade = Math.max(landFade, 0.55); tone(523, 0.35, "sine", 784); tone(784, 0.5, "sine", 1046, 0.12); }   // 새 지역: 부드럽게 밝아졌다 사라지는 전환
     else if (world.id === "forest" && s !== lastSeason && mode === "playing") banner(`${SEASON_NAME[s]}이(가) 찾아옵니다`, "#ffe9a8");
     lastWorld = world.id;
     lastSeason = s;
