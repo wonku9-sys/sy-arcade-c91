@@ -2097,7 +2097,7 @@
   }
 
   /* ---------------- 활강 장면: 앞으로 날아가는 시점. 숲 위를 날며 장애물을 피하고, 끝에서 낙하산으로 큰 나무 가지에 내려앉습니다 ---------------- */
-  let G = null, glideHold = false;
+  let G = null, glideHold = false, glideDash = false, glideBrake = false;
   const GL_LEN = 8600, GL_FOCAL = 520, GL_GROUND = -560, GL_VPY = H * 0.4;
   const glProj = (x, y, z) => { const s = GL_FOCAL / (GL_FOCAL + z); return { s, x: W / 2 + x * s, y: GL_VPY - y * s }; };
   function startGlide() {
@@ -2124,7 +2124,7 @@
     }
     for (let i = 0; i < 26; i++) G.obj.push({ type: "cloud", x: rand(-420, 420), y: rand(-320, 140), z: rand(300, GL_LEN), w: rand(90, 200), alive: true });
     tone(500, 0.5, "sine", 900);
-    banner(`${{ hang: "행글라이더", balloon: "열기구", leaf: "낙엽 글라이더", kite: "연" }[G.vehicle]} 활강! 좌우로 움직이고, 누르고 있으면 올라가요`, "#bfe8ff");
+    banner(`${{ hang: "행글라이더", balloon: "열기구", leaf: "낙엽 글라이더", kite: "연" }[G.vehicle]} 활강! 좌우 조종 · 스페이스 상승 · ↑ 질주 · ↓ 감속`, "#bfe8ff");
   }
   function endGlide() {
     const rise = 35 + G.got * 2;
@@ -2162,11 +2162,13 @@
     } else {
       G.vx += (dir * 400 - G.vx) * Math.min(1, dt * 6);
       G.px = clamp(G.px + G.vx * dt, -200, 200);
-      G.py = clamp(G.py + (glideHold ? 270 : -190) * dt, -350, -90);
+      G.py = clamp(G.py + (glideDash ? -120 : glideHold ? 270 : -190) * dt, -350, -90);
     }
     G.bank += ((G.vx / 400) - G.bank) * Math.min(1, dt * 7);
     if (G.boost > 0) G.boost -= dt;
-    G.d += (G.landing ? 380 : G.boost > 0 ? 1050 : 650) * dt;
+    G.sp = (G.sp || 0) + (((glideDash && !G.landing) ? 1 : 0) - (G.sp || 0)) * Math.min(1, dt * 4.5);   // 질주 정도(0~1)
+    G.br = (G.br || 0) + (((glideBrake && !G.landing) ? 1 : 0) - (G.br || 0)) * Math.min(1, dt * 4);        // 감속 정도(0~1)
+    G.d += (G.landing ? 380 : ((G.boost > 0 ? 1050 : 650) + G.sp * 520) * (1 - G.br * 0.5)) * dt;
     if (G.d >= GL_LEN && !G.out) { G.out = 0.001; tone(400, 0.2, "triangle", 600); }
     for (const o of G.obj) {
       if (!o.alive) continue;
@@ -2378,6 +2380,22 @@
       }
       ctx.restore();
     }
+    if (G.sp > 0.02) {                                                       // 속도감: 사방에서 쏟아지는 속도 줄, 가장자리 어두워짐
+      const sp = G.sp, cx0 = W / 2, cy0 = H * 0.5;
+      ctx.save(); ctx.lineCap = "round";
+      for (let i = 0; i < 46; i++) {
+        const a = hsh(i * 2.3) * 6.283, ph = (clock * (2.4 + hsh(i) * 1.4) + hsh(i + 50)) % 1, r0 = 120 + ph * ph * 620, r1 = r0 + 40 + sp * 160 * ph;
+        ctx.globalAlpha = sp * (0.12 + 0.5 * ph) * (1 - ph * 0.3); ctx.strokeStyle = i % 3 ? "#fff" : "#cfeaff"; ctx.lineWidth = 1 + ph * 3;
+        ctx.beginPath(); ctx.moveTo(cx0 + Math.cos(a) * r0, cy0 + Math.sin(a) * r0 * 1.15); ctx.lineTo(cx0 + Math.cos(a) * r1, cy0 + Math.sin(a) * r1 * 1.15); ctx.stroke();
+      }
+      const vg2 = ctx.createRadialGradient(cx0, cy0, H * 0.3, cx0, cy0, H * 0.75); vg2.addColorStop(0, "rgba(0,0,0,0)"); vg2.addColorStop(1, `rgba(10,20,40,${sp * 0.4})`);
+      ctx.globalAlpha = 1; ctx.fillStyle = vg2; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+    if (G.br > 0.02) {                                                       // 감속: 아래에서 위로 부드럽게 흐르는 공기 줄과 가장자리 밝아짐
+      ctx.save(); ctx.lineCap = "round";
+      for (let i = 0; i < 18; i++) { const x = hsh(i * 1.7) * W, ph = (clock * 0.9 + hsh(i + 9)) % 1, y = H * 0.95 - ph * H * 0.7; ctx.globalAlpha = G.br * 0.4 * Math.sin(ph * 3.14); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(clock + i) * 6, y - 40); ctx.stroke(); }
+      ctx.restore();
+    }
     // 바람 줄기
     ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2;
     for (let i = 0; i < 12; i++) { const a = i * 0.7 + 0.3, zz = ((i * 313 - G.d * 1.2) % 900 + 900) % 900, rr = 120 + zz * 0.5; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * rr, GL_VPY + 260 + Math.sin(a) * rr * 0.9); ctx.lineTo(W / 2 + Math.cos(a) * (rr + 50), GL_VPY + 260 + Math.sin(a) * (rr + 50) * 0.9); ctx.stroke(); }
@@ -2423,11 +2441,12 @@
   function drawGlidePlayer() {
     const p = glProj(G.px, G.py, 0), V = G.vehicle, chute = G.landing, bank = G.bank, wob = Math.sin(clock * 3) * 3;
     const fast = G.boost > 0 ? 1.6 : 1, dive = glideHold ? 1 : 0;
-    G.pitch = (G.pitch || 0) + ((glideHold ? 1 : -0.5) - (G.pitch || 0)) * Math.min(1, 0.08);   // 누르면 고개를 들고 오르고, 떼면 코를 숙이며 내려감
+    G.pitch = (G.pitch || 0) + ((glideDash ? -1.6 : glideBrake ? 1.8 : glideHold ? 1 : -0.5) - (G.pitch || 0)) * Math.min(1, 0.1);   // 누르면 고개를 들고 오르고, 떼면 코를 숙이며 내려감
     const pit = G.pitch;
     ctx.save();
     if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
-    ctx.translate(p.x, p.y); if (G.zoom > 1) { ctx.translate(0, -(p.y - H * 0.6) * (1 - 1 / G.zoom) * 0); ctx.scale(1 / G.zoom * 1.05, 1 / G.zoom * 1.05); }
+    ctx.translate(p.x, p.y + (G.sp || 0) * 10); if (G.sp > 0.02) { const k = 1 - G.sp * 0.14; ctx.scale(1 - G.sp * 0.04, k); ctx.translate((Math.random() - 0.5) * 3 * G.sp, (Math.random() - 0.5) * 3 * G.sp); }      // 질주: 앞으로 숙여 납작해 보이고 미세하게 떨림
+    if (G.zoom > 1) { ctx.translate(0, -(p.y - H * 0.6) * (1 - 1 / G.zoom) * 0); ctx.scale(1 / G.zoom * 1.05, 1 / G.zoom * 1.05); }
     ctx.rotate(bank * 0.5 + Math.sin(clock * 2.2) * 0.02);
     ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(bank * 40, 150 + (GL_GROUND - G.py) * 0.1, 60, 14, 0, 0, 7); ctx.fill();
     const sqH = 190, sqY = 40;
@@ -2436,7 +2455,7 @@
     if (chute) { G.chT = (G.chT || 0) + 1 / 60; if (G.chT < 0.05) { burst(G.px / 100, P.y, "#ffffff", 14, 3, 3); tone(520, 0.3, "triangle", 160); } }
     const wv = chute ? 230 : V === "hang" ? 330 : V === "balloon" ? 150 : V === "leaf" ? 230 : 190;
     if (glOK(veh)) {
-      const hv = wv * veh.naturalHeight / veh.naturalWidth, flut = Math.sin(clock * 9 * fast) * (0.35 + Math.abs(bank) * 0.7 + (fast - 1) * 0.5);
+      const hv = wv * veh.naturalHeight / veh.naturalWidth, br = G.br || 0, flut = Math.sin(clock * (9 + br * 5) * fast) * (0.35 + Math.abs(bank) * 0.7 + (fast - 1) * 0.5 + br * 0.9);
       if (V !== "balloon" && !chute) {                                    // 날개 끝에서 흩날리는 바람 줄
         ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; ctx.lineCap = "round";
         for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const ph = (clock * 2.2 * fast + k * 0.33 + (sd > 0 ? 0.17 : 0)) % 1, x0 = sd * wv * 0.46, y0 = handY - hv * 0.5 + 8; ctx.globalAlpha = (1 - ph) * 0.6; ctx.beginPath(); ctx.moveTo(x0, y0 + ph * 30); ctx.lineTo(x0 + sd * 6, y0 + ph * 30 + 38 + 20 * fast); ctx.stroke(); }
@@ -2449,7 +2468,7 @@
         if (G.out > 1.0) { const f = clamp((G.out - 1.0) / 0.45, 0, 1); ctx.rotate(f * 0.35); ctx.translate(f * 26, f * 40); }      // 가지에 닿으면 천이 풀썩 접힘
         ctx.rotate(sw); ctx.scale((0.18 + 0.82 * op) * (1 - (G.out > 1.0 ? clamp((G.out - 1.0) / 0.45, 0, 1) * 0.45 : 0)), 1.35 - 0.35 * Math.min(1, op) + 0.03 * Math.sin(clock * 5.5)); ctx.translate(0, 0);
       }
-      ctx.rotate(-bank * 0.12);
+      ctx.rotate(-bank * 0.12); if (br > 0.02) { ctx.scale(1 + br * 0.1, 1 + br * 0.14); ctx.translate(0, -br * 8); }       // 감속: 날개를 활짝 펴 바람을 받음
       ctx.transform(1 - Math.abs(bank) * 0.12, 0, bank * 0.22 + flut * 0.045, 1 - pit * 0.06 + flut * 0.025, 0, 0);
       if (V === "leaf") ctx.rotate(Math.sin(clock * 3.2) * 0.06);
       ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
@@ -2457,7 +2476,7 @@
     }
     if (glOK(GL.sq_straight)) {                                            // 다람쥐: 몸무게를 옮기며 조종(선회 반대쪽으로 살짝), 다리와 꼬리 흔들림
       const im = GL.sq_straight, w = sqH * im.naturalWidth / im.naturalHeight;
-      ctx.save(); ctx.translate(0, handY + 4); ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
+      ctx.save(); ctx.translate(0, handY + 4); if (G.br > 0.02) { ctx.scale(1 + G.br * 0.05, 1 + G.br * 0.06); ctx.translate(0, G.br * 4); } ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
       ctx.transform(1 - Math.abs(bank) * 0.06, 0, -bank * 0.12 + Math.sin(clock * 6.5) * 0.02, 1 + pit * 0.03 + Math.sin(clock * 5) * 0.012, 0, 0);
       ctx.drawImage(im, -w / 2, sqY - sqH / 2 - handY - 4, w, sqH);
       ctx.restore();
@@ -2488,12 +2507,14 @@
       if (tag !== "BUTTON") act();
       return;
     }
-    if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && mode === "glide") { glideHold = true; return; }
+    if ((e.code === "ArrowUp" || e.code === "KeyW") && mode === "glide") { glideDash = true; return; }          // 위 방향키: 앞으로 숙여 급강하 질주
+    if ((e.code === "ArrowDown" || e.code === "KeyS") && mode === "glide") { glideBrake = true; return; }      // 아래 방향키: 날개를 펴고 속도를 늦춤
+    if (e.code === "Space" && mode === "glide") { glideHold = true; return; }
     if (e.code === "Space" && mode === "playing") { held.add("Space"); return; }
     if (!e.repeat && (e.code === "ArrowUp" || e.code === "KeyW") && mode === "playing") { airJump(); return; }
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) { held.add(e.code); updateDir(); }
   });
-  window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") glideHold = false; });
+  window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); if (e.code === "Space") glideHold = false; if (e.code === "ArrowUp" || e.code === "KeyW") glideDash = false; if (e.code === "ArrowDown" || e.code === "KeyS") glideBrake = false; });
   window.addEventListener("blur", () => { held.clear(); updateDir(); touchDir = 0; glidePointer = null; if (mode === "playing") togglePause(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "playing") togglePause(); });
   canvas.addEventListener("pointerdown", e => {
@@ -2508,7 +2529,7 @@
     canvas.setPointerCapture(e.pointerId);
     if (mode === "intro" || mode === "over") act();
   });
-  const stopTouch = () => { touchDir = 0; glideHold = false; };
+  const stopTouch = () => { touchDir = 0; glideHold = false; glideDash = false; glideBrake = false; };
   canvas.addEventListener("pointerup", stopTouch);
   canvas.addEventListener("pointercancel", stopTouch);
   const glideButton = $("glide");
