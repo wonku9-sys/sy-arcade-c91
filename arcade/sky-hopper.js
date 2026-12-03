@@ -689,7 +689,7 @@
         else { for (let i = 0; i < 9; i++) addItem("acorn", P.x + rand(-1.8, 1.8), P.y + 1.2 + i * 0.7); banner("요정의 소원: 도토리 비!", "#ffd0f0"); }
       } else if (it.type === "glide") {
         burst(it.x, it.y, "#aef0c0", 18, 4, 2);
-        startGlide();
+        startGlide(Math.random() < 0.5 ? "seoul" : "sky");
         return;
       } else if (it.type === "tornado") {
         P.jet = 3.4; P.twist = 3.4;
@@ -2217,11 +2217,12 @@
   let G = null, glideHold = false, glideDash = false, glideBrake = false;
   const GL_LEN = 8600, GL_FOCAL = 520, GL_GROUND = -560, GL_VPY = H * 0.4;
   const glProj = (x, y, z) => { const s = GL_FOCAL / (GL_FOCAL + z); return { s, x: W / 2 + x * s, y: GL_VPY - y * s }; };
-  function startGlide() {
+  function startGlide(stage) {
     mode = "glide";
-    G = { vehicle: ["hang", "balloon", "leaf", "kite"][Math.floor(Math.random() * 4)], d: 0, px: 0, py: -260, vx: 0, t: 0, fade: 1, out: 0, inv: 0.8, got: 0, obj: [], season: seasonAt(P.y), landing: false, bank: 0, gauge: 0, boost: 0, chain: 0 };
+    G = { stage: stage || "sky", vehicle: ["hang", "balloon", "leaf", "kite"][Math.floor(Math.random() * 4)], d: 0, px: 0, py: -260, vx: 0, t: 0, fade: 1, out: 0, inv: 0.8, got: 0, obj: [], season: seasonAt(P.y), landing: false, bank: 0, gauge: 0, boost: 0, chain: 0 };
     let z = 900, n = 0;
-    while (z < GL_LEN - 700) {
+    if (G.stage === "seoul") seoulGen();
+    else while (z < GL_LEN - 700) {
       const r = Math.random(); n++;
       if (r < 0.34) {                                            // 열매 길: 물결 모양으로 이어진 도토리와 열매
         const cx = rand(-170, 170), cy = rand(-330, -150), ph = rand(0, 6);
@@ -2239,9 +2240,177 @@
       else { G.obj.push({ type: "balloon", x: rand(-200, 200), y: rand(-330, -150), z, alive: true }); z += 560; }
       if (Math.random() < 0.6) G.obj.push({ type: "cloud", x: rand(-380, 380), y: rand(-300, 40), z: z + rand(-300, 300), w: rand(80, 170), alive: true });
     }
-    for (let i = 0; i < 26; i++) G.obj.push({ type: "cloud", x: rand(-420, 420), y: rand(-320, 140), z: rand(300, GL_LEN), w: rand(90, 200), alive: true });
+    for (let i = 0; i < (G.stage === "seoul" ? 6 : 26); i++) G.obj.push({ type: "cloud", x: rand(-420, 420), y: rand(-320, 140), z: rand(300, GL_LEN), w: rand(90, 200), alive: true });
     tone(500, 0.5, "sine", 900);
+    if (G.stage === "seoul") setTimeout(() => G && banner("서울 상공! 빌딩과 차, 신호등을 피해 한강 건너 관악산으로", "#ffe27a"), 900);
     banner(`${{ hang: "행글라이더", balloon: "열기구", leaf: "낙엽 글라이더", kite: "연" }[G.vehicle]} 활강! 좌우 조종 · 스페이스 상승 · ↑ 질주 · ↓ 감속`, "#bfe8ff");
+  }
+  /* ================= 서울 활강: 도심 빌딩 사이 → 한강(다리·배·기차) → 관악산 (임시 코드 그림. GPT 사진 소재가 오면 교체) ================= */
+  const SEOUL_CAR_COL = ["#d94a3a", "#2f6fd6", "#f2f2f2", "#222831", "#f2c230", "#2fa36b", "#8a8f98"];
+  function seoulGen() {
+    const L = GL_LEN, O = G.obj, push = o => { o.sk = 1; o.alive = true; O.push(o); };
+    let z = 700;
+    const acornRow = zz => { const cx = rand(-170, 170), cy = rand(-440, -200); for (let i = 0; i < 6; i++) O.push({ type: i === 3 ? "fruit" : "acorn", fk: FRUIT_KEYS[0], x: clamp(cx + Math.sin(i * 0.8) * 90, -230, 230), y: clamp(cy + Math.cos(i * 0.8) * 40, -470, -110), z: zz + i * 95, alive: true }); };
+    push({ sk: 1, type: "tower", name: "N서울타워", x: -175, h: 640, w: 36, z: L * 0.3, len: 60, kind: "namsan" });
+    push({ sk: 1, type: "tower", name: "롯데월드타워", x: 160, h: 880, w: 56, z: L * 0.42, len: 90, kind: "lotte" });
+    while (z < L - 900) {
+      const u = z / L, r = Math.random();
+      if (u < 0.5) {                                                 // 도심
+        if (r < 0.45) { for (const k of [-1, 1]) push({ type: "bldg", x: k * rand(150, 255), h: rand(300, 640), w: rand(90, 140), len: rand(260, 420), z, tone: Math.floor(Math.random() * 4), seed: Math.random() * 99 }); z += 520; }
+        else if (r < 0.8) {                                         // 사거리: 신호등과 가로지르는 차들
+          const x = { type: "xing", z, ph: rand(0, 7) }; push(x);
+          for (let i = 0; i < 5; i++) { const kind = ["car", "car", "bus", "truck", "taxi"][i]; push({ type: "car", kind, light: x, x: -340 + i * 135 * (i % 2 ? 1 : 1), vx: (i % 2 ? -1 : 1) * rand(190, 260), z: z + rand(-26, 26), col: SEOUL_CAR_COL[(Math.random() * SEOUL_CAR_COL.length) | 0], ch: kind === "bus" ? 80 : kind === "truck" ? 100 : 44, cw: kind === "bus" ? 150 : kind === "truck" ? 130 : 78, wait: false }); }
+          z += 1000;
+        } else { acornRow(z); z += 560; }
+      } else if (u < 0.72) {                                         // 한강
+        if (r < 0.4) { push({ type: "bridge", z, train: Math.random() < 0.55, ph: rand(0, 6) }); z += 1400; }
+        else if (r < 0.75) { push({ type: "ship", x: rand(-200, 200), vx: rand(-45, 45) || 30, z, kind: Math.random() < 0.5 ? "cruise" : "cargo", ch: 90, cw: 150 }); z += 640; }
+        else { acornRow(z); z += 560; }
+      } else {                                                       // 관악산 기슭
+        if (r < 0.55) { push({ type: "pine", x: rand(-230, 230), h: rand(200, 420), w: 60, z, len: 40 }); z += 420; }
+        else { acornRow(z); z += 560; }
+      }
+    }
+    for (let i = 0; i < 3; i++) O.push({ type: "ring", x: rand(-120, 120), y: rand(-380, -220), z: L * (0.18 + i * 0.22), alive: true, idx: 0 });
+  }
+  function glHurt(dmg, name) {
+    if (G.inv > 0 || G.landing) return;
+    G.inv = 1.3; kick(0.35); P.hp = Math.max(1, P.hp - dmg); P.hurtT = 0; tone(220, 0.2, "sawtooth", 90);
+    floatText(`${name}에 부딪혔어요 에너지 -${dmg}`, "#ff9279");
+  }
+  function xingState(o) { const t = (G.t + o.ph) % 7; return t < 3.2 ? 0 : t < 4.2 ? 1 : 2; }      // 0 초록 · 1 노랑 · 2 빨강(옆길 차가 지나감)
+  function seoulStep(o, z, dt) {
+    const dx = Math.abs(o.x - G.px), gy = GL_GROUND;
+    if (o.type === "car" || o.type === "ship") {
+      if (o.type === "car") {
+        const red = o.light ? xingState(o.light) === 2 : true;
+        if (red) { o.x += o.vx * dt; if (Math.abs(o.x) > 360) { o.x = -Math.sign(o.vx) * 360; o.wait = true; } } else if (!o.wait && Math.abs(o.x) > 200) o.x = -Math.sign(o.vx) * 360;
+        if (z > 0 && z < 420 && Math.abs(o.x - G.px) < 140 && !o.hn && Math.random() < dt * 2) { o.hn = true; tone(330, 0.12, "square", 300, 0, 0.07); }
+      } else { o.x += o.vx * dt; if (Math.abs(o.x) > 300) o.vx = -o.vx; }
+      if (Math.abs(z) < 55 && Math.abs(o.x - G.px) < o.cw * 0.5 + 25 && G.py < gy + o.ch + 28) glHurt(o.type === "ship" ? 18 : 20, o.type === "ship" ? "배" : { bus: "버스", truck: "트럭", taxi: "택시", car: "자동차" }[o.kind]);
+    } else if (o.type === "bldg") {
+      if (z > -25 && z < o.len && dx < o.w / 2 + 28 && G.py < gy + o.h + 30) glHurt(22, "빌딩");
+    } else if (o.type === "pine") {
+      if (Math.abs(z) < 45 && dx < o.w / 2 + 25 && G.py < gy + o.h + 20) glHurt(15, "소나무");
+    } else if (o.type === "tower") {
+      if (!o.said && z < 900) { o.said = true; banner(`${o.name}!`, "#ffe27a"); tone(660, 0.2, "triangle", 990); P.bonus += 50; }
+      if (z > -25 && z < o.len && dx < o.w / 2 + 30 && G.py < gy + o.h + 20) glHurt(22, o.name);
+    } else if (o.type === "xing") {
+      for (const k of [-1, 1]) if (Math.abs(z) < 40 && Math.abs(k * 205 - G.px) < 38 && G.py < gy + 380) glHurt(15, "신호등");
+    } else if (o.type === "bridge") {
+      const dk = gy + 250;
+      if (!o.tx) o.tx = -500;
+      if (o.train) { o.tx += 340 * dt; if (o.tx > 520) o.tx = -520 - Math.random() * 700; if (z > 0 && z < 700 && Math.abs(o.tx - G.px) < 260 && !o.hn) { o.hn = true; tone(260, 0.5, "sawtooth", 250, 0, 0.09); } }
+      if (Math.abs(z) < 50) {
+        if (Math.abs(G.py - dk) < 34) glHurt(18, "다리");
+        else if (o.train && Math.abs(o.tx - G.px) < 130 && G.py > dk && G.py < dk + 130) glHurt(20, "기차");
+      }
+    }
+  }
+  function seoulDraw(o, z) {
+    const gy = GL_GROUND, t = clock;
+    if (o.type === "bldg" || o.type === "tower" || o.type === "pine") {
+      const z0 = Math.max(z, -30), z1 = z + (o.len || 60), xl = o.x - o.w / 2, xr = o.x + o.w / 2;
+      const tl = glProj(xl, gy + o.h, z0), br = glProj(xr, gy, z0);
+      const pal = [["#8fa4b8", "#6f8296"], ["#b9a28a", "#8c7761"], ["#7f8f9c", "#5d6c78"], ["#a8b4bf", "#7e8b96"]][o.tone || 0];
+      if (o.type === "pine") {
+        const bx = glProj(o.x, gy, z0), top = glProj(o.x, gy + o.h, z0);
+        ctx.fillStyle = "#4a3a2a"; ctx.fillRect(bx.x - 5 * bx.s, top.y, 10 * bx.s, bx.y - top.y);
+        for (let i = 0; i < 4; i++) { const yy = top.y + (bx.y - top.y) * (0.05 + i * 0.2), ww = (42 + i * 14) * bx.s * (o.w / 60); ctx.fillStyle = i % 2 ? "#2f6b3b" : "#3b7d46"; ctx.beginPath(); ctx.moveTo(bx.x, yy - 32 * bx.s); ctx.lineTo(bx.x + ww, yy + 22 * bx.s); ctx.lineTo(bx.x - ww, yy + 22 * bx.s); ctx.closePath(); ctx.fill(); }
+        return;
+      }
+      if (o.type === "tower") {                                      // 남산(N서울타워) / 롯데월드타워: 가느다란 탑
+        const bx = glProj(o.x, gy, z0), tp = glProj(o.x, gy + o.h, z0), w1 = o.w * bx.s;
+        const gr = ctx.createLinearGradient(0, tp.y, 0, bx.y); gr.addColorStop(0, o.kind === "lotte" ? "#d9e6f2" : "#e9edf2"); gr.addColorStop(1, o.kind === "lotte" ? "#8fa6bb" : "#b7bec6");
+        ctx.fillStyle = gr; ctx.beginPath();
+        if (o.kind === "lotte") { ctx.moveTo(bx.x - w1 * 0.55, bx.y); ctx.lineTo(bx.x - w1 * 0.1, tp.y); ctx.lineTo(bx.x + w1 * 0.1, tp.y); ctx.lineTo(bx.x + w1 * 0.55, bx.y); }
+        else { ctx.moveTo(bx.x - w1 * 0.35, bx.y); ctx.lineTo(bx.x - w1 * 0.15, tp.y + 90 * bx.s); ctx.lineTo(bx.x + w1 * 0.15, tp.y + 90 * bx.s); ctx.lineTo(bx.x + w1 * 0.35, bx.y); }
+        ctx.closePath(); ctx.fill();
+        if (o.kind === "namsan") {                                    // 전망대와 안테나, 아래 산 언덕
+          ctx.fillStyle = "#cfd6dd"; ctx.beginPath(); ctx.ellipse(bx.x, tp.y + 100 * bx.s, 30 * bx.s, 14 * bx.s, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = "#e9edf2"; ctx.fillRect(bx.x - 2 * bx.s, tp.y - 40 * bx.s, 4 * bx.s, 140 * bx.s);
+          ctx.fillStyle = "#2f6b3b"; ctx.beginPath(); ctx.ellipse(bx.x, bx.y, 150 * bx.s, 110 * bx.s, 0, Math.PI, 0); ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(60,80,100,0.35)"; ctx.lineWidth = Math.max(1, bx.s * 1.5);
+        for (let i = 1; i < 14; i++) { const yy = tp.y + (bx.y - tp.y) * i / 14; ctx.beginPath(); ctx.moveTo(bx.x - w1 * 0.4, yy); ctx.lineTo(bx.x + w1 * 0.4, yy); ctx.stroke(); }
+        return;
+      }
+      const sd = o.x < 0 ? xr : xl, a = glProj(sd, gy + o.h, z0), b = glProj(sd, gy + o.h, z1), c = glProj(sd, gy, z1), d = glProj(sd, gy, z0);
+      ctx.fillStyle = pal[1]; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal[0]; ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+      const rows = Math.max(2, Math.floor(o.h / 40)), cols = Math.max(2, Math.floor(o.w / 26)), cw = (br.x - tl.x) / cols, rh = (br.y - tl.y) / rows;
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+        const lit = hsh(o.seed + i * 7.3 + j * 3.1) > 0.55;
+        ctx.fillStyle = lit ? "rgba(255,226,150,0.85)" : "rgba(40,60,85,0.55)";
+        ctx.fillRect(tl.x + j * cw + cw * 0.18, tl.y + i * rh + rh * 0.2, cw * 0.62, rh * 0.55);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(tl.x, tl.y, br.x - tl.x, 4 * tl.x * 0 + Math.max(2, 4 * (br.x - tl.x) / 90));
+    } else if (o.type === "car") {
+      const p = glProj(o.x, gy + o.ch * 0.5, Math.max(z, -30)), w = o.cw * p.s, h = o.ch * p.s, face = Math.sign(o.vx) || 1;
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + h * 0.55, w * 0.52, h * 0.16, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = o.kind === "taxi" ? "#f2c230" : o.col; ctx.beginPath(); ctx.roundRect(p.x - w / 2, p.y - h / 2, w, h * 0.8, h * 0.18); ctx.fill();
+      ctx.fillStyle = "rgba(170,210,235,0.85)"; const wn = o.kind === "bus" ? 5 : 2;
+      for (let i = 0; i < wn; i++) ctx.fillRect(p.x - w / 2 + w * (0.08 + i * (0.84 / wn)), p.y - h * 0.38, w * (0.7 / wn), h * 0.3);
+      if (o.kind === "taxi") { ctx.fillStyle = "#fff"; ctx.fillRect(p.x - w * 0.12, p.y - h * 0.62, w * 0.24, h * 0.14); }
+      ctx.fillStyle = "#ffeaa0"; ctx.fillRect(p.x + face * w * 0.44 - w * 0.04, p.y + h * 0.05, w * 0.08, h * 0.16);
+      ctx.fillStyle = "#e23"; ctx.fillRect(p.x - face * w * 0.44 - w * 0.04, p.y + h * 0.05, w * 0.08, h * 0.16);
+    } else if (o.type === "xing") {
+      const st = xingState(o), zz = Math.max(z, -30);
+      for (let i = 0; i < 12; i++) { const a = glProj(-260 + i * 44, gy, zz), b = glProj(-260 + i * 44 + 26, gy, zz + 36); ctx.fillStyle = "rgba(245,245,245,0.85)"; ctx.fillRect(a.x, b.y, b.x - a.x, a.y - b.y); }
+      for (const k of [-1, 1]) {
+        const bt = glProj(k * 205, gy, zz), tp = glProj(k * 205, gy + 380, zz), s = bt.s;
+        ctx.fillStyle = "#4b5159"; ctx.fillRect(bt.x - 4 * s, tp.y, 8 * s, bt.y - tp.y);
+        ctx.fillStyle = "#23272d"; ctx.beginPath(); ctx.roundRect(tp.x - 14 * s, tp.y - 8 * s, 28 * s, 60 * s, 5 * s); ctx.fill();
+        for (let q = 0; q < 3; q++) { ctx.fillStyle = q === st ? ["#35e36b", "#ffd23a", "#ff3b30"][q] : "rgba(70,70,70,0.9)"; ctx.beginPath(); ctx.arc(tp.x, tp.y + (8 + q * 19) * s, 7 * s, 0, 7); ctx.fill(); }
+      }
+    } else if (o.type === "bridge") {
+      const zz = Math.max(z, -30), dk = gy + 250, a = glProj(-330, dk + 18, zz), b = glProj(330, dk - 18, zz);
+      ctx.fillStyle = "#9aa3ad"; ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      ctx.fillStyle = "#6f7882"; ctx.fillRect(a.x, b.y - 4 * a.s, b.x - a.x, 4 * a.s);
+      for (let i = -3; i <= 3; i++) { const p0 = glProj(i * 100, dk + 90, zz), p1 = glProj(i * 100, dk + 18, zz); ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 2 * a.s; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); }
+      for (const k of [-1, 1]) { const q0 = glProj(k * 230, gy, zz), q1 = glProj(k * 230, dk - 18, zz); ctx.fillStyle = "#7f8892"; ctx.fillRect(q0.x - 14 * q0.s, q1.y, 28 * q0.s, q0.y - q1.y); }
+      if (o.train) {                                                  // 다리 위로 달리는 기차
+        const tr = glProj(o.tx, dk + 40, zz), w = 330 * tr.s, h = 44 * tr.s;
+        ctx.fillStyle = "#e9edf1"; ctx.beginPath(); ctx.roundRect(tr.x - w / 2, tr.y - h / 2, w, h, h * 0.3); ctx.fill();
+        ctx.fillStyle = "#2a63c8"; ctx.fillRect(tr.x - w / 2, tr.y + h * 0.05, w, h * 0.16);
+        ctx.fillStyle = "rgba(60,90,120,0.8)"; for (let i = 0; i < 9; i++) ctx.fillRect(tr.x - w / 2 + w * (0.05 + i * 0.105), tr.y - h * 0.3, w * 0.07, h * 0.25);
+      }
+    } else if (o.type === "ship") {
+      const p = glProj(o.x, gy + 40, Math.max(z, -30)), w = o.cw * p.s, h = 60 * p.s, bob = Math.sin(t * 2 + o.x) * 2 * p.s;
+      ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + h * 0.5, w * 0.65, h * 0.16, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = o.kind === "cruise" ? "#f2f4f7" : "#b3402e"; ctx.beginPath(); ctx.moveTo(p.x - w / 2, p.y + bob); ctx.lineTo(p.x + w / 2, p.y + bob); ctx.lineTo(p.x + w * 0.4, p.y + h * 0.55 + bob); ctx.lineTo(p.x - w * 0.4, p.y + h * 0.55 + bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = o.kind === "cruise" ? "#6fa8dc" : "#2c4a73"; ctx.fillRect(p.x - w * 0.28, p.y - h * 0.5 + bob, w * 0.5, h * 0.5);
+      if (o.kind === "cargo") { const cc = ["#d44", "#38a", "#e9a22b", "#3a8"]; for (let i = 0; i < 4; i++) { ctx.fillStyle = cc[i]; ctx.fillRect(p.x - w * 0.46 + i * w * 0.13, p.y - h * 0.18 + bob, w * 0.12, h * 0.18); } }
+    }
+  }
+  function seoulGround(hz) {                                          // 지면 위에 도로/한강/관악산 기슭 색을 덧칠
+    const TH = 3;
+    for (let sy = Math.ceil(hz + 4); sy < H; sy += TH) {
+      const sc = (sy - hz) / -GL_GROUND, z = GL_FOCAL / sc - GL_FOCAL, d = G.d + Math.min(z, 6000), u = d / GL_LEN;
+      const city = 1 - sstep(0.46, 0.52, u), river = sstep(0.46, 0.52, u) * (1 - sstep(0.7, 0.76, u)), park = sstep(0.7, 0.76, u);
+      const A = clamp(0.94 - park * 0.55, 0, 1);
+      let col;
+      if (city > 0.5) col = "#4a4d55"; else if (river > 0.5) col = ((Math.floor(d / 40) + (sy >> 2)) & 3) === 0 ? "#3a82b3" : "#2f6f9f"; else col = "#4f7f45";
+      ctx.globalAlpha = A; ctx.fillStyle = col; ctx.fillRect(0, sy, W, TH);
+      if (city > 0.5) {                                               // 인도와 차선
+        ctx.fillStyle = "#8c8f96"; for (const k of [-1, 1]) ctx.fillRect(W / 2 + k * 310 * sc - (k < 0 ? 60 * sc : 0), sy, 60 * sc, TH);
+        if ((d / 110) % 2 < 1) { ctx.fillStyle = "#f2e394"; for (const lx of [-120, 0, 120]) ctx.fillRect(W / 2 + lx * sc - 3 * sc, sy, 6 * sc, TH); }
+      } else if (river > 0.5) {
+        ctx.fillStyle = "#6a727c"; for (const k of [-1, 1]) ctx.fillRect(W / 2 + k * 380 * sc - (k < 0 ? 220 * sc : 0), sy, 220 * sc, TH);
+        if (((Math.floor(d / 25) * 7 + (sy >> 1)) % 9) === 0) { ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(W * (hsh(Math.floor(d / 25) + sy) ), sy, 20 * sc, TH); }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function seoulHorizon(prog) {                                       // 멀리 서울 스카이라인 실루엣
+    const a = 1 - sstep(0.4, 0.62, prog); if (a < 0.02) return;
+    ctx.save(); ctx.globalAlpha = a * 0.85;
+    for (let i = 0; i < 26; i++) {
+      const w = 22 + hsh(i * 3.1) * 26, h = 40 + hsh(i * 5.7) * 110, x = i * 22 - 20 + hsh(i) * 10;
+      ctx.fillStyle = `rgb(${120 + hsh(i * 2) * 25},${138 + hsh(i * 4) * 22},${160 + hsh(i * 6) * 20})`; ctx.fillRect(x, GL_VPY - h + 18, w, h);
+      ctx.fillStyle = "rgba(255,232,170,0.6)"; for (let q = 0; q < h / 14; q++) if (hsh(i * 9 + q) > 0.6) ctx.fillRect(x + 4 + hsh(q) * (w - 10), GL_VPY - h + 22 + q * 14, 3, 4);
+    }
+    ctx.restore();
   }
   function endGlide() {
     const rise = 35 + G.got * 2;
@@ -2279,7 +2448,7 @@
     } else {
       G.vx += (dir * 400 - G.vx) * Math.min(1, dt * 6);
       G.px = clamp(G.px + G.vx * dt, -200, 200);
-      G.py = clamp(G.py + (glideDash ? -120 : glideHold ? 270 : -190) * dt, -350, -90);
+      G.py = clamp(G.py + (glideDash ? -120 : glideHold ? 270 : -190) * dt, G.stage === "seoul" ? -480 : -350, -90);
     }
     G.bank += ((G.vx / 400) - G.bank) * Math.min(1, dt * 7);
     {                                                                  // 매달린 몸의 관성(진자): 움직임 반대쪽으로 늦게 따라오고 출렁임
@@ -2299,6 +2468,7 @@
     for (const o of G.obj) {
       if (!o.alive) continue;
       const z = o.z - G.d;
+      if (o.sk) { seoulStep(o, z, dt); continue; }
       if (o.type === "cloud" && z > -260 && z < 520 && Math.abs(o.x - G.px) < o.w * 0.95 && Math.abs((o.y ?? 0) - G.py) < o.w * 0.45) inMist = Math.max(inMist, clamp(z > 0 ? 1 - z / 520 : 1 + z / 260, 0, 1) * (1 - Math.abs(o.x - G.px) / (o.w * 1.0)) * 1.4);   // 구름 속을 지나는 중
       if (o.type === "bird") { o.t += dt; o.x += o.vx * dt; if (Math.abs(o.x) > 300) o.vx = -o.vx; }
       if (o.type === "ring" && z < -45 && o.alive) { o.alive = false; G.chain = 0; }
@@ -2385,6 +2555,7 @@
         ctx.drawImage(glGround, 0, sv, srcW - w1, 1, d1, sy, W - d1, 2);
       }
     }
+    if (G.stage === "seoul") seoulGround(hz);
     // 멀리는 대기에 흐려집니다
     const [fr, fg2, fb2] = skyRGB, c = a => `rgba(${fr},${fg2},${fb2},${a})`;
     const fog = ctx.createLinearGradient(0, hz - 6, 0, hz + 330);          // 대기 원근: 멀수록 하늘색에 녹아듦(경계선 없이 한 장의 풍경)
@@ -2439,7 +2610,7 @@
     ctx.save(); ctx.translate(W / 2, H * 0.6); ctx.scale(Z, Z); ctx.translate(-W / 2, -H * 0.6);
     // 하늘: 낮 → 노을로 바뀜
     const skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null, skyB = GL.sky_dusk;
-    const dusk = sstep(0.5, 0.88, prog);
+    const dusk = G.stage === "seoul" ? 0 : sstep(0.5, 0.88, prog);
     ctx.fillStyle = "#8fc6ee"; ctx.fillRect(0, 0, W, H);
     const skyH = 620, skyY = GL_VPY + 24 - skyH;
     if (skyA) {
@@ -2447,10 +2618,11 @@
       if (dusk > 0.01 && glOK(skyB)) { ctx.globalAlpha = dusk; ctx.drawImage(skyB, 0, skyY, W, skyH); ctx.globalAlpha = 1; }
     }
     { const a1 = glHorizonRGB(skyA || GL.sky_spring), a2 = glHorizonRGB(skyB); glDrawGround(a1.map((v, i) => Math.round(v + (a2[i] - v) * dusk))); }
-    if (prog > 0.5) {                                                       // 도착이 가까워지면 지평선에 숲이 나타나 점점 커집니다
+    if (G.stage === "seoul") seoulHorizon(prog);
+    if (prog > (G.stage === "seoul" ? 0.7 : 0.5)) {                                                       // 도착이 가까워지면 지평선에 숲이 나타나 점점 커집니다
       const fb = SPR.bg[s === "autumn" ? "autumn" : s === "winter" ? "winter" : s === "summer" ? "summer" : "spring"];
       if (fb && fb.naturalWidth) {
-        const k = sstep(0.5, 0.98, prog), sc2 = 0.85 + k * 1.5, bw = W * sc2, bh = bw * fb.naturalHeight / fb.naturalWidth, by = GL_VPY + 40 + k * 150;
+        const k = sstep(G.stage === "seoul" ? 0.7 : 0.5, 0.98, prog), sc2 = 0.85 + k * 1.5, bw = W * sc2, bh = bw * fb.naturalHeight / fb.naturalWidth, by = GL_VPY + 40 + k * 150;
         if (!glOK.fb) { glOK.fb = document.createElement("canvas"); glOK.fb.width = 540; glOK.fb.height = 420; }
         const oc = glOK.fb, o2 = oc.getContext("2d"), top = by - bh * 0.62, hgt = 420;
         o2.globalCompositeOperation = "source-over"; o2.clearRect(0, 0, 540, hgt);
@@ -2458,7 +2630,7 @@
         o2.globalCompositeOperation = "destination-in";
         const mk = o2.createLinearGradient(0, 0, 0, hgt); mk.addColorStop(0, "rgba(0,0,0,0)"); mk.addColorStop(0.28, "rgba(0,0,0,0.9)"); mk.addColorStop(1, "rgba(0,0,0,1)");   // 위쪽은 하늘로 번져 사라짐
         o2.fillStyle = mk; o2.fillRect(0, 0, 540, hgt);
-        ctx.save(); ctx.globalAlpha = sstep(0.5, 0.72, prog); ctx.drawImage(oc, 0, GL_VPY - 210 + k * 60, 540, hgt * (0.9 + k * 0.3)); ctx.restore();
+        ctx.save(); ctx.globalAlpha = G.stage === "seoul" ? sstep(0.7, 0.8, prog) : sstep(0.5, 0.72, prog); ctx.drawImage(oc, 0, GL_VPY - 210 + k * 60, 540, hgt * (0.9 + k * 0.3)); ctx.restore();
       }
     }
     const list = [];
@@ -2473,6 +2645,7 @@
       const fogA = clamp(1.2 - z / 3600, 0.15, 1);
       if (o.type === "player") { drawGlidePlayer(); continue; }
       ctx.save(); ctx.globalAlpha = fogA * (z < 0 ? clamp(1 + z / 60, 0, 1) : 1);
+      if (o.sk) { seoulDraw(o, z); ctx.restore(); continue; }
       if (o.type === "landtree") {
         const p0 = glProj(0, GL_GROUND, Math.max(z, 0)), sc = p0.s, bark = SPR.trunks.spring && SPR.trunks.spring.naturalWidth ? SPR.trunks.spring : SPR.trunk;
         const tw = 180 * sc, th = 900 * sc;
