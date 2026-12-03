@@ -271,7 +271,8 @@
       if (Math.random() < (inForest && season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
       if (inForest && y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
-      else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
+      if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.04) addItem("helper", cx, y + 0.75, ["toucan", "monkey", "koala", "sloth"][Math.floor(Math.random() * 4)]);
+      if (false) {} else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
@@ -527,6 +528,14 @@
           floatText("알을 주웠어요 +100", "#fff0c8");
           if (Math.random() < 0.35) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
         }
+      } else if (it.type === "helper") {              // 착한 동물: 만나면 도와줍니다
+        burst(it.x, it.y, "#fff2a8", 16, 4, 3); tone(660, 0.3, "triangle", 1200);
+        const hk = it.kind;
+        if (hk === "toucan" || hk === "monkey") {
+          P.jet = P.twist = P.helper = 2.6; P.helperKind = hk; P.vy = Math.max(P.vy, 6);
+          banner(hk === "toucan" ? "큰부리새가 태워 줘요! 위로~" : "원숭이가 덩굴로 끌어올려 줘요!", "#fff0a0");
+        } else if (hk === "koala") { heal(35); P.bonus += 80; floatText("코알라가 힘을 나눠 줬어요", "#d8ffd0"); banner("코알라: 기운 내요!", "#d8ffd0"); }
+        else { P.bonus += 150; P.acorns += 4; floatText("나무늘보가 열매를 떨궈 줬어요 +150", "#fff0c8"); banner("나무늘보: 천천히, 천천히...", "#fff0c8"); }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
         burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
@@ -585,7 +594,7 @@
   }
 
   function update(dt) {
-    P.jet = Math.max(0, P.jet - dt);
+    P.jet = Math.max(0, P.jet - dt); P.helper = Math.max(0, (P.helper || 0) - dt);
     P.inv = Math.max(0, P.inv - dt);
     P.hurtT += dt; P.healT = (P.healT ?? 9) + dt;
     P.ice = Math.max(0, P.ice - dt);
@@ -1217,8 +1226,17 @@
     }
     ctx.restore();
   }
+  const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
+    if (it.type === "helper") {
+      const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 2 + it.t) * 0.05), r = 0.55 * PPU;
+      ctx.save();
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r * 1.3); g.addColorStop(0, "rgba(255,245,170,0.55)"); g.addColorStop(1, "rgba(255,245,170,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 1.3, 0, 7); ctx.fill();
+      ctx.font = `${Math.round(r * 1.5)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(HELPER_ICON[it.kind] || "🐾", cx, cy);
+      ctx.restore(); return;
+    }
     if (it.type === "glide" && glOK(GL.wingleaf)) { glImg(GL.wingleaf, sx(it.x), sy(it.y + Math.sin(clock * 3 + it.t) * 0.08), 0.8 * PPU); return; }
     if (it.type === "glide") {                                  // 날개 달린 잎사귀
       const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08), a = Math.sin(clock * 8) * 0.25;
@@ -1568,6 +1586,11 @@
     for (const b of beetles) if (b.alive) drawBeetle(b);
     for (const it of items) if (it.alive) drawItem(it);
     for (const o of owls) if (o.alive) drawOwl(o);
+    if (P.helper > 0) {                                                      // 도우미 동물이 다람쥐를 태우고 올라가는 모습
+      const hx = sx(P.x), hy = sy(P.y - 0.15), pul = 1 + Math.sin(clock * 14) * 0.06;
+      ctx.save(); ctx.font = `${Math.round(1.5 * PPU * pul)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = Math.min(1, P.helper * 2);
+      ctx.fillText(HELPER_ICON[P.helperKind] || "🐾", hx, hy + 0.35 * PPU); ctx.restore();
+    }
     drawSquirrel();
     drawRiseWind();
     drawParticles();
