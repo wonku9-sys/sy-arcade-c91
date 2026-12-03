@@ -2167,7 +2167,9 @@
     G.bank += ((G.vx / 400) - G.bank) * Math.min(1, dt * 7);
     {                                                                  // 매달린 몸의 관성(진자): 움직임 반대쪽으로 늦게 따라오고 출렁임
       const tg = -clamp(G.vx / 400, -1, 1) * 0.9 + Math.sin(clock * 1.7) * 0.06 + gustNow() * Math.sin(clock * 9) * 0.1;
-      G.swv = (G.swv || 0) + (-38 * ((G.sw || 0) - tg) - 4.2 * (G.swv || 0)) * dt; G.sw = clamp((G.sw || 0) + G.swv * dt, -1.4, 1.4);
+      G.gT = (G.gT || 1.2) - dt; if (G.gT <= 0) { G.gT = 1.2 + Math.random() * 2.4; const im2 = (Math.random() < 0.5 ? -1 : 1) * (2.4 + Math.random() * 3.2), ph2 = Math.random() * 6.28; G.swv = (G.swv || 0) + im2 * Math.cos(ph2); G.sfv = (G.sfv || 0) + im2 * Math.sin(ph2); }     // 불쑥 부는 바람에 몸이 크게 흔들림
+      G.swv = (G.swv || 0) + (-30 * ((G.sw || 0) - tg) - 1.8 * (G.swv || 0) - 6 * (G.sf || 0)) * dt; G.sw = clamp((G.sw || 0) + G.swv * dt, -1.4, 1.4);     // 좌우 흔들림
+      G.sfv = (G.sfv || 0) + (-30 * (G.sf || 0) - 1.8 * (G.sfv || 0) + 6 * (G.sw || 0)) * dt; G.sf = clamp((G.sf || 0) + G.sfv * dt, -1.2, 1.2);                 // 앞뒤 흔들림(좌우와 위상이 엇갈려 원을 그리며 돎)
       const tv = (glideHold ? 1 : glideDash ? -0.6 : -0.3);              // 위아래 관성: 상승하면 다리가 아래로 처지고 급강하하면 뒤로 젖혀짐
       G.sv = (G.sv || 0) + (-30 * ((G.sv0 || 0) - tv) - 5 * (G.sv || 0)) * dt; G.sv0 = (G.sv0 || 0) + (G.sv || 0) * dt;
     }
@@ -2517,33 +2519,33 @@
         if (G.out > 1.0) { const f = clamp((G.out - 1.0) / 0.45, 0, 1); ctx.rotate(f * 0.35); ctx.translate(f * 26, f * 40); }      // 가지에 닿으면 천이 풀썩 접힘
         ctx.rotate(sw); ctx.scale((0.18 + 0.82 * op) * (1 - (G.out > 1.0 ? clamp((G.out - 1.0) / 0.45, 0, 1) * 0.45 : 0)), 1.35 - 0.35 * Math.min(1, op) + 0.03 * Math.sin(clock * 5.5)); ctx.translate(0, 0);
       }
-      ctx.rotate(-bank * 0.12); if (br > 0.02) { ctx.scale(1 + br * 0.1, 1 + br * 0.14); ctx.translate(0, -br * 8); }       // 감속: 날개를 활짝 펴 바람을 받음
+      ctx.rotate(-bank * 0.12 - (G.sw || 0) * 0.07); ctx.translate((G.sw || 0) * 6, (G.sf || 0) * 4); if (br > 0.02) { ctx.scale(1 + br * 0.1, 1 + br * 0.14); ctx.translate(0, -br * 8); }       // 감속: 날개를 활짝 펴 바람을 받음
       ctx.transform(1 - Math.abs(bank) * 0.12, 0, bank * 0.22 + flut * 0.045, 1 - pit * 0.06 + flut * 0.025, 0, 0);
       if (V === "leaf") ctx.rotate(Math.sin(clock * 3.2) * 0.06);
-      if (V === "leaf" && !chute) {                                        // 낙엽: 손으로 잡은 가운데가 솟고 가장자리가 아래로 휘어진 우산 모양, 바람에 가장자리가 출렁
-        const NS = 28, iw = veh.naturalWidth / NS, dw = wv / NS, arch = 30 + br * 14 - (G.sp || 0) * 10;
+      if (V === "leaf" && !chute) {                                        // 낙엽: 양손이 잎의 양쪽을 잡고, 가운데가 머리 위로 아치형으로 솟음. 바깥 끝은 바람에 출렁이며 처짐
+        const NS = 30, lw = 150, iw = veh.naturalWidth / NS, dw = lw / NS, g = 0.2, A = 54 + br * 12 - (G.sp || 0) * 14, D = 30;
+        const lh = lw * veh.naturalHeight / veh.naturalWidth;
         for (let i = 0; i < NS; i++) {
-          const u = (i + 0.5) / NS, c = 2 * u - 1, edge = Math.abs(c);
-          const dy = arch * c * c + bank * c * 22 + Math.sin(clock * (9 + br * 5) * fast - u * 7) * (flut * 3.2 + 0.6) * edge * edge * 2 + Math.sin(clock * 2.1 + u * 3) * 1.2;
-          const dx = -c * arch * 0.35 * edge;                                 // 휘어진 만큼 가장자리가 안쪽으로 모임(원근)
-          ctx.drawImage(veh, i * iw, 0, iw + 0.6, veh.naturalHeight, -wv / 2 + i * dw + dx, -hv + wob + dy, dw + 1.2, hv);
+          const u = (i + 0.5) / NS, c = 2 * u - 1, ac = Math.abs(c);
+          let dy = ac <= g ? -A * (1 - (c / g) * (c / g)) : D * Math.pow((ac - g) / (1 - g), 1.5);
+          dy += bank * c * 16 + Math.sin(clock * (9 + br * 5) * fast - u * 7) * (flut * 3 + 0.8) * Math.max(0, ac - g) * 2.4 + Math.sin(clock * 2.1 + u * 3) * 1.1;
+          const dx = -c * (A * 0.35) * (1 - ac);                              // 휘어진 가운데는 폭이 좁아져 보임(원근)
+          ctx.drawImage(veh, i * iw, 0, iw + 0.6, veh.naturalHeight, -lw / 2 + i * dw + dx, -lh * 0.75 + wob + dy, dw + 1.2, lh);
         }
-        ctx.strokeStyle = "#6b4a22"; ctx.lineCap = "round"; ctx.lineWidth = 7;                 // 나뭇잎 줄기(잎자루): 다람쥐가 두 손으로 꽉 잡음
-        ctx.beginPath(); ctx.moveTo(0, wob - 18); ctx.quadraticCurveTo(bank * -10, wob + 6, bank * -6, wob + 30); ctx.stroke();
-        ctx.strokeStyle = "#a47a3c"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-1.5, wob - 16); ctx.quadraticCurveTo(bank * -10 - 1.5, wob + 6, bank * -6 - 1.5, wob + 28); ctx.stroke();
       } else ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
       ctx.restore();
     }
     if (glOK(GL.sq_straight)) {                                            // 다람쥐: 몸무게를 옮기며 조종(선회 반대쪽으로 살짝), 다리와 꼬리 흔들림
       const im = GL.sq_straight, w = sqH * im.naturalWidth / im.naturalHeight;
-      ctx.save(); ctx.translate(0, handY + 4); if (G.br > 0.02) { ctx.scale(1 + G.br * 0.05, 1 + G.br * 0.06); ctx.translate(0, G.br * 4); } ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
+      ctx.save(); ctx.translate(0, handY + 4); ctx.rotate((G.sw || 0) * 0.16); if (G.br > 0.02) { ctx.scale(1 + G.br * 0.05, 1 + G.br * 0.06); ctx.translate(0, G.br * 4); } ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
       ctx.transform(1 - Math.abs(bank) * 0.06, 0, -bank * 0.12 + Math.sin(clock * 6.5) * 0.02, 1 + pit * 0.03 + Math.sin(clock * 5) * 0.012, 0, 0);
       const NS = 12, ih = im.naturalHeight / NS, dh = sqH / NS, y0 = sqY - sqH / 2 - handY - 4, sw = G.sw || 0, sv = G.sv0 || 0, sp = G.sp || 0, br = G.br || 0;
+      const sf = G.sf || 0;
       for (let i = 0; i < NS; i++) {                                    // 손은 고정, 아래로 갈수록 크게 휘고 출렁이는 살아있는 몸
         const t = i / (NS - 1), tt = t * t;
-        const dx = sw * tt * 70 + Math.sin(clock * (7 + sp * 5 + br * 3) - i * 0.75) * (1.3 + sp * 3.2 + br * 2.4 + Math.abs(bank) * 2) * t + Math.sin(clock * 2.3 + i * 0.4) * 0.8 * t;
-        const dy = sp * -t * 14 + br * t * 6 + sv * tt * 9;             // 질주: 몸이 뒤로 길게 늘어남 / 감속: 다리가 앞으로 처짐
-        const sc = 1 + (br * 0.05 - sp * 0.04) * t;
+        const dx = sw * tt * 115 + Math.sin(clock * (7 + sp * 5 + br * 3) - i * 0.75) * (1.3 + sp * 3.2 + br * 2.4 + Math.abs(bank) * 2) * t + Math.sin(clock * 2.3 + i * 0.4) * 0.8 * t;
+        const dy = sp * -t * 14 + br * t * 6 + sv * tt * 9 + sf * tt * 20 + sf * Math.sin(clock * 8 - i * 0.6) * 1.5 * t;             // 질주: 몸이 뒤로 길게 늘어남 / 감속: 다리가 앞으로 처짐
+        const sc = 1 + (br * 0.05 - sp * 0.04) * t + sf * 0.16 * tt;        // 다리가 카메라 쪽으로 오면 커 보이고 반대로 가면 작아 보임
         ctx.drawImage(im, 0, i * ih, im.naturalWidth, ih + 0.5, -w * sc / 2 + dx, y0 + i * dh + dy, w * sc, dh + 1.2);
       }
       ctx.restore();
