@@ -225,6 +225,12 @@
   function addSpider(y) {
     owls.push({ kind: "spider", x: Math.random() < 0.5 ? -1.15 : 1.15, y, base: y, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.55, alive: true });
   }
+  function addPoop(b) {                                                // 새가 위에서 똥을 떨어뜨립니다
+    owls.push({ kind: "poop", x: b.x, y: b.y - 0.2, vx: 0, vy: -1, t: rand(0, 6), t2: 0, dy: 0, hx: 0.22, hy: 0.28, alive: true });
+  }
+  function addBurr() {                                                 // 가을: 가끔 위에서 가시 밤송이가 떨어집니다
+    owls.push({ kind: "burr", x: rand(-2.0, 2.0), y: camY + VIEW_H + 0.6, vx: rand(-0.3, 0.3), vy: -2.0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.3, hy: 0.35, alive: true });
+  }
   function addCone() {
     owls.push({ kind: "cone", x: rand(-2.0, 2.0), y: camY + VIEW_H + 0.6, vx: 0, vy: -2.5, t: rand(0, 6), t2: 0, dy: 0, hx: 0.3, hy: 0.4, alive: true });
   }
@@ -470,6 +476,7 @@
   }
   function hit(reason, dmg = 25) {
     if (mode !== "playing") return;
+    if (reason.includes("새똥")) P.splat = 2.6;                              // 똥이 화면에 튀어 시야를 잠깐 가립니다
     P.hp -= dmg;
     P.hurtT = 0;
     if (P.hp > 0) {                       // 에너지가 남았으면 튕겨 나가고 잠깐 무적으로 계속 갑니다
@@ -605,8 +612,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, burr: 22, poop: 5, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "burr" ? "밤송이" : f.kind === "poop" ? "새똥" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -626,6 +633,7 @@
       }
       return;
     }
+    if (P.splat > 0) P.splat -= dt;
     if (P.fairyT > 0) { P.fairyT -= dt; if (P.fairyFlash > 0) P.fairyFlash -= dt; P.fairyRing = (P.fairyRing || 0) + dt; }
     P.jet = Math.max(0, P.jet - dt); P.helper = Math.max(0, (P.helper || 0) - dt);
     if (P.rocket > 0) { P.rocket -= dt; if (Math.random() < dt * 90) spark(P.x + rand(-0.15, 0.15), P.y - 0.2, rand(-0.4, 0.4), -rand(1, 3), 0, "#fff3c0", 0.5, 3, "dot"); }
@@ -722,14 +730,17 @@
     }
   }
 
-  let dropT = 2, iceT = 3;
+  let dropT = 2, iceT = 3, burrT = 6;
   function updateOwls(dt) {
+    if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "autumn" && mode === "playing") { burrT -= dt; if (burrT <= 0) { addBurr(); burrT = rand(5, 9); } }     // 가을: 밤송이가 떨어집니다
     if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "winter" && mode === "playing") { iceT -= dt; if (iceT <= 0) { addIcicle(); iceT = rand(4, 7); } }     // 겨울: 고드름이 떨어집니다
     if (weather.storm && mode === "playing") { dropT -= dt; if (dropT <= 0) { addDrop(); dropT = rand(0.9, 1.7); } }
     for (let i = owls.length - 1; i >= 0; i--) {
       const o = owls[i];
       o.t2 += dt;
       if (o.kind === "cone") { o.vy -= 7 * dt; o.y += o.vy * dt; }
+      else if (o.kind === "poop") { o.vy -= 9 * dt; o.y += o.vy * dt; o.t2 += dt; }
+      else if (o.kind === "burr") { o.vy -= 7.5 * dt; o.y += o.vy * dt; o.x += o.vx * dt; o.t2 += dt; }
       else if (o.kind === "spider") { o.dy = Math.sin(o.t2 * 1.3 + o.t) * 0.75; }
       else if (o.kind === "drop" || o.kind === "icicle") {
         if (o.warn > 0) { o.warn -= dt; o.y = camY + VIEW_H - 0.5; o.hx = -1; if (o.warn <= 0) { o.hx = o.kind === "icicle" ? 0.16 : 0.2; o.y = camY + VIEW_H - 0.7; } }
@@ -806,6 +817,7 @@
             o.vx += (dx / d * sp - o.vx) * Math.min(1, 3 * dt); o.y += dy / d * sp * dt * 0.9;
           } else { o.y += 2.4 * dt; o.vx *= 1 + 0.5 * dt; }
         }
+        if (mode === "playing" && o.kind === "crow" && !o.dropped && Math.abs(P.x - o.x) < 1.0 && o.y > P.y + 1.3 && o.y < P.y + 6 && Math.random() < dt * 2.5) { o.dropped = true; addPoop(o); }   // 머리 위를 지나며 똥 투하
         if (mode === "playing" && (o.kind === "crow" || o.kind === "owl")) {      // 새는 다람쥐를 따라 높이를 맞추며 쫓아오다가, 잠시 뒤 포기하고 날아갑니다
           const toward = (P.x - o.x) * o.vx > 0, d = Math.abs(P.x - o.x);
           if (o.chase === undefined && toward && d < 3.6 && Math.abs(P.y - o.y) < 5) { o.chase = o.eagle ? 2.6 : 2.0; tone(o.kind === "crow" ? 1300 : 420, 0.25, "sawtooth", o.kind === "crow" ? 700 : 300); banner(o.eagle ? "독수리가 노려봅니다!" : o.kind === "crow" ? "까마귀가 쫓아와요!" : "올빼미가 쫓아와요!", "#ffd070"); }
@@ -877,7 +889,7 @@
 
   function weatherParticles(dt) {
     const s = seasonAt(P.y);
-    const rate = { spring: 6, autumn: 7, winter: 24, summer: 2 }[s] || 0;
+    const rate = { spring: 5, autumn: 3, winter: 24, summer: 1 }[s] || 0;
     const pick = list => list[Math.floor(Math.random() * list.length)];
     weather.acc += rate * dt;
     while (weather.acc >= 1) {
@@ -1457,6 +1469,23 @@
       ctx.save(); ctx.globalAlpha = pul; ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex + 17, ey + 12); ctx.lineTo(ex - 17, ey + 12); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", ex, ey + 10); ctx.restore();
     }
+    if (o.kind === "poop") {
+      const cx = sx(o.x), cy = sy(yy), r = 0.14 * PPU;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = "#f4f0e4"; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r * 1.3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#6b5b3a"; ctx.beginPath(); ctx.ellipse(0, r * 0.3, r * 0.5, r * 0.6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(0, -r * 1.5, r * 0.25, r * 0.8, 0, 0, 7); ctx.fill();
+      ctx.restore(); return;
+    }
+    if (o.kind === "burr") {                                              // 떨어지는 밤송이(빙글빙글 돌며 낙하)
+      const cx = sx(o.x), cy = sy(yy), r = 0.3 * PPU;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(o.t2 * 3);
+      ctx.fillStyle = "#6f8f2e"; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#4e6a1c"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, l = r * (1.45 + 0.15 * Math.sin(i * 7)); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75); ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.3, 0, 7); ctx.fill();
+      ctx.restore(); return;
+    }
     if (o.kind === "snake") { drawSnake(o, yy); return; }
     if (o.kind === "frog" && ANIM.frog.naturalWidth) {
       const w = 1.6 * PPU, cx = sx(o.x) + (o.st === "tongue" ? o.dir * 0.2 * PPU : 0), top = sy(o.pl.y + o.pl.drop);
@@ -1640,7 +1669,8 @@
     const g0 = gustNow(); lifeT += ldt * (1 + g0 * 3); gustX += ldt * g0 * 260;
     const season = seasonAt(P.y), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : season === "winter" ? ["snow_crystal", "snowball"] : season === "spring" ? ["petal1", "petal2", "petal_pair"] : ["leaf_oak", "leaf_maple_green", "leaf_round"], g = gustNow();
     ctx.save();
-    for (let i = 0; i < 9; i++) {
+    const nLeaf = { spring: 7, summer: 5, autumn: 20, winter: 5 }[season] || 6;            // 가을엔 낙엽이 가득 흩날립니다
+    for (let i = 0; i < nLeaf; i++) {
       const sp = 0.05 + hsh(i * 2.3) * 0.05, ph = (lifeT * sp + hsh(i) * 7) % 1;
       const x = ((hsh(i + 40) * W + ph * 90 + Math.sin(clock * 1.4 + i * 3) * 30 + gustX * (0.4 + hsh(i + 3))) % (W + 80) + W + 80) % (W + 80) - 40, y = ph * (H + 60) - 30;
       const fs = LEAFM[`fall_${season}_0${1 + i % 3}`];
@@ -1718,6 +1748,17 @@
         ctx.beginPath(); ctx.arc(sx(P.x), sy(P.y + 0.5), rr * 3.2 * PPU, 0, 7); ctx.stroke(); ctx.restore();
       }
       if (P.fairyFlash > 0) { ctx.save(); ctx.globalAlpha = P.fairyFlash / 0.6 * 0.45; ctx.fillStyle = "#fff0fa"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    }
+    if (P.splat > 0) {                                                       // 새똥이 화면에 튀어 흘러내림
+      const k = Math.min(1, P.splat / 1.2), dr = (2.6 - P.splat) * 40;
+      ctx.save(); ctx.globalAlpha = 0.9 * k;
+      const px = sx(P.x), py = sy(P.y) - 90;
+      ctx.fillStyle = "#f6f2e6"; ctx.strokeStyle = "rgba(90,80,60,0.5)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px, py + dr * 0.3, 52, 34, 0.2, 0, 7); ctx.fill(); ctx.stroke();
+      for (const [dx, dy, r2] of [[-48, 14, 14], [40, -10, 12], [8, 40, 16], [-18, -38, 10], [58, 22, 9]]) { ctx.beginPath(); ctx.ellipse(px + dx, py + dy + dr * 0.4, r2, r2 * 0.8, 0, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#e8e2d0"; ctx.fillRect(px - 6, py + 20, 12, dr + 10);
+      ctx.fillStyle = "#6b5b3a"; ctx.beginPath(); ctx.ellipse(px + 4, py + 4 + dr * 0.3, 14, 10, 0, 0, 7); ctx.fill();
+      ctx.restore();
     }
     if (P.swing) {                                                           // 빙글빙글: 늘어난 긴 팔, 잔상, 바람 소리 줄
       const sw = P.swing, ax = sx(sw.x), ay = sy(sw.y + 0.25), px = sx(P.x), py = sy(P.y);
