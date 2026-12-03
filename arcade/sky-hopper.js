@@ -357,6 +357,13 @@
     spring: ["spring"], crack: ["crack"], break: ["break"], ice: ["ice"], acorn: ["acorn"], fruit: ["fruit"], nest: ["nest"], hurt: ["hurt"], die: ["die"],
     stomp: ["stomp"], bell: ["bell"], check: ["check"], click: ["click"], select: ["select"], back: ["back"], puff: ["puff"], splat: ["splat"], burr: ["burr"], thud: ["thud"],
   };
+  let mst = null;
+  function master() {                                                       // 전체 소리를 키우되 깨지지 않게 눌러 주는 마스터
+    if (mst) return mst;
+    const c = ac.createDynamicsCompressor(), g = ac.createGain(); g.gain.value = 1.5;
+    c.threshold.value = -14; c.ratio.value = 6; c.connect(g); g.connect(ac.destination);
+    return (mst = c);
+  }
   const sfxBuf = {}; let sfxLoading = false;
   function loadSfx() {
     if (sfxLoading || !ac) return; sfxLoading = true;
@@ -368,8 +375,8 @@
     if (!sfxOn || !ac || ac.state !== "running") return false;
     const list = SFX_GROUPS[group]; if (!list) return false;
     const b = sfxBuf[list[(Math.random() * list.length) | 0]]; if (!b) return false;
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = rate * (0.94 + Math.random() * 0.12); g.gain.value = vol;
-    src.connect(g); g.connect(ac.destination); src.start(); return true;
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = rate * (0.94 + Math.random() * 0.12); g.gain.value = vol * 1.8;
+    src.connect(g); g.connect(master()); src.start(); return true;
   }
   function landSfx(pl) {                                                      // 착지: 가지 종류와 계절에 맞는 소리
     if (pl && pl.kind === "ice") return sfx("ice", 0.7);
@@ -382,9 +389,9 @@
     o.frequency.setValueAtTime(f, t);
     o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(ac.destination);
+    o.connect(g); g.connect(master());
     o.start(t); o.stop(t + d + 0.02);
   }
   /* ---- 합성 소리(파일 없이 코드로 만든 소리: 저작권 문제 없음) : 바람·비·회오리·활강·천둥·추락 ---- */
@@ -400,24 +407,30 @@
     if (amb[name]) return amb[name];
     const src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
     src.buffer = noise(); src.loop = true; flt.type = type; flt.frequency.value = f; flt.Q.value = q; g.gain.value = 0;
-    src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start();
+    src.connect(flt); flt.connect(g); g.connect(master()); src.start();
     return (amb[name] = { flt, g });
   }
   function setLayer(name, vol, freq) {
     const L = amb[name]; if (!L) return;
-    L.g.gain.setTargetAtTime(vol, ac.currentTime, 0.25);
+    L.g.gain.setTargetAtTime(vol * 2, ac.currentTime, 0.25);
     if (freq) L.flt.frequency.setTargetAtTime(freq, ac.currentTime, 0.25);
   }
   function burstNoise(vol, d, type, f, f2, delay = 0) {                      // 짧은 잡음 소리(똑, 철퍼덕, 우르릉)
     if (!sfxOn || !ac || ac.state !== "running") return;
     const t = ac.currentTime + delay, src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
     src.buffer = noise(); flt.type = type; flt.frequency.setValueAtTime(f, t); flt.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start(t, Math.random()); src.stop(t + d + 0.05);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 1.6, t + Math.min(0.03, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    src.connect(flt); flt.connect(g); g.connect(master()); src.start(t, Math.random()); src.stop(t + d + 0.05);
   }
   function thunderSfx() { burstNoise(0.9, 2.2, "lowpass", 500, 60); burstNoise(0.5, 1.4, "lowpass", 900, 90, 0.25); }
   function splatSfx() { burstNoise(0.7, 0.22, "lowpass", 1800, 300); tone(160, 0.14, "sine", 70, 0.02); }
   function breakSfx() { burstNoise(0.8, 0.35, "bandpass", 1400, 260); burstNoise(0.5, 0.25, "lowpass", 700, 150, 0.12); tone(120, 0.2, "square", 55, 0.05); }
+  let hopN = 0;
+  function hopSfx(h = 1, v = 1) {                                             // 점프할 때 뿅~ (콤보가 쌓일수록 음이 조금씩 올라감)
+    const f = 360 * (1 + Math.min(hopN, 8) * 0.04) * h; hopN = clock - (hopSfx.t || -9) < 1.4 ? hopN + 1 : 0; hopSfx.t = clock;
+    tone(f, 0.16, "sine", f * 2.1); tone(f * 2, 0.1, "triangle", f * 3.2, 0.03);
+    if (v > 1) tone(f * 0.6, 0.3, "sine", f * 2.6, 0.05);
+  }
   function thudSfx() { tone(95, 0.18, "sine", 45); burstNoise(0.4, 0.12, "lowpass", 400, 120); }
   function uiSfx(k) { if (k === "back") tone(420, 0.08, "triangle", 300); else tone(k === "select" ? 720 : 560, 0.07, "triangle", k === "select" ? 900 : 640); }
   function fallSfx() { tone(620, 0.9, "sine", 140); tone(310, 1.0, "triangle", 70, 0.08); burstNoise(0.35, 0.9, "lowpass", 900, 120); }   // 힘없이 떨어지는 아쉬운 소리
@@ -468,6 +481,7 @@
     if (pl.kind === "spring" && pl.power === undefined) pl.power = Math.random() < 0.2 ? 1.4 : Math.random() < 0.5 ? 1.0 : 1.18;   // 버섯도 보통·튼튼·슈퍼
     const cen = 1 + 0.07 * (1 - Math.min(1, Math.abs(P.x - center) / half));      // 가운데에 닿을수록 조금 더 높이
     P.vy = pl.kind === "spring" ? SPRING_V * pl.power : JUMP_V * pl.jv * cen;
+    hopSfx(pl.kind === "spring" ? 1.6 : 1, pl.kind === "spring" ? 1.5 : 1);
     if (pl.kind === "spring" && pl.power > 1.3) floatText("슈퍼 버섯!", "#ffb07a");
     pl.pressT = 0; pl.pressAmp = pl.kind === "spring" ? 0.3 : clamp(0.08 + impact / 120, 0.08, 0.2);
     P.y = pl.y;
