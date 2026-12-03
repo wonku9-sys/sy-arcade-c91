@@ -491,8 +491,8 @@
 
   function collide() {
     for (const it of items) {
-      if (!it.alive || Math.abs(P.x - it.x) > 0.5 || Math.abs(P.y + 0.45 - it.y) > 0.6) continue;
-      it.alive = false;
+      if (!it.alive || it.given || Math.abs(P.x - it.x) > (it.kind === "sloth" ? 0.9 : 0.5) || Math.abs(P.y + 0.45 - it.y) > (it.kind === "sloth" ? 0.9 : 0.6)) continue;
+      if (it.type === "helper" && it.kind === "sloth") it.given = clock; else it.alive = false;
       if (it.type === "acorn") {
         P.acorns++;
         burst(it.x, it.y, "#ffd45a", 14, 3, 4);
@@ -1113,7 +1113,14 @@
   // 가지가 눌렸다가 다람쥐를 튕겨 올리는 움직임(눌림 → 되튐 → 잔잔하게 멈춤)
   const gustNow = () => Math.pow(Math.max(0, Math.sin(clock * 0.31)), 6);          // 주기적으로 부는 돌풍(0~1)
   const pressOff = pl => pl.pressT === undefined ? 0 : -pl.pressAmp * Math.exp(-6 * pl.pressT) * Math.cos(17 * pl.pressT);
-  function drawBranch(pl) {                                               // 눌릴 때 가지가 기둥 쪽은 고정된 채 끝이 휘어 내려갔다가 되튑니다
+  function drawBranchFlower(pl) {                                         // 봄: 가지 위 꽃이 다람쥐가 가까이 오면 피어납니다
+    if (pl.world !== "forest" || !ANIM.flower.naturalWidth || seasonAt(pl.y) !== "spring" || hsh(pl.y * 7.3) > 0.45 || pl.kind === "crumble") return;
+    const [x1, x2] = plX(pl), fx = (x1 + x2) / 2 + (hsh(pl.y * 3.1) - 0.5) * (x2 - x1) * 0.5, d = Math.hypot(P.x - fx, P.y - pl.y);
+    const f = clamp(4.2 - d * 0.75, 0, 4) + Math.sin(clock * 2 + pl.y) * 0.1;
+    animFrame(ANIM.flower, 5, clamp(f, 0, 4), sx(fx), sy(pl.y + pl.drop) - 0.5 * PPU, 1.0 * PPU, false);
+  }
+  function drawBranch(pl) { drawBranchMain(pl); drawBranchFlower(pl); }
+  function drawBranchMain(pl) {                                               // 눌릴 때 가지가 기둥 쪽은 고정된 채 끝이 휘어 내려갔다가 되튑니다
     let off = pressOff(pl);
     if (pl.world === "forest" && pl.free.length && pl.kind !== "swing") off += Math.sin(clock * 1.2 + pl.phase) * 0.035 * (1 + gustNow() * 2.5);   // 평소에도 바람에 살랑살랑 흔들림
     if (!off || pl.world !== "forest" || !pl.free.length) { drawBranchBody(pl); return; }
@@ -1226,9 +1233,21 @@
     }
     ctx.restore();
   }
+  const ANIM = { sloth: loadImg("anim/sloth_sheet.png"), flower: loadImg("anim/flower_bloom_sheet.png") };     // GPT 모션 시트(프레임 256px 가로 나열)
+  function animFrame(im, n, f, cx, cy, w, flip) {                         // 시트에서 f번째 프레임을 가운데 기준으로 그립니다
+    if (!im || !im.complete || !im.naturalWidth) return false;
+    const fw = im.naturalWidth / n, h = w * im.naturalHeight / fw;
+    ctx.save(); ctx.translate(cx, cy); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, Math.floor(f) * fw, 0, fw, im.naturalHeight, -w / 2, -h / 2, w, h); ctx.restore(); return true;
+  }
   const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
+    if (it.type === "helper" && it.kind === "sloth" && ANIM.sloth.naturalWidth) {                  // 나무늘보: 느리게 매달려 있다가, 만나면 열매를 잡았다 놓음
+      const cx = sx(it.x), cy = sy(it.y + 0.35);
+      let f; if (it.given) { const q = (clock - it.given) * 5; f = q < 3 ? 10 + q : 12; } else f = (clock * 1.4 + it.t) % 6;
+      animFrame(ANIM.sloth, 13, f, cx, cy, 2.0 * PPU, false); return;
+    }
     if (it.type === "helper") {
       const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 2 + it.t) * 0.05), r = 0.55 * PPU;
       ctx.save();
@@ -1584,7 +1603,7 @@
     } else drawWorldAir(worldDraw.id);
     for (const pl of platforms) drawBranch(pl);
     for (const b of beetles) if (b.alive) drawBeetle(b);
-    for (const it of items) if (it.alive) drawItem(it);
+    for (const it of items) if (it.alive) { if (it.given && clock - it.given > 2.4) { it.alive = false; continue; } drawItem(it); }
     for (const o of owls) if (o.alive) drawOwl(o);
     if (P.helper > 0) {                                                      // 도우미 동물이 다람쥐를 태우고 올라가는 모습
       const hx = sx(P.x), hy = sy(P.y - 0.15), pul = 1 + Math.sin(clock * 14) * 0.06;
