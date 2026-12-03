@@ -680,8 +680,21 @@
         else { o.vy -= (o.kind === "icicle" ? 22 : 16) * dt; o.y += o.vy * dt; }
       }
       else if (o.kind === "hive") {
-        if (!o.angry && mode === "playing" && Math.abs(P.x - o.x) < 1.6 && Math.abs(P.y - o.y) < 1.6) {
-          o.angry = true; addOwl(o.y, 0.6, "wasp"); addOwl(o.y + 0.4, 0.6, "wasp"); banner("벌집을 건드렸어요! 벌이 나옵니다", "#ffd070");
+        const near = mode === "playing" && Math.abs(P.x - o.x) < 1.1 && Math.abs(P.y - o.y) < 1.1;
+        o.sway = (o.sway || 0) + dt;
+        if (!o.angry && near) { o.angry = true; o.shake = 0.9; o.out = 4; o.outT = 0; banner("벌집이 흔들려요! 벌이 나옵니다", "#ffd070"); tone(160, 0.5, "sawtooth", 260); }
+        if (o.shake > 0) {                                           // 건드리면 세게 흔들리고 꿀 방울이 튑니다
+          o.shake -= dt;
+          if (Math.random() < 0.5) spark(o.x + rand(-0.3, 0.3), o.y + rand(-0.2, 0.3), rand(-0.8, 0.8), rand(-0.5, 0.5), 6, "#ffc533", 0.6, 3, "dot");
+          if (Math.floor(clock * 30) % 3 === 0) tone(rand(150, 220), 0.03, "sawtooth", 150);
+        } else if (o.out > 0) {                                      // 흔들림이 끝나면 벌이 한 마리씩 튀어나옵니다
+          o.outT -= dt;
+          if (o.outT <= 0) {
+            o.out--; o.outT = 0.28;
+            const dir = P.x < o.x ? -1 : 1, f = FLY.wasp;
+            owls.push({ kind: "wasp", x: o.x, y: o.y, vx: dir * rand(f.vx[0], f.vx[1]) * 0.9, t: rand(0, 6), t2: 0, dy: 0, hx: f.hx, hy: f.hy, alive: true });
+            tone(900 + rand(0, 300), 0.08, "square", 500);
+          }
         }
       }
       else { o.x += o.vx * dt; o.dy = FLY[o.kind].wob(o.t2 + o.t); }
@@ -1205,7 +1218,19 @@
       ctx.save();
       ctx.translate(sx(o.x), o.kind === "drop" && o.warn > 0 ? 8 + h / 2 : sy(yy));
       if (o.kind === "drop" && o.warn > 0) ctx.rotate(Math.sin(clock * 30) * 0.12);
-      if (o.kind === "hive") ctx.rotate(Math.sin(clock * 1.5 + o.t) * 0.03);
+      if (o.kind === "hive") {                                            // 가지에 줄로 매달려 시계추처럼 흔들립니다
+        const ang = o.shake > 0 ? Math.sin(clock * 38) * 0.28 : Math.sin(clock * 1.4 + o.t) * 0.04 + Math.sin(clock * 5 + o.t) * (o.angry ? 0.03 : 0);
+        const rope = 0.42 * PPU, piv = -h / 2 - rope;
+        ctx.save(); ctx.translate(0, piv); ctx.rotate(ang);
+        ctx.strokeStyle = "#6a4a2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, rope + 4); ctx.stroke();
+        ctx.fillStyle = "#6a4a2a"; ctx.beginPath(); ctx.ellipse(0, rope + 2, 6, 4, 0, 0, 7); ctx.fill();
+        ctx.translate(0, -piv); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+        ctx.save(); ctx.translate(0, piv);                                                  // 매달린 작은 가지(고정대)
+        ctx.strokeStyle = "#5e4228"; ctx.lineWidth = 0.1 * PPU; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-0.55 * PPU, 4); ctx.quadraticCurveTo(0, -3, 0.55 * PPU, 5); ctx.stroke();
+        const lf = SPR.season.leaf_oak; if (lf && lf.naturalWidth) { for (const dx of [-0.45, 0.35]) { ctx.save(); ctx.translate(dx * PPU, -2); ctx.rotate(dx * 2); ctx.drawImage(lf, -0.18 * PPU, -0.18 * PPU, 0.36 * PPU, 0.36 * PPU * lf.naturalHeight / lf.naturalWidth); ctx.restore(); } }
+        ctx.restore();
+        ctx.restore(); return;
+      }
       ctx.drawImage(im, -w / 2, -h / 2, w, h);
       ctx.restore();
       return;
