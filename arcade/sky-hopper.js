@@ -944,7 +944,7 @@
       if (ti >= LY.xs.length) continue;
       if (Math.abs(LY.xs[ti] + side * LY.half) > 3.6) continue;               // 완전히 화면 밖인 가지만 건너뜀(바깥쪽 가지는 화면 가장자리로 뻗어 나감)
       const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
-      const bx = LY.xs[ti] + side * LY.half * 0.8, len = 0.8 + hsh(id + 3) * 0.6, sw = Math.sin(clock * 1.3 + id) * 0.04;
+      const bx = LY.xs[ti] + side * LY.half * 0.8, len = 0.8 + hsh(id + 3) * 0.6, sw = Math.sin(clock * 1.3 + id) * 0.04 * (1 + gustNow() * 5);
       const x0 = sx(bx), y0 = sy(hy), x1 = x0 + side * len * PPU, y1 = y0 - (0.18 + hsh(id + 4) * 0.2) * PPU;
       ctx.save();
       ctx.strokeStyle = season === "winter" ? "#5a4636" : "#5e4228"; ctx.lineWidth = 0.09 * PPU; ctx.lineCap = "round";
@@ -955,7 +955,7 @@
         if (!img || !img.naturalWidth) continue;
         const f = (i + 1) / n, lx = lerp(x0, x1, f) + (hsh(id + 20 + i) - 0.5) * 0.3 * PPU, ly = lerp(y0, y1, f) + (hsh(id + 30 + i) - 0.5) * 0.35 * PPU + 3;
         const h = (0.42 + hsh(id + 40 + i) * 0.2) * PPU, w = h * img.naturalWidth / img.naturalHeight;
-        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * 1.6 + id + i) * 0.18 + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);
+        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * (1.6 + gustNow() * 3) + id + i) * (0.18 + gustNow() * 0.35) + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);
         ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
       }
       ctx.restore();
@@ -1102,9 +1102,11 @@
     ctx.restore();
   }
   // 가지가 눌렸다가 다람쥐를 튕겨 올리는 움직임(눌림 → 되튐 → 잔잔하게 멈춤)
+  const gustNow = () => Math.pow(Math.max(0, Math.sin(clock * 0.31)), 6);          // 주기적으로 부는 돌풍(0~1)
   const pressOff = pl => pl.pressT === undefined ? 0 : -pl.pressAmp * Math.exp(-6 * pl.pressT) * Math.cos(17 * pl.pressT);
   function drawBranch(pl) {                                               // 눌릴 때 가지가 기둥 쪽은 고정된 채 끝이 휘어 내려갔다가 되튑니다
-    const off = pressOff(pl);
+    let off = pressOff(pl);
+    if (pl.world === "forest" && pl.free.length && pl.kind !== "swing") off += Math.sin(clock * 1.2 + pl.phase) * 0.035 * (1 + gustNow() * 2.5);   // 평소에도 바람에 살랑살랑 흔들림
     if (!off || pl.world !== "forest" || !pl.free.length) { drawBranchBody(pl); return; }
     const [x1, x2] = plX(pl), root = pl.free[0] === pl.bx2 ? sx(x1) : sx(x2), tipDir = pl.free[0] === pl.bx2 ? 1 : -1, len = Math.abs(sx(x2) - sx(x1)) || 1;
     ctx.save(); ctx.translate(root, sy(pl.y + pl.drop)); ctx.transform(1, -off * 0.5 * PPU / len * tipDir, 0, 1, 0, 0); ctx.translate(-root, -sy(pl.y + pl.drop));
@@ -1502,6 +1504,30 @@
     }
     ctx.restore();
   }
+  // 숲의 살아 있는 분위기: 계절 잎이 흩날리고, 멀리 새 떼가 가끔 날아가며, 돌풍이 불면 잎이 한꺼번에 쓸려 갑니다
+  function drawLife() {
+    if (mode !== "playing" && mode !== "hit") return;
+    const w0 = worldAt(P.y);
+    if (w0.id !== "forest") return;
+    const season = seasonAt(P.y), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : season === "winter" ? ["snow_crystal", "snowball"] : season === "spring" ? ["petal1", "petal2", "petal_pair"] : ["leaf_oak", "leaf_maple_green", "leaf_round"], g = gustNow();
+    ctx.save();
+    for (let i = 0; i < 9; i++) {
+      const sp = 0.05 + hsh(i * 2.3) * 0.05 + g * 0.18, ph = (clock * sp + hsh(i) * 7) % 1;
+      const x = ((hsh(i + 40) * W + ph * (60 + g * 360) + Math.sin(clock * 1.4 + i * 3) * 30) % (W + 80) + W + 80) % (W + 80) - 40, y = ph * (H + 60) - 30;
+      const im = SPR.season[set[i % set.length]]; if (!im || !im.naturalWidth) continue;
+      const lw = (0.2 + hsh(i + 8) * 0.14) * PPU;
+      ctx.globalAlpha = 0.85; ctx.save(); ctx.translate(x, y); ctx.rotate(clock * (0.8 + hsh(i) * 1.5) + i); ctx.scale(Math.cos(clock * 2 + i), 1); ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); ctx.restore();
+    }
+    const bt = (clock % 17) / 17;                                                           // 17초마다 멀리 새 떼
+    if (bt < 0.3 && season !== "winter") {
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = "#2c3a2a"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const x = (bt / 0.3) * (W + 120) - 60 - i * 26, y = H * 0.18 + i * 14 + Math.sin(clock * 1.2 + i) * 6, fl = Math.sin(clock * 9 + i) * 5;
+        ctx.beginPath(); ctx.moveTo(x - 9, y + fl); ctx.quadraticCurveTo(x - 4, y - 5, x, y); ctx.quadraticCurveTo(x + 4, y - 5, x + 9, y + fl); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   function drawHpBar() {
     if (mode === "intro") return;
     const x = 14, y = 14, w = 170, h = 16, r = clamp(P.hp / HP_MAX, 0, 1);
@@ -1547,6 +1573,7 @@
     drawParticles();
     drawRain(dt);
     drawAmbient();
+    drawLife();
     drawHpBar();
     if (weather.flash > 0.01) {
       ctx.fillStyle = `rgba(210,225,255,${weather.flash * 0.35})`;
