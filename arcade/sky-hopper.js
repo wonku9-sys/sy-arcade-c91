@@ -873,12 +873,12 @@
   // 기둥에서 뻗은 장식 가지(올라설 수는 없음)와 나뭇잎 뭉치: 계절에 따라 잎 색이 바뀝니다
   function drawFoliage() {
     const k0 = Math.floor((camY - 2) / 1.6), k1 = Math.ceil((camY + VIEW_H + 2) / 1.6);
-    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 5; ti++) {
-      const id = k * 5 + ti + 900;
-      if (hsh(id) > 0.85 || k < 1) continue;
-      const hy = k * 1.6 + hsh(id + 1) * 1.2, side = hsh(id + 2) < 0.5 ? -1 : 1, LY = layoutAt(hy);
+    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 5; ti++) for (const side of [-1, 1]) {
+      const id = k * 5 + ti + 900 + (side > 0 ? 7000 : 0);
+      if (hsh(id) > 0.7 || k < 1) continue;
+      const hy = k * 1.6 + hsh(id + 1) * 1.2, LY = layoutAt(hy);
       if (ti >= LY.xs.length) continue;
-      if (Math.abs(LY.xs[ti] + side * (LY.half + 0.8)) > 3.1) continue;           // 화면 밖으로 나가는 쪽은 그리지 않음
+      if (Math.abs(LY.xs[ti] + side * LY.half) > 3.6) continue;               // 완전히 화면 밖인 가지만 건너뜀(바깥쪽 가지는 화면 가장자리로 뻗어 나감)
       const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
       const bx = LY.xs[ti] + side * LY.half * 0.8, len = 0.8 + hsh(id + 3) * 0.6, sw = Math.sin(clock * 1.3 + id) * 0.04;
       const x0 = sx(bx), y0 = sy(hy), x1 = x0 + side * len * PPU, y1 = y0 - (0.18 + hsh(id + 4) * 0.2) * PPU;
