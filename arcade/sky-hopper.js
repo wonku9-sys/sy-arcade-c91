@@ -129,6 +129,7 @@
   const seasonAt = h => seasonPref === "auto" ? SEASON_KEYS[Math.floor(Math.max(0, h) / SEASON_LEN) % 4] : seasonPref;
   let lastSeason = "", bgFrom = "spring", bgTo = "spring", bgMix = 1;
   let mode = "intro";                     // intro · playing · paused · hit · over
+  let lastTap = 0;
   let keyDir = 0, touchDir = 0, shake = 0, clock = 0;
   const held = new Set();
   let skinPilot = false;
@@ -146,7 +147,7 @@
   function resetPlayer() {
     Object.assign(P, {
       x: 0, y: 0.05, prevY: 0, vx: 0, vy: JUMP_V, maxY: 0, combo: 0, maxCombo: 0, acorns: 0, bonus: 0,
-      jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
+      hp: 100, hurtT: 9, air: true, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
     });
   }
   // kind: normal · swing(흔들림) · crumble(부러짐) · spring(탄력 버섯) · ice(겨울 얼음 가지)
@@ -192,15 +193,17 @@
       const y = nextY;
       const r = Math.random();
       let kind = season === "winter" ? "ice" : "normal";
-      if (y0 > 110 && r < 0.14) kind = "swing";
-      else if (y0 > 60 && r < 0.26) kind = "crumble";
+      if (y0 > 50 && r < 0.14) kind = "swing";
+      else if (y0 > 30 && r < 0.26) kind = "crumble";
       else if (r < 0.33) kind = "spring";
+      const wide = Math.random();                       // 가지 길이도 다양하게: 짧은 가지, 보통, 긴 가지
+      const swingAmp = kind === "swing" ? (y0 > 250 && Math.random() < 0.4 ? 0.8 : 0.28) : 0;   // 높이 올라가면 크게 좌우로 미끄러지는 가지
       const [a, b] = GAP[Math.random() < 0.5 ? 0 : 1];
-      const L = rand(1.0, 1.4);
+      const L = kind === "spring" ? rand(0.9, 1.1) : wide < 0.22 ? rand(0.75, 0.9) : wide > 0.8 ? rand(1.5, 1.85) : rand(1.0, 1.4);
       const fromLeft = Math.random() < 0.5;   // 기둥 쪽에서 가운데로 뻗을지, 반대쪽에서 뻗을지
       const bx1 = fromLeft ? a : b - L, bx2 = fromLeft ? a + L : b;
       const pl = addBranch({
-        kind, bx1, bx2, y, amp: kind === "swing" ? 0.28 : 0, speed: rand(0.9, 1.4), phase: rand(0, 6.28),
+        kind, bx1, bx2, y, amp: swingAmp, speed: rand(0.9, 1.4), phase: rand(0, 6.28),
         free: [fromLeft ? bx2 : bx1],
       });
       const cx = (bx1 + bx2) / 2;
@@ -311,8 +314,13 @@
     const [x1, x2] = plX(pl);
     const center = (x1 + x2) / 2, half = Math.max(0.2, (x2 - x1) / 2);
     const impact = -P.vy;
-    P.vy = pl.kind === "spring" ? SPRING_V : JUMP_V;
+    if (pl.jv === undefined) pl.jv = rand(0.95, 1.12);                           // 가지마다 튀어오르는 힘이 조금씩 다릅니다
+    if (pl.kind === "spring" && pl.power === undefined) pl.power = Math.random() < 0.2 ? 1.4 : Math.random() < 0.5 ? 1.0 : 1.18;   // 버섯도 보통·튼튼·슈퍼
+    const cen = 1 + 0.07 * (1 - Math.min(1, Math.abs(P.x - center) / half));      // 가운데에 닿을수록 조금 더 높이
+    P.vy = pl.kind === "spring" ? SPRING_V * pl.power : JUMP_V * pl.jv * cen;
+    if (pl.kind === "spring" && pl.power > 1.3) floatText("슈퍼 버섯!", "#ffb07a");
     P.y = pl.y;
+    P.air = true;
     P.landT = 0;
     P.sq = clamp(impact / 18, 0.3, 1);
     if (pl.kind === "ice") P.ice = 0.9;
@@ -360,7 +368,7 @@
     b.alive = false;
     P.vy = JUMP_V * 0.9;
     P.y = top;
-    P.landT = 0;
+    P.landT = 0; P.air = true;
     P.bonus += 30;
     burst(b.x, top + 0.1, "#c9b6ff", 16, 4, 6);
     tone(700, 0.1, "square", 1000);
@@ -368,8 +376,39 @@
     kick(0.08);
   }
 
-  function hit(reason) {
+  const HP_MAX = 100, AIR_COST = 12;
+  // 공중 도약: 한 번 뛴 뒤 공중에서 한 번 더 박차고 오릅니다. 에너지를 씁니다 (위기 탈출용)
+  function airJump() {
+    if (mode !== "playing" || !P.air || P.jet > 0 || P.hp <= AIR_COST + 1) return;
+    P.air = false;
+    P.hp -= AIR_COST; P.hurtT = 0.2;
+    P.vy = Math.max(P.vy, 0) + 10.5;
+    P.sq = 0.4;
+    for (let i = 0; i < 10; i++) spark(P.x + rand(-0.3, 0.3), P.y + 0.1, rand(-1, 1), -rand(1, 3), 0, "#fff3b0", 0.5, 3, "dot");
+    tone(620, 0.12, "triangle", 1100);
+    floatText(`공중 도약! 에너지 -${AIR_COST}`, "#fff0a0");
+  }
+  function heal(n) {
+    if (P.hp >= HP_MAX) return;
+    P.hp = Math.min(HP_MAX, P.hp + n);
+    P.healT = 0;
+  }
+  function hit(reason, dmg = 25) {
     if (mode !== "playing") return;
+    P.hp -= dmg;
+    P.hurtT = 0;
+    if (P.hp > 0) {                       // 에너지가 남았으면 튕겨 나가고 잠깐 무적으로 계속 갑니다
+      P.inv = 1.4;
+      P.vy = Math.max(P.vy, 5.5);
+      P.vx = -Math.sign(P.vx || P.face || 1) * 3.5;
+      P.combo = 0;
+      burst(P.x, P.y + 0.6, "#ff7a7a", 14, 4, 6);
+      tone(240, 0.18, "sawtooth", 100);
+      kick(0.25);
+      floatText(`${reason} 에너지 -${dmg}`, "#ff9279");
+      return;
+    }
+    P.hp = 0;
     mode = "hit";
     P.hitT = 0;
     P.vy = 6;
@@ -393,18 +432,19 @@
       } else if (it.type === "fruit") {
         const [nm, pts, ac, sh] = FRUITS[it.kind];
         P.bonus += pts; if (ac) P.acorns += ac; if (sh) P.shield = true;
+        heal(sh ? HP_MAX : pts >= 50 ? 25 : 18);
         burst(it.x, it.y, it.kind === "gold_apple" ? "#ffd45a" : "#ff8a7a", 12, 3, 4);
         tone(820, 0.1, "sine", 1240);
-        floatText(`${nm} +${pts}`, "#ffd6a0");
+        floatText(`${nm} +${pts} · 에너지 회복`, "#ffd6a0");
         if (sh) banner("황금 사과! 보호막", "#ffe36a");
       } else if (it.type === "nest") {
-        P.bonus += 100; P.acorns += 3;
+        P.bonus += 100; P.acorns += 3; heal(15);
         burst(it.x, it.y, "#f2e6c8", 12, 3, 4);
         tone(600, 0.15, "triangle", 900);
         floatText("알을 주웠어요 +100", "#fff0c8");
         if (Math.random() < 0.5) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
       } else if (it.type === "fairy") {
-        P.shield = true; P.acorns += 3;
+        P.shield = true; P.acorns += 3; heal(40);
         burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
         tone(880, 0.2, "triangle", 1320);
         banner("요정의 축복! 보호막과 도토리 3개", "#ffd0f0");
@@ -443,7 +483,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : FLY[f.kind].name}에 맞았어요!`);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, crow: 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : FLY[f.kind].name}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -452,6 +493,7 @@
   function update(dt) {
     P.jet = Math.max(0, P.jet - dt);
     P.inv = Math.max(0, P.inv - dt);
+    P.hurtT += dt; P.healT = (P.healT ?? 9) + dt;
     P.ice = Math.max(0, P.ice - dt);
     P.landT += dt;
     P.sq = lerp(P.sq, 0, Math.min(1, dt * 9));
@@ -915,6 +957,7 @@
     const running = sqCycle && sqCycle[0] === SPR.run;
     const fy = sy(P.y) - (running ? Math.abs(Math.sin(P.runT * 1.2)) * 0.035 * PPU : 0);   // 달릴 때 몸이 통통 튐
     ctx.save();
+    if (P.hurtT < 1.4 && P.hitT === null && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.45;   // 맞은 뒤 깜빡임(무적)
     ctx.translate(cx, fy);
     if (P.hitT === null) ctx.rotate(clamp(P.vx * 0.018, -0.14, 0.14) - clamp(P.vy * 0.011, -0.14, 0.14) * P.face);   // 가는 쪽으로 기울고, 오를 땐 코를 듦
     if (P.hitT !== null) ctx.rotate(Math.sin(clock * 10) * 0.35);
@@ -989,6 +1032,58 @@
     }
     ctx.stroke();
   }
+  // 높이에 따라 화면 분위기가 바뀝니다: 맑음 → 안개 → 햇살 → 노을+반딧불
+  function drawAmbient() {
+    const band = P.y / 140, idx = Math.floor(band) % 4, t = band - Math.floor(band), env = Math.sin(Math.PI * clamp(t * 1.15, 0, 1));
+    if (idx === 0 || env < 0.02) return;
+    ctx.save();
+    if (idx === 1) {
+      for (let i = 0; i < 4; i++) {
+        const y = ((i * 0.26 + clock * 0.012) % 1) * H, x = Math.sin(clock * 0.2 + i * 2) * 80;
+        const g = ctx.createLinearGradient(0, y - 90, 0, y + 90);
+        g.addColorStop(0, "rgba(235,240,250,0)"); g.addColorStop(0.5, `rgba(235,240,250,${0.28 * env})`); g.addColorStop(1, "rgba(235,240,250,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - 40, y - 90, W + 80, 180);
+      }
+    } else if (idx === 2) {
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 3; i++) {
+        const x0 = W * (0.15 + i * 0.32) + Math.sin(clock * 0.3 + i) * 20;
+        const g = ctx.createLinearGradient(x0, 0, x0 + 160, H);
+        g.addColorStop(0, `rgba(255,240,180,${0.26 * env})`); g.addColorStop(1, "rgba(255,240,180,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + 70, 0); ctx.lineTo(x0 + 250, H); ctx.lineTo(x0 + 90, H); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = `rgba(255,140,70,${0.16 * env})`; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 16; i++) {
+        const x = ((i * 97 + Math.sin(clock * 0.7 + i) * 30) % W + W) % W, y = (((i * 173) % H) + Math.sin(clock * 0.5 + i * 3) * 40 + H) % H;
+        ctx.fillStyle = `rgba(255,240,150,${(0.4 + 0.4 * Math.sin(clock * 3 + i)) * env})`;
+        ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function drawHpBar() {
+    if (mode === "intro") return;
+    const x = 14, y = 14, w = 170, h = 16, r = clamp(P.hp / HP_MAX, 0, 1);
+    const low = r <= 0.3, flash = P.hurtT < 0.5 || (low && Math.floor(clock * 4) % 2);
+    ctx.save();
+    ctx.fillStyle = "rgba(10,18,30,0.55)";
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.fillStyle = "#3a1f24";
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = low ? "#ff5a5a" : r < 0.6 ? "#ffc44a" : "#7be06a";
+    ctx.fillRect(x, y, w * r, h);
+    if (P.healT < 0.6) { ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fillRect(x, y, w * r, h); }
+    ctx.strokeStyle = flash ? "#fff" : "rgba(255,255,255,0.55)";
+    ctx.lineWidth = flash ? 3 : 1.5;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`에너지 ${Math.ceil(P.hp)}`, x + 6, y + h / 2 + 1);
+    ctx.restore();
+  }
   function draw(dt) {
     const shk = shake * 7;
     const ox = (Math.random() - 0.5) * shk, oy = (Math.random() - 0.5) * shk;
@@ -1005,6 +1100,8 @@
     drawSquirrel();
     drawParticles();
     drawRain(dt);
+    drawAmbient();
+    drawHpBar();
     if (weather.flash > 0.01) {
       ctx.fillStyle = `rgba(210,225,255,${weather.flash * 0.35})`;
       ctx.fillRect(-10, -10, W + 20, H + 20);
@@ -1179,13 +1276,14 @@
   }
   window.addEventListener("keydown", e => {
     const tag = e.target?.tagName;
-    const gameKey = ["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space"].includes(e.code);
+    const gameKey = ["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space", "ArrowUp", "KeyW"].includes(e.code);
     if (gameKey && !(tag === "BUTTON" || tag === "SELECT" || tag === "INPUT")) e.preventDefault();
     if (e.code === "KeyP" || e.code === "Escape") { if (!e.repeat) togglePause(); return; }
     if (e.code === "Space" && !e.repeat && (mode === "intro" || mode === "over" || mode === "paused")) {
       if (tag !== "BUTTON") act();
       return;
     }
+    if (!e.repeat && (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && mode === "playing") { airJump(); return; }
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) { held.add(e.code); updateDir(); }
   });
   window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); });
@@ -1196,6 +1294,9 @@
     unlockAudio();
     const r = canvas.getBoundingClientRect();
     touchDir = (e.clientX - r.left) < r.width / 2 ? -1 : 1;
+    const now = performance.now();
+    if (mode === "playing" && (now - lastTap < 280 || e.isPrimary === false)) airJump();   // 두 번 빠르게 누르거나 손가락 두 개
+    lastTap = now;
     canvas.setPointerCapture(e.pointerId);
     if (mode === "intro" || mode === "over") act();
   });
