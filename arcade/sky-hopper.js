@@ -541,9 +541,8 @@
           banner(hk === "toucan" ? "큰부리새가 태워 줘요! 위로~" : "원숭이가 덩굴로 끌어올려 줘요!", "#fff0a0");
         } else if (hk === "koala") { heal(35); P.bonus += 80; floatText("코알라가 힘을 나눠 줬어요", "#d8ffd0"); banner("코알라: 기운 내요!", "#d8ffd0"); }
         else {                                                          // 나무늘보: 긴 팔로 다람쥐를 위로 쭉 던져 올려 줍니다
-          P.vy = 27; P.air = true; P.inv = Math.max(P.inv, 1.6); P.bonus += 80; P.acorns += 2; kick(0.25);
-          burst(it.x, it.y, "#d9c08a", 18, 5, 4); tone(300, 0.35, "sawtooth", 900); tone(700, 0.2, "triangle", 1200, 0.1);
-          floatText("나무늘보가 던져 올려 줬어요! +80", "#fff0c8"); banner("나무늘보: 천천히... 하지만 높이~", "#fff0c8");
+          P.swing = { t: 0, x: it.x, y: it.y - 0.2 }; P.vy = 0; P.vx = 0; P.inv = Math.max(P.inv, 3);   // 먼저 붙잡아 빙글빙글 돌린 뒤 던집니다
+          tone(260, 0.3, "triangle", 420); banner("나무늘보가 붙잡았어요! 빙글빙글~", "#fff0c8");
         }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
@@ -603,7 +602,21 @@
   }
 
   function update(dt) {
+    if (P.swing) {                                                          // 나무늘보가 다람쥐를 잡고 두 바퀴 돌린 뒤 슝~ 하고 던집니다
+      const sw = P.swing; sw.t += dt;
+      const ang = sw.t * sw.t * 9 + sw.t * 6, r = 0.9 + Math.min(0.35, sw.t * 0.5);
+      P.x = sw.x + Math.cos(ang) * r; P.y = sw.y + Math.sin(ang) * r * 0.8; P.prevY = P.y; P.vx = P.vy = 0; P.spin = ang;
+      if (Math.random() < dt * 40) spark(P.x, P.y, rand(-1, 1), rand(-1, 1), 0, "#fff0c8", 0.35, 2.4, "dot");
+      if (sw.t >= 1.0) {
+        P.swing = null; P.spin = 0; P.vy = 28; P.air = true; P.inv = Math.max(P.inv, 1.8); P.bonus += 80; P.acorns += 2; kick(0.3);
+        P.x = clamp(sw.x, -2.8, 2.8); P.y = sw.y + 0.6;
+        burst(P.x, P.y, "#d9c08a", 20, 5, 4); P.rocket = 1.4; tone(300, 0.35, "sawtooth", 1000); tone(700, 0.2, "triangle", 1300, 0.1);
+        floatText("슝~! 나무늘보가 던져 올려 줬어요 +80", "#fff0c8");
+      }
+      return;
+    }
     P.jet = Math.max(0, P.jet - dt); P.helper = Math.max(0, (P.helper || 0) - dt);
+    if (P.rocket > 0) { P.rocket -= dt; if (Math.random() < dt * 90) spark(P.x + rand(-0.15, 0.15), P.y - 0.2, rand(-0.4, 0.4), -rand(1, 3), 0, "#fff3c0", 0.5, 3, "dot"); }
     P.inv = Math.max(0, P.inv - dt);
     P.hurtT += dt; P.healT = (P.healT ?? 9) + dt;
     P.ice = Math.max(0, P.ice - dt);
@@ -1476,7 +1489,8 @@
     ctx.save();
     if (P.hurtT < 1.4 && P.hitT === null && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.45;   // 맞은 뒤 깜빡임(무적)
     ctx.translate(cx, fy);
-    if (P.twist > 0) ctx.rotate(Math.sin(clock * 12) * 0.45);
+    if (P.swing) ctx.rotate(P.spin || 0);
+    else if (P.twist > 0) ctx.rotate(Math.sin(clock * 12) * 0.45);
     else if (P.hitT === null) ctx.rotate(clamp(P.vx * 0.018, -0.14, 0.14) - clamp(P.vy * 0.011, -0.14, 0.14) * P.face);   // 가는 쪽으로 기울고, 오를 땐 코를 듦
     if (P.hitT !== null) ctx.rotate(Math.sin(clock * 10) * 0.35);
     ctx.scale(1 + P.sq * 0.12, 1 - P.sq * 0.18);
@@ -1646,6 +1660,20 @@
     for (const b of beetles) if (b.alive) drawBeetle(b);
     for (const it of items) if (it.alive) { if (it.given && clock - it.given > 2.4) { it.alive = false; continue; } drawItem(it); }
     for (const o of owls) if (o.alive) drawOwl(o);
+    if (P.swing) {                                                           // 빙글빙글: 늘어난 긴 팔, 잔상, 바람 소리 줄
+      const sw = P.swing, ax = sx(sw.x), ay = sy(sw.y + 0.25), px = sx(P.x), py = sy(P.y);
+      ctx.save(); ctx.lineCap = "round";
+      ctx.strokeStyle = "#8a6a45"; ctx.lineWidth = 0.2 * PPU; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke();
+      ctx.strokeStyle = "#a88a62"; ctx.lineWidth = 0.09 * PPU; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = "#6b5030"; ctx.beginPath(); ctx.arc(px, py, 0.16 * PPU, 0, 7); ctx.fill();
+      const base = (sw.t * sw.t * 9 + sw.t * 6), r = (0.9 + Math.min(0.35, sw.t * 0.5)) * PPU;
+      for (let i = 1; i <= 7; i++) {                                                           // 도는 길을 따라 퍼지는 잔상과 바람 줄
+        const a2 = base - i * (0.12 + sw.t * 0.1), x2 = ax + Math.cos(a2) * r, y2 = ay + 0.05 * PPU + Math.sin(a2) * r * 0.8;
+        ctx.globalAlpha = 0.5 - i * 0.065; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5 - i * 0.35;
+        ctx.beginPath(); ctx.arc(ax, ay + 0.05 * PPU, r, a2 - 0.14, a2, false); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (P.helper > 0) {                                                      // 도우미 동물이 다람쥐를 태우고 올라가는 모습
       const hx = sx(P.x), hy = sy(P.y - 0.15), pul = 1 + Math.sin(clock * 14) * 0.06;
       ctx.save(); ctx.font = `${Math.round(1.5 * PPU * pul)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = Math.min(1, P.helper * 2);
