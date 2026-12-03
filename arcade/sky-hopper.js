@@ -194,6 +194,7 @@
   // kind: normal · swing(흔들림) · crumble(부러짐) · spring(탄력 버섯) · ice(겨울 얼음 가지)
   function addBranch(o) {
     const pl = { world: worldAt(o.y).id, kind: "normal", amp: 0, speed: 1, phase: 0, dx: 0, fuse: -1, broken: false, drop: 0, vdrop: 0, free: [], ...o };
+    if (pl.kind === "crumble" && pl.hp === undefined) pl.hp = Math.random() < 0.45 ? 3 : 2;      // 부러지기까지 밟을 수 있는 횟수
     platforms.push(pl);
     return pl;
   }
@@ -386,7 +387,11 @@
       if (clock - wetMsgT > 6) { wetMsgT = clock; floatText("젖은 가지! 미끄러워요", "#9fd0ff"); }
     }
     if (pl.kind === "spring") pl.boing = 0.4;
-    if (pl.kind === "crumble" && pl.fuse < 0) pl.fuse = 0.35;
+    if (pl.kind === "crumble" && pl.fuse < 0) {
+      pl.hp = (pl.hp || 1) - 1; pl.crack = 0.3;
+      if (pl.hp <= 0) pl.fuse = 0.35;
+      else { tone(200, 0.1, "square", 120); burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 5, 2, 6); floatText(`삐걱! ${pl.hp}번 더 버텨요`, "#ffd9a0"); }
+    }
     // 이미 올라온 높이보다 낮은 가지에서는 점수·콤보가 오르지 않습니다 (제자리 점프로 점수 쌓기 방지)
     if (pl.y <= P.topLand + 0.01) {
       if (pl.kind === "spring") { tone(260, 0.2, "triangle", 780); kick(0.08); }
@@ -647,6 +652,7 @@
       const pl = platforms[i];
       if (pl.kind === "swing") pl.dx = Math.sin(clock * pl.speed + pl.phase) * pl.amp;
       if (pl.boing > 0) pl.boing -= dt;
+      if (pl.crack > 0) pl.crack -= dt;
       if (pl.fuse > 0) {
         pl.fuse -= dt;
         if (pl.fuse <= 0) { pl.broken = true; burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 12, 3, 8); }
@@ -1005,7 +1011,7 @@
   function branchAnim(pl, sk) {
     const set = SPR.bran;
     if (pl.kind === "swing") return [set.swing[Math.min(3, Math.floor((Math.sin(clock * pl.speed + pl.phase) + 1) * 2))], "swingA"];
-    if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : 0], "crumbleA"];
+    if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : pl.hp === 1 || pl.crack > 0 ? 1 : 0], "crumbleA"];
     if (pl.kind === "spring") return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 2 : 1) : 0], "springA"];
     if (sk === "ice") return [set.ice[Math.floor(clock * 2.5 + pl.phase) % 4], "iceA"];
     return null;
@@ -1073,6 +1079,12 @@
     const left = Math.min(a1, a2), len = Math.abs(a2 - a1);
     const top = sy(pl.y + pl.drop), th = 0.26 * PPU;
     const kind = pl.kind;
+    if (kind === "crumble" && !pl.broken && pl.hp > 0) {                    // 남은 횟수 표시(작은 점)와 금 간 가지 떨림
+      const cx0 = (a1 + a2) / 2 - (pl.hp - 1) * 7;
+      ctx.save(); ctx.fillStyle = pl.hp === 1 ? "#ff6a4a" : "#ffe08a"; ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 1.5;
+      for (let i = 0; i < pl.hp; i++) { ctx.beginPath(); ctx.arc(cx0 + i * 14, top - 8, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+    }
     {
       const sk = kind === "swing" ? "normal" : kind === "normal" && bgTo === "winter" ? "ice" : kind;
       const an = pl.free.length ? branchAnim(pl, sk) : null;
