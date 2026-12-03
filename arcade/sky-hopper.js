@@ -1551,7 +1551,7 @@
     }
     ctx.restore();
   }
-  const SHOUTS = ["Yahoo!", "Wheee!", "So fun!", "Woohoo!", "Let's go!", "Yippee!", "Awesome!", "Whoa~!"];
+  const SHOUTS = ["Woohoo!", "Wheee!", "Yahoo!", "Boing!", "Jump!", "Go!", "So fun!", "Awesome!"];
   let shout = { t: 0, txt: "", next: 0 };
   function updateShout(dt) {                                           // 쾌속 상승 중 말풍선
     const fast = mode === "playing" && (P.jet > 0 || P.rocket > 0 || P.swing || P.vy > 12);
