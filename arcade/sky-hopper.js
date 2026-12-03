@@ -1633,7 +1633,7 @@
   // 활강 그림: Gemini가 만든 소재 (art/towers/glide)
   const GL = {};
   for (const k of ["sq_straight", "sq_bank", "hang", "balloon", "leaf", "kite", "chute", "crow", "eagle", "storm", "balloon2", "spire", "rune", "ring", "acorn", "apple", "wingleaf"]) GL[k] = loadImg(`glide/${k}.png`);
-  for (const k of ["sky_spring", "sky_noon", "sky_dusk", "sky_storm", "t_forest", "t_lake", "t_mount", "t_coast", "t_farm", "t_cliff"]) GL[k] = loadImg(`glide/${k}.jpg`);
+  for (const k of ["start_branch", "sky_spring", "sky_noon", "sky_dusk", "sky_storm", "t_forest", "t_lake", "t_mount", "t_coast", "t_farm", "t_cliff"]) GL[k] = loadImg(`glide/${k}.jpg`);
   const GL_TW = 256, GL_TEXEL = 3.2;                       // 땅 무늬 한 칸의 폭(픽셀)과 한 픽셀이 나타내는 거리
   let glGround = null;
   const glOK = im => im && im.complete && im.naturalWidth > 0;
@@ -1721,7 +1721,7 @@
     const skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null, skyB = GL.sky_dusk;
     const dusk = sstep(0.5, 0.88, prog);
     ctx.fillStyle = "#8fc6ee"; ctx.fillRect(0, 0, W, H);
-    const skyH = 520, skyY = GL_VPY + 24 - skyH;
+    const skyH = 620, skyY = GL_VPY + 24 - skyH;
     if (skyA) {
       ctx.drawImage(skyA, 0, skyY, W, skyH);
       if (dusk > 0.01 && glOK(skyB)) { ctx.globalAlpha = dusk; ctx.drawImage(skyB, 0, skyY, W, skyH); ctx.globalAlpha = 1; }
@@ -1787,6 +1787,10 @@
       ctx.fillStyle = "#ffe27a"; ctx.font = "bold 40px sans-serif"; ctx.fillText("★ 활강 성공 ★", W / 2, H * 0.22 + 52);
       ctx.fillStyle = "#fff"; ctx.font = "18px sans-serif"; ctx.fillText(`모은 것 ${G.got}개 · 올라온 높이 +${35 + G.got * 2}m`, W / 2, H * 0.22 + 88);
       ctx.restore();
+    }
+    if (G.t < 2 && glOK(GL.start_branch)) {                    // 출발: 높은 가지에서 내려다보는 그림이 서서히 걷힙니다
+      const im = GL.start_branch, sc = H / im.naturalHeight, w = im.naturalWidth * sc, k = G.t < 0.7 ? 1 : 1 - (G.t - 0.7) / 1.3;
+      ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); ctx.drawImage(im, (W - w) / 2 - (1 - k) * 30, -(1 - k) * 40, w + (1 - k) * 60, H + (1 - k) * 80); ctx.restore();
     }
     const fadeA = Math.max(G.fade, clamp(G.out - 0.6, 0, 1));
     if (fadeA > 0) { ctx.fillStyle = `rgba(255,255,255,${fadeA})`; ctx.fillRect(0, 0, W, H); }
