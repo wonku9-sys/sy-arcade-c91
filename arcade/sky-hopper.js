@@ -387,6 +387,52 @@
     o.connect(g); g.connect(ac.destination);
     o.start(t); o.stop(t + d + 0.02);
   }
+  /* ---- 합성 소리(파일 없이 코드로 만든 소리: 저작권 문제 없음) : 바람·비·회오리·활강·천둥·추락 ---- */
+  let noiseBuf = null; const amb = {};
+  function noise() {
+    if (noiseBuf) return noiseBuf;
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); let b0 = 0;
+    for (let i = 0; i < d.length; i++) { b0 = b0 * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = b0 * 9 + (Math.random() * 2 - 1) * 0.08; }   // 부드러운 갈색 잡음
+    return noiseBuf;
+  }
+  function layer(name, type, f, q) {
+    if (amb[name]) return amb[name];
+    const src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noise(); src.loop = true; flt.type = type; flt.frequency.value = f; flt.Q.value = q; g.gain.value = 0;
+    src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start();
+    return (amb[name] = { flt, g });
+  }
+  function setLayer(name, vol, freq) {
+    const L = amb[name]; if (!L) return;
+    L.g.gain.setTargetAtTime(vol, ac.currentTime, 0.25);
+    if (freq) L.flt.frequency.setTargetAtTime(freq, ac.currentTime, 0.25);
+  }
+  function burstNoise(vol, d, type, f, f2, delay = 0) {                      // 짧은 잡음 소리(똑, 철퍼덕, 우르릉)
+    if (!sfxOn || !ac || ac.state !== "running") return;
+    const t = ac.currentTime + delay, src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noise(); flt.type = type; flt.frequency.setValueAtTime(f, t); flt.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start(t, Math.random()); src.stop(t + d + 0.05);
+  }
+  function thunderSfx() { burstNoise(0.9, 2.2, "lowpass", 500, 60); burstNoise(0.5, 1.4, "lowpass", 900, 90, 0.25); }
+  function splatSfx() { burstNoise(0.7, 0.22, "lowpass", 1800, 300); tone(160, 0.14, "sine", 70, 0.02); }
+  function breakSfx() { burstNoise(0.8, 0.35, "bandpass", 1400, 260); burstNoise(0.5, 0.25, "lowpass", 700, 150, 0.12); tone(120, 0.2, "square", 55, 0.05); }
+  function thudSfx() { tone(95, 0.18, "sine", 45); burstNoise(0.4, 0.12, "lowpass", 400, 120); }
+  function uiSfx(k) { if (k === "back") tone(420, 0.08, "triangle", 300); else tone(k === "select" ? 720 : 560, 0.07, "triangle", k === "select" ? 900 : 640); }
+  function fallSfx() { tone(620, 0.9, "sine", 140); tone(310, 1.0, "triangle", 70, 0.08); burstNoise(0.35, 0.9, "lowpass", 900, 120); }   // 힘없이 떨어지는 아쉬운 소리
+  function updateAmbience() {                                                // 매 프레임: 상황에 맞는 바람·비·질주 소리
+    if (!sfxOn || !ac || ac.state !== "running") { for (const k in amb) setLayer(k, 0); return; }
+    const playing = mode === "playing" || mode === "glide";
+    layer("wind", "bandpass", 500, 0.8); layer("rain", "highpass", 3200, 0.4); layer("whirl", "bandpass", 700, 2.2); layer("rush", "highpass", 1400, 0.6);
+    const hi = clamp((P.y - 20) / 160, 0, 1);
+    setLayer("wind", playing ? 0.05 + hi * 0.1 + Math.abs(windForce) * 0.05 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
+    setLayer("rain", playing && mode === "playing" ? weather.rainA * 0.22 : 0);
+    setLayer("whirl", mode === "playing" && P.jet > 0 ? 0.22 : 0, 500 + Math.sin(clock * 6) * 260 + 400);
+    const gl = mode === "glide" && G ? 0.07 + (G.sp || 0) * 0.2 + (G.boost > 0 ? 0.05 : 0) : 0;
+    setLayer("rush", gl, 1100 + (G && G.sp ? G.sp * 1800 : 0));
+    if (mode === "playing" && P.vy < -11 && clock - (updateAmbience.fT || 0) > 1.6) { updateAmbience.fT = clock; burstNoise(0.18, 1.0, "bandpass", 500, 1600); }   // 빠르게 떨어질 때 바람 가르는 소리
+  }
   const fxLayer = document.createElement("div");
   fxLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden";
   canvas.parentElement.append(fxLayer);
@@ -504,7 +550,7 @@
   }
   function hit(reason, dmg = 25) {
     if (mode !== "playing") return;
-    if (reason.includes("새똥")) P.splat = 2.6;                              // 똥이 화면에 튀어 시야를 잠깐 가립니다
+    if (reason.includes("새똥")) { P.splat = 2.6; sfx("splat", 0.8) || splatSfx(); }                              // 똥이 화면에 튀어 시야를 잠깐 가립니다
     P.hp -= dmg;
     P.hurtT = 0;
     if (P.hp > 0) {                       // 에너지가 남았으면 튕겨 나가고 잠깐 무적으로 계속 갑니다
@@ -526,6 +572,7 @@
     P.combo = 0;
     burst(P.x, P.y + 0.6, "#9b6bff", 16, 4, 6);
     sfx("die", 1) || tone(220, 0.25, "sawtooth", 70);
+    if (reason.includes("추락") || reason.includes("떨어")) fallSfx();
     kick(0.35);
     floatText(reason, "#ff9279");
   }
@@ -602,7 +649,7 @@
       } else if (it.type === "tornado") {
         P.jet = 3.4; P.twist = 3.4;
         burst(it.x, it.y, "#bfe8ff", 22, 5, 1);
-        tone(300, 0.5, "sawtooth", 900);
+        tone(300, 0.5, "sawtooth", 900); burstNoise(0.5, 0.9, "bandpass", 300, 1800);
         banner("회오리! 하늘 높이 날아오릅니다", "#bfe8ff");
         kick(0.2);
       } else if (it.type === "shield") {
@@ -741,7 +788,7 @@
       if (pl.pressT !== undefined) { pl.pressT += dt; if (pl.pressT > 0.7) pl.pressT = undefined; }
       if (pl.fuse > 0) {
         pl.fuse -= dt;
-        if (pl.fuse <= 0) { pl.broken = true; burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 12, 3, 8); }
+        if (pl.fuse <= 0) { pl.broken = true; burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 12, 3, 8); sfx("break", 0.9) || breakSfx(); }
       }
       if (pl.broken) { pl.vdrop += GRAVITY * 0.6 * dt; pl.drop -= pl.vdrop * dt; }
       if (pl.y + pl.drop < camY - 8) {
@@ -916,7 +963,7 @@
       } else {
         weather.stormT -= dt;
         weather.flashCool -= dt;
-        if (weather.flashCool <= 0) { weather.flash = 1; weather.flashCool = rand(1.8, 4.5); tone(120, 0.3, "sawtooth", 40); kick(0.12); }
+        if (weather.flashCool <= 0) { weather.flash = 1; weather.flashCool = rand(1.8, 4.5); thunderSfx(); kick(0.12); }
         if (weather.stormT <= 0) { weather.storm = false; weather.stormCool = rand(30, 45); }
       }
     } else {
@@ -2089,6 +2136,7 @@
   function gameOver(reason) {
     if (mode === "over") return;
     mode = "over";
+    if (reason === "추락!") { sfx("die", 0.7); fallSfx(); setTimeout(() => sfx("thud", 0.8) || thudSfx(), 750); }   // 떨어지는 아쉬운 소리 → 쿵
     const alt = altNow(), score = scoreNow();
     const newBest = alt > read("bestAlt");
     if (newBest) save("bestAlt", alt);
@@ -2654,7 +2702,7 @@
     $("sound").textContent = sfxOn ? "효과음 켜짐" : "효과음 꺼짐";
     $("sound").setAttribute("aria-pressed", String(sfxOn));
     unlockAudio();
-    tone(540);
+    uiSfx("click");
   });
   $("sound").textContent = sfxOn ? "효과음 켜짐" : "효과음 꺼짐";
   $("sound").setAttribute("aria-pressed", String(sfxOn));
@@ -2710,6 +2758,7 @@
     }
     updateShout(dt);
     updateWeather(dt);
+    updateAmbience();
     if (mode === "playing" && worldAt(P.maxY).id === "forest") weatherParticles(dt);
     updateParts(dt);
     updateCamera(dt);

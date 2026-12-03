@@ -5,3 +5,5 @@
 받은 곳: GitHub 이식본 Boyquotes/kenney-impact-sounds-for-godot, Calinou/kenney-interface-sounds (원본 라이선스 파일에 CC0 명시 확인)
 파일은 mp3로 변환하고 길이와 음량만 조정했습니다.
 https://creativecommons.org/publicdomain/zero/1.0/
+
+[합성음] 바람·비·회오리·활강 질주·천둥·추락·철퍼덕·부러짐·쿵·UI 소리는 sky-hopper.js 안에서 코드(Web Audio)로 직접 만든 소리라 외부 저작권이 없습니다.
