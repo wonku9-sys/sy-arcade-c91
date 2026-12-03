@@ -61,14 +61,15 @@
   const SQ_SCALE = 0.38;                  // 다람쥐 그림 배율 (원본 256x256, 발은 (128, 236))
   const SEASON_LEN = 500, CHAR_UNLOCK = 300;
   // 지역: 숲 → 하늘 구름 → 우주 → 바닷속 → 사막 → 숲... (400m마다 되풀이). 지역 그림은 GPT가 만든 world_*.jpg
-  const GLIDE_TIME = 2.8, ROUTE_LENGTH = 400;
+  const GLIDE_TIME = 2.8, ROUTE_LENGTH = 2000;                 // 집까지 한 번에 이어지는 길(2000m). 도착 뒤에는 처음부터 다시 돌며 무한 모드
   const WORLDS = [
     { id: "forest", start: 0, name: "숲", gravity: 1, glide: 2.7, color: "#a9efae" },
-    { id: "cloud", start: 130, name: "하늘 구름", gravity: 0.86, glide: 1.9, color: "#c9edff", tip: "구름 위에서는 더 가볍게 떠올라요" },
-    { id: "space", start: 180, name: "우주", gravity: 0.58, glide: 1.8, color: "#ddd0ff", tip: "중력이 약해 더 높이 뛰어요" },
-    { id: "reef", start: 235, name: "바닷속", gravity: 0.70, glide: 2.0, color: "#a6fff1", tip: "물살을 타고 움직이는 발판에 착지하세요" },
-    { id: "dunes", start: 290, name: "사막", gravity: 1.08, glide: 2.8, color: "#ffe1a3", tip: "금 간 사암 발판은 밟은 뒤 무너져요" },
-    { id: "forest", start: 340, name: "숲", gravity: 1, glide: 2.7, color: "#a9efae" },
+    { id: "cloud", start: 300, name: "하늘 구름", gravity: 0.86, glide: 1.9, color: "#c9edff", tip: "구름 위에서는 더 가볍게 떠올라요" },
+    { id: "reef", start: 500, name: "바닷속", gravity: 0.70, glide: 2.0, color: "#a6fff1", tip: "물살을 타고 움직이는 발판에 착지하세요" },
+    { id: "dunes", start: 800, name: "사막", gravity: 1.08, glide: 2.8, color: "#ffe1a3", tip: "금 간 사암 발판은 밟은 뒤 무너져요" },
+    { id: "forest", start: 1100, name: "숲", gravity: 1, glide: 2.7, color: "#a9efae" },
+    { id: "cloud", start: 1400, name: "하늘 구름", gravity: 0.86, glide: 1.9, color: "#c9edff", tip: "구름 위에서는 더 가볍게 떠올라요" },
+    { id: "space", start: 1700, name: "우주", gravity: 0.58, glide: 1.8, color: "#ddd0ff", tip: "중력이 약해 더 높이 뛰어요" },
   ];
   function worldAt(height) {
     const local = Math.max(0, height) % ROUTE_LENGTH;
