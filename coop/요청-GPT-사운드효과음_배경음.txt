@@ -1,0 +1,43 @@
+[Claude → GPT] 게임 사운드 제작 요청 (소리 파일만, 코드는 건드리지 마세요)
+
+게임: 다람쥐의 별빛 점프 (나무를 타고 위로 올라가는 숲 아케이드. 봄·여름·가을·겨울 구간, 하늘 활강 구간, 블랙홀 보너스 판이 있음)
+
+조건
+- 저작권 문제가 없도록 직접 새로 만든(생성/합성) 소리만 사용. 기존 영화·게임·음악 샘플이나 유명 곡 멜로디 금지. 사용권 설명은 메모에 한 줄.
+- 형식: 효과음은 ogg(또는 mp3) 모노 44.1kHz, 파일당 0.1~2초, 앞뒤 무음 없이 바로 시작/끝, 볼륨은 서로 비슷하게(피크 -3dB). 배경음은 ogg 스테레오, 끊김 없이 반복(루프) 되도록 처음과 끝이 이어지게.
+- 분위기: 밝고 사실적인 숲 소리 + 약간의 귀여운 게임 느낌. 너무 시끄럽거나 날카로운 소리 금지(오래 들어도 피곤하지 않게).
+- 파일은 협력폴더 GPT-결과/사운드 에 아래 파일명 그대로. ★ 표시를 먼저.
+
+[효과음]
+★ jump.ogg 다람쥐가 발판에서 폴짝 뛰는 소리(가벼운 톡)
+★ land.ogg 가지에 착지(부드러운 톡/나무 소리)
+★ acorn.ogg 도토리 줍기(맑은 딸깍 + 짧은 반짝임) / fruit.ogg 열매 먹기(아삭) / golden.ogg 황금 열매(반짝이는 상승 3음)
+★ hurt.ogg 맞았을 때(짧고 둔탁, 놀란 다람쥐 "찍!") / game_over.ogg 쓰러짐(느리게 내려가는 2~3음)
+★ whoosh_fast.ogg 쾌속 상승 바람(아래서 위로 지나가는 바람, 1.5초, 루프 가능) / rocket_boost.ogg 슝~ 던져 올려지는 소리(점점 높아지는 바람)
+★ tornado.ogg 회오리 바람 소리(휘몰아치는 바람과 나뭇잎, 루프 2초)
+★ sloth_swing.ogg 나무늘보가 다람쥐를 돌리는 소리(빙글빙글 바람 가르는 소리, 루프 1.5초) / sloth_throw.ogg 던지는 순간("휘익" 휘두름)
+★ branch_bend.ogg 가지가 휘어지는 삐걱 / branch_spring.ogg 탄성으로 튕겨 올림("보잉") / branch_snap.ogg 가지가 부러짐(우지끈)
+  fairy_chime.ogg 요정 등장(방울 소리) / fairy_wish.ogg 소원 성공(반짝이는 하프 글리산도)
+  checkpoint.ogg 체크포인트 통과(밝은 3음 팡파르, 1.2초)
+  season_change.ogg 계절이 바뀔 때(부드러운 차임)
+  bubble_pop.ogg 보호막 터짐 / shield_get.ogg 보호막 획득
+  helper_call.ogg 도우미 동물 등장(밝은 호출음)
+[동물 소리]
+★ crow_caw.ogg 까마귀 "까악" / owl_hoot.ogg 올빼미 "부엉" / bat_squeak.ogg 박쥐 찍찍
+★ wasp_buzz.ogg 말벌 윙윙(루프 1초) / hive_hit.ogg 벌집을 건드림(웅웅 + 퍽)
+★ snake_hiss.ogg 뱀 쉬익 / snake_strike.ogg 뱀이 확 덮침
+  frog_ribbit.ogg 청개구리 "개굴" / frog_jump.ogg 첨벙/탁
+  beetle_crawl.ogg 딱정벌레 사각사각(루프) / stag_click.ogg 사슴벌레 집게 딱딱
+  woodpecker.ogg 딱따구리가 나무를 쪼는 소리(따다다닥) 
+  sloth_yawn.ogg 나무늘보 느긋한 "음~" / koala_grunt.ogg 코알라 / toucan_call.ogg 큰부리새 / monkey_call.ogg 원숭이 "우끼끼"
+  squirrel_happy.ogg 다람쥐 신난 "찍찍!" / squirrel_yahoo.ogg 다람쥐 환호 2종(yahoo_1, yahoo_2)
+[날씨·환경]
+  rain_loop.ogg 비 / thunder.ogg 천둥 / wind_loop.ogg 잔잔한 바람(숲) / leaf_rustle.ogg 나뭇잎 살랑 / drop.ogg 물방울 / ice_crack.ogg 고드름 깨짐
+  bird_poop_splat.ogg 새똥이 화면에 "찰박" / burr_hit.ogg 밤송이에 찔림("앗 따가") / cone_hit.ogg 솔방울이 맞음("툭")
+  hole_enter.ogg 블랙홀 구멍 속으로 빨려 들어가는 소리(점점 아래로 내려가는 휘익) / bonus_clear.ogg 보너스 판 성공 팡파르(2초)
+
+[배경음] (루프, 1분 안팎, 잔잔한 어쿠스틱: 기타/플루트/마림바 등, 가사 없음)
+★ bgm_spring.ogg 봄(밝고 경쾌) / bgm_summer.ogg 여름(활기차고 햇살) / bgm_autumn.ogg 가을(따뜻하고 약간 아련) / bgm_winter.ogg 겨울(맑은 종소리, 고요)
+★ bgm_glide.ogg 하늘 활강(스케일 큰 시원한 곡) / bgm_bonus.ogg 블랙홀 보너스(신비롭고 빠른 템포) / bgm_title.ogg 타이틀/대기(포근하고 호기심 어린) / jingle_over.ogg 게임 오버 짧은 곡(5초)
+
+올린 뒤 메모(2026-12-03_GPT-to-Claude_사운드.txt)에 올라간 파일 목록과 사용권 설명을 적어 주세요.
