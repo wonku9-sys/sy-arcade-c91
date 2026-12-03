@@ -1020,7 +1020,7 @@
         if (!img || !img.naturalWidth) continue;
         const f = (i + 1) / n, lx = lerp(x0, x1, f) + (hsh(id + 20 + i) - 0.5) * 0.3 * PPU, ly = lerp(y0, y1, f) + (hsh(id + 30 + i) - 0.5) * 0.35 * PPU + 3;
         const h = (0.34 + hsh(id + 40 + i) * 0.16) * PPU, w = h * img.naturalWidth / img.naturalHeight;
-        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * (1.6 + gustNow() * 3) + id + i) * (0.18 + gustNow() * 0.35) + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);
+        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * (0.8 + hsh(id + 60 + i) * 0.5) + id * 0.7 + i * 0.9) * (0.09 + gustNow() * 0.16) + Math.sin(clock * 0.37 + id + i) * 0.05 + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);   // 천천히 살랑(주파수는 고정, 돌풍엔 흔들림 폭만 부드럽게 커짐)
         ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
       }
       ctx.restore();
@@ -1167,7 +1167,7 @@
     ctx.restore();
   }
   // 가지가 눌렸다가 다람쥐를 튕겨 올리는 움직임(눌림 → 되튐 → 잔잔하게 멈춤)
-  const gustNow = () => Math.pow(Math.max(0, Math.sin(clock * 0.31)), 6);          // 주기적으로 부는 돌풍(0~1)
+  const gustNow = () => { const g = Math.max(0, Math.sin(clock * 0.31)); return g * g * g; };          // 주기적으로 부는 돌풍(0~1)
   const pressOff = pl => pl.pressT === undefined ? 0 : -pl.pressAmp * Math.exp(-6 * pl.pressT) * Math.cos(17 * pl.pressT);
   function drawBranchFlower(pl) {                                         // 봄: 가지 위 꽃이 다람쥐가 가까이 오면 피어납니다
     if (pl.world !== "forest" || !ANIM.flower.naturalWidth || seasonAt(pl.y) !== "spring" || hsh(pl.y * 7.3) > 0.45 || pl.kind === "crumble") return;
@@ -1627,15 +1627,18 @@
     ctx.restore();
   }
   // 숲의 살아 있는 분위기: 계절 잎이 흩날리고, 멀리 새 떼가 가끔 날아가며, 돌풍이 불면 잎이 한꺼번에 쓸려 갑니다
+  let lifeT = 0, lifeLast = 0, gustX = 0;
   function drawLife() {
+    const ldt = Math.min(0.1, Math.max(0, clock - lifeLast)); lifeLast = clock;
     if (mode !== "playing" && mode !== "hit") return;
     const w0 = worldAt(P.y);
     if (w0.id !== "forest") return;
+    const g0 = gustNow(); lifeT += ldt * (1 + g0 * 3); gustX += ldt * g0 * 260;
     const season = seasonAt(P.y), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : season === "winter" ? ["snow_crystal", "snowball"] : season === "spring" ? ["petal1", "petal2", "petal_pair"] : ["leaf_oak", "leaf_maple_green", "leaf_round"], g = gustNow();
     ctx.save();
     for (let i = 0; i < 9; i++) {
-      const sp = 0.05 + hsh(i * 2.3) * 0.05 + g * 0.18, ph = (clock * sp + hsh(i) * 7) % 1;
-      const x = ((hsh(i + 40) * W + ph * (60 + g * 360) + Math.sin(clock * 1.4 + i * 3) * 30) % (W + 80) + W + 80) % (W + 80) - 40, y = ph * (H + 60) - 30;
+      const sp = 0.05 + hsh(i * 2.3) * 0.05, ph = (lifeT * sp + hsh(i) * 7) % 1;
+      const x = ((hsh(i + 40) * W + ph * 90 + Math.sin(clock * 1.4 + i * 3) * 30 + gustX * (0.4 + hsh(i + 3))) % (W + 80) + W + 80) % (W + 80) - 40, y = ph * (H + 60) - 30;
       const im = SPR.season[set[i % set.length]]; if (!im || !im.naturalWidth) continue;
       const lw = (0.2 + hsh(i + 8) * 0.14) * PPU;
       ctx.globalAlpha = 0.85; ctx.save(); ctx.translate(x, y); ctx.rotate(clock * (0.8 + hsh(i) * 1.5) + i); ctx.scale(Math.cos(clock * 2 + i), 1); ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); ctx.restore();
