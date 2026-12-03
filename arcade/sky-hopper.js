@@ -1345,8 +1345,14 @@
       ctx.fillRect(cx - 0.55 * PPU, cy - 0.55 * PPU, 1.1 * PPU, 1.1 * PPU);
     }
     const h = (it.type === "acorn" ? 0.62 : it.type === "fruit" ? 0.5 : it.type === "nest" ? (it.kind === "eagle" ? 1.0 : 0.62) : 0.72) * PPU, k = h / im.naturalHeight;
+    if (it.type === "fairy") {                                                      // 요정: 은은한 빛, 흩날리는 반짝임, 날갯짓처럼 팔랑이는 몸짓
+      const gl = ctx.createRadialGradient(cx, cy, 2, cx, cy, 0.8 * PPU); gl.addColorStop(0, `rgba(255,210,245,${0.5 + 0.2 * Math.sin(clock * 6)})`); gl.addColorStop(1, "rgba(255,210,245,0)");
+      ctx.fillStyle = gl; ctx.fillRect(cx - 0.8 * PPU, cy - 0.8 * PPU, 1.6 * PPU, 1.6 * PPU);
+      if (Math.random() < 0.35) spark(it.x + rand(-0.15, 0.15), yy - 0.1, rand(-0.3, 0.3), -rand(0.2, 0.7), 0.6, "#ffd8f4", 0.8, 2.4, "dot");
+    }
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(cx + (it.type === "fairy" ? Math.sin(clock * 2.3 + it.t) * 0.12 * PPU : 0), cy);
+    if (it.type === "fairy") { ctx.rotate(Math.sin(clock * 3.1 + it.t) * 0.12); ctx.scale(1 + Math.sin(clock * 22) * 0.05, 1 + Math.sin(clock * 22 + 1.6) * 0.04); }
     if (it.type === "acorn") ctx.rotate(Math.sin(clock * 2 + it.t) * 0.12);
     ctx.drawImage(im, -im.naturalWidth * k / 2, -h / 2, im.naturalWidth * k, h);
     ctx.restore();
