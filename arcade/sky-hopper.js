@@ -1679,6 +1679,34 @@
     fog.addColorStop(0, sky + "ff"); fog.addColorStop(0.35, sky + "d8"); fog.addColorStop(0.7, sky + "55"); fog.addColorStop(1, sky + "00");
     ctx.fillStyle = fog; ctx.fillRect(0, hz, W, 260);
   }
+  function glWreath(cx, cy, R, seed) {                      // 넝쿨 고리: 꼬인 덩굴에 잎과 도토리가 달린 고리
+    const leaves = [SPR.season.leaf_oak, SPR.season.leaf_maple_green, SPR.season.leaf_round].filter(im => im && im.naturalWidth);
+    ctx.save();
+    const g = ctx.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.3);
+    g.addColorStop(0, "rgba(190,255,200,0)"); g.addColorStop(0.7, "rgba(190,255,200,0.3)"); g.addColorStop(1, "rgba(190,255,200,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.3, 0, 7); ctx.fill();
+    const lw0 = Math.max(2, R * 0.13), N = 60;
+    for (let strand = 0; strand < 2; strand++) {            // 서로 꼬인 두 줄기
+      ctx.strokeStyle = strand ? "#7a5a34" : "#4f3a20"; ctx.lineWidth = lw0 * (strand ? 0.8 : 1);
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const a = i / N * 6.283, r = R * (0.84 + 0.09 * Math.sin(a * 7 + strand * 3.14 + seed));
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath(); ctx.stroke();
+    }
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.283 + seed, lx = cx + Math.cos(a) * R * 0.88, ly = cy + Math.sin(a) * R * 0.88, lw = R * 0.42;
+      const im = leaves[i % leaves.length];
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(a + (i % 2 ? 0.9 : -0.9) + Math.sin(clock * 2 + i) * 0.08);
+      if (im) ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); else { ctx.fillStyle = "#5fbf6a"; ctx.beginPath(); ctx.ellipse(0, 0, lw * 0.4, lw * 0.2, 0, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    for (let i = 0; i < 3; i++) { const a = seed + 0.6 + i * 2.09; glImg(GL.acorn, cx + Math.cos(a) * R * 0.88, cy + Math.sin(a) * R * 0.88 + R * 0.12, R * 0.36); }
+    ctx.restore();
+  }
   function glImg(im, cx, cy, w, flip) {                     // 가운데 기준, 폭 w로 그립니다
     if (!glOK(im)) return false;
     const h = w * im.naturalHeight / im.naturalWidth;
@@ -1733,7 +1761,7 @@
         const p0 = o.type === "peak" ? glProj(o.x, GL_GROUND + o.h * 0.5, z) : glProj(o.x, o.y, z), sc = p0.s;
         if (o.type === "acorn") glImg(GL.acorn, p0.x, p0.y, 56 * sc);
         else if (o.type === "fruit") glImg(GL.apple, p0.x, p0.y, 54 * sc);
-        else if (o.type === "ring") { ctx.shadowColor = "rgba(255,210,80,0.9)"; ctx.shadowBlur = 16 * sc; glImg(GL.ring, p0.x, p0.y, 150 * sc); }
+        else if (o.type === "ring") glWreath(p0.x, p0.y, 78 * sc, o.idx || 0);
         else if (o.type === "bird") glImg(o.eagle ? GL.eagle : GL.crow, p0.x, p0.y, (o.eagle ? 220 : 130) * sc, o.vx > 0);
         else if (o.type === "storm") glImg(GL.storm, p0.x, p0.y, 260 * sc);
         else if (o.type === "balloon") glImg(GL.balloon2, p0.x, p0.y, 130 * sc);
