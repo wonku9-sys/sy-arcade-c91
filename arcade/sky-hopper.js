@@ -276,6 +276,7 @@
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
       if (inForest && y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.04) addItem("helper", cx, y + 0.75, ["toucan", "monkey", "koala", "sloth"][Math.floor(Math.random() * 4)]);
+      if (inForest && y0 > 20 && season === "autumn" && kind !== "spring" && Math.random() < 0.18) addItem("burr", cx + rand(-0.4, 0.4), y + 0.55);
       if (inForest && y0 > 30 && kind === "normal" && L > 1.2 && Math.random() < 0.05) addFrog(pl);
       else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
       const roll = Math.random();
@@ -532,6 +533,12 @@
           P.bonus += 100; P.acorns += 3; heal(15);
           floatText("알을 주웠어요 +100", "#fff0c8");
           if (Math.random() < 0.35) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
+        }
+      } else if (it.type === "burr") {                // 밤송이: 먹으면 가시에 찔려 아래로 뚝!
+        if (P.shield) { P.shield = false; burst(it.x, it.y, "#9fe8ff", 12, 4, 5); banner("보호막이 가시를 막았어요"); }
+        else {
+          hit("밤송이 가시!", 8); P.vy = -17; P.vx = 0; P.inv = Math.max(P.inv, 1.2);
+          burst(it.x, it.y, "#7a9a3a", 14, 5, 6); tone(200, 0.2, "sawtooth", 90); floatText("앗 따가워! 밑으로 뚝~", "#ffb28a");
         }
       } else if (it.type === "helper") {              // 착한 동물: 만나면 도와줍니다
         burst(it.x, it.y, "#fff2a8", 16, 4, 3); tone(660, 0.3, "triangle", 1200);
@@ -1286,6 +1293,17 @@
   const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
+    if (it.type === "burr") {                                  // 밤송이: 가시 돋은 초록 밤송이
+      const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 2.2 + it.t) * 0.05), r = 0.34 * PPU;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = "#6f8f2e"; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#4e6a1c"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + it.t, l = r * (1.45 + 0.15 * Math.sin(i * 7)); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75); ctx.lineTo(Math.cos(a) * l, Math.sin(a) * l); ctx.stroke(); }
+      ctx.strokeStyle = "#c9d86a"; ctx.lineWidth = 1.2;
+      for (let i = 0; i < 22; i += 2) { const a = i / 22 * 6.283 + it.t; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); ctx.lineTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.3, 0, 7); ctx.fill();
+      ctx.restore(); return;
+    }
     if (it.type === "helper" && it.kind === "koala" && ANIM.koala.naturalWidth) {                   // 코알라: 가지에 앉아 잎을 먹다가, 만나면 손을 흔들어 줌
       const w = 1.7 * PPU, cx = sx(it.x), cy = sy(it.y - 0.7) - 0.36 * w;
       let f; if (it.given) { const q = (clock - it.given) * 6; f = 6 + Math.min(3, q % 4); } else f = (clock * 1.3 + it.t) % 6;
