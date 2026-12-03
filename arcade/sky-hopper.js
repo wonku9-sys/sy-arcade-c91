@@ -2496,7 +2496,7 @@
     const pit = G.pitch;
     ctx.save();
     if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
-    ctx.translate(p.x, p.y + (G.sp || 0) * 10); if (G.sp > 0.02) { const k = 1 - G.sp * 0.14; ctx.scale(1 - G.sp * 0.04, k); ctx.translate((Math.random() - 0.5) * 3 * G.sp, (Math.random() - 0.5) * 3 * G.sp); }      // 질주: 앞으로 숙여 납작해 보이고 미세하게 떨림
+    ctx.translate(p.x, p.y + (G.sp || 0) * 10); if (G.sp > 0.02) { const k = 1 - G.sp * 0.3; ctx.scale(1 - G.sp * 0.2, k); ctx.translate(0, -G.sp * 16); ctx.translate((Math.random() - 0.5) * 3 * G.sp, (Math.random() - 0.5) * 3 * G.sp); }      // 질주: 앞으로 숙여 납작해 보이고 미세하게 떨림
     if (G.zoom > 1) { ctx.translate(0, -(p.y - H * 0.6) * (1 - 1 / G.zoom) * 0); ctx.scale(1 / G.zoom * 1.05, 1 / G.zoom * 1.05); }
     ctx.rotate(bank * 0.5 + Math.sin(clock * 2.2) * 0.02);
     ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(bank * 40, 150 + (GL_GROUND - G.py) * 0.1, 60, 14, 0, 0, 7); ctx.fill();
@@ -2559,8 +2559,8 @@
       const sf = G.sf || 0;
       for (let i = 0; i < NS; i++) {                                    // 손은 고정, 아래로 갈수록 크게 휘고 출렁이는 살아있는 몸
         const t = i / (NS - 1), tt = t * t;
-        const dx = sw * tt * 115 + Math.sin(clock * (7 + sp * 5 + br * 3) - i * 0.75) * (1.3 + sp * 3.2 + br * 2.4 + Math.abs(bank) * 2) * t + Math.sin(clock * 2.3 + i * 0.4) * 0.8 * t;
-        const dy = sp * -t * 14 + br * t * 6 + sv * tt * 9 + sf * tt * 20 + sf * Math.sin(clock * 8 - i * 0.6) * 1.5 * t;             // 질주: 몸이 뒤로 길게 늘어남 / 감속: 다리가 앞으로 처짐
+        const dx = sw * tt * 115 + Math.sin(clock * (7 + sp * 5 + br * 3) - i * 0.75) * (1.3 + sp * 7.5 + br * 2.4 + Math.abs(bank) * 2) * t + Math.sin(clock * 2.3 + i * 0.4) * 0.8 * t;
+        const dy = sp * -tt * 38 + br * t * 6 + sv * tt * 9 + sf * tt * 20 + sf * Math.sin(clock * 8 - i * 0.6) * 1.5 * t;             // 질주: 몸이 뒤로 길게 늘어남 / 감속: 다리가 앞으로 처짐
         const sc = 1 + (br * 0.05 - sp * 0.04) * t + sf * 0.16 * tt;        // 다리가 카메라 쪽으로 오면 커 보이고 반대로 가면 작아 보임
         ctx.drawImage(im, 0, i * ih, im.naturalWidth, ih + 0.5, -w * sc / 2 + dx, y0 + i * dh + dy, w * sc, dh + 1.2);
       }
