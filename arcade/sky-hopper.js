@@ -1007,7 +1007,7 @@
       const hy = k * 1.6 + hsh(id + 1) * 1.2, LY = layoutAt(hy);
       if (ti >= LY.xs.length) continue;
       if (Math.abs(LY.xs[ti] + side * LY.half) > 3.6) continue;               // 완전히 화면 밖인 가지만 건너뜀(바깥쪽 가지는 화면 가장자리로 뻗어 나감)
-      const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
+      const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_oak"];
       const bx = LY.xs[ti] + side * LY.half * 0.8, len = 0.5 + hsh(id + 3) * 0.45, sw = Math.sin(clock * 1.3 + id) * 0.04 * (1 + gustNow() * 5);
       const x0 = sx(bx), y0 = sy(hy), x1 = x0 + side * len * PPU, y1 = y0 - (0.18 + hsh(id + 4) * 0.2) * PPU;
       ctx.save();
@@ -1019,7 +1019,7 @@
         const img = SPR.season[set[Math.floor(hsh(id + 10 + i) * set.length)]];
         if (!img || !img.naturalWidth) continue;
         const f = (i + 1) / n, lx = lerp(x0, x1, f) + (hsh(id + 20 + i) - 0.5) * 0.3 * PPU, ly = lerp(y0, y1, f) + (hsh(id + 30 + i) - 0.5) * 0.35 * PPU + 3;
-        const h = (0.34 + hsh(id + 40 + i) * 0.16) * PPU, w = h * img.naturalWidth / img.naturalHeight;
+        const h = (0.26 + hsh(id + 40 + i) * 0.12) * PPU, w = h * img.naturalWidth / img.naturalHeight;
         ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * (0.8 + hsh(id + 60 + i) * 0.5) + id * 0.7 + i * 0.9) * (0.09 + gustNow() * 0.16) + Math.sin(clock * 0.37 + id + i) * 0.05 + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);   // 천천히 살랑(주파수는 고정, 돌풍엔 흔들림 폭만 부드럽게 커짐)
         ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
       }
@@ -1039,7 +1039,7 @@
   function drawZoneJoin(by) {
     const A = layoutAt(by - 1), B = layoutAt(by + 1);
     if (A === B) return;
-    const season = seasonAt(by), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
+    const season = seasonAt(by), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_oak"];
     const ends = [];
     for (const [L, O] of [[A, B], [B, A]]) for (const x of L.xs) if (!O.xs.some(o => Math.abs(o - x) < 0.01 && O.half === L.half)) ends.push([x, L.half]);
     ends.forEach(([x, half], e) => {
