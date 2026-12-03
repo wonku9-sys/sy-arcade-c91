@@ -161,6 +161,9 @@
     const skin = ["hive_small", "hive_bell", "hive_honey"][Math.floor(Math.random() * 3)];
     owls.push({ kind: "hive", skin, x: cx, y: y + 1.25, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.5, angry: false, alive: true });
   }
+  function addIcicle() {
+    owls.push({ kind: "icicle", x: clamp(P.x + rand(-1.4, 1.4), -2.8, 2.8), y: camY + VIEW_H - 0.5, vx: 0, vy: 0, warn: 1.1, t: rand(0, 6), t2: 0, dy: 0, hx: -1, hy: 0.4, alive: true });
+  }
   function addDrop() {
     owls.push({ kind: "drop", x: clamp(P.x + rand(-1.7, 1.7), -2.8, 2.8), y: camY + VIEW_H - 0.5, vx: 0, vy: 0, warn: 0.9, t: rand(0, 6), t2: 0, dy: 0, hx: -1, hy: 0.32, alive: true });
   }
@@ -201,8 +204,8 @@
         free: [fromLeft ? bx2 : bx1],
       });
       const cx = (bx1 + bx2) / 2;
-      if (kind !== "spring" && Math.random() < 0.45) addItem("acorn", cx + rand(-0.35, 0.35), y + 1.0);
-      if (Math.random() < 0.2) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
+      if (kind !== "spring" && Math.random() < (season === "autumn" ? 0.7 : 0.45)) addItem("acorn", cx + rand(-0.35, 0.35), y + 1.0);
+      if (Math.random() < (season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
       if (y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3);
       if (y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
       const roll = Math.random();
@@ -303,6 +306,7 @@
     return beetles.find(b => b.alive && b.pl === pl && Math.abs(x - b.x) < 0.55);
   }
 
+  let wetMsgT = -99;
   function land(pl) {
     const [x1, x2] = plX(pl);
     const center = (x1 + x2) / 2, half = Math.max(0.2, (x2 - x1) / 2);
@@ -312,6 +316,10 @@
     P.landT = 0;
     P.sq = clamp(impact / 18, 0.3, 1);
     if (pl.kind === "ice") P.ice = 0.9;
+    else if (weather.storm && pl.kind !== "spring") {                  // 여름 소나기: 젖은 가지는 미끄럽습니다
+      P.ice = 0.6;
+      if (clock - wetMsgT > 6) { wetMsgT = clock; floatText("젖은 가지! 미끄러워요", "#9fd0ff"); }
+    }
     if (pl.kind === "spring") pl.boing = 0.4;
     if (pl.kind === "crumble" && pl.fuse < 0) pl.fuse = 0.35;
     // 이미 올라온 높이보다 낮은 가지에서는 점수·콤보가 오르지 않습니다 (제자리 점프로 점수 쌓기 방지)
@@ -435,7 +443,7 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "hive" ? "벌집" : FLY[f.kind].name}에 맞았어요!`);
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : FLY[f.kind].name}에 맞았어요!`);
         return;
       }
     }
@@ -524,17 +532,18 @@
     }
   }
 
-  let dropT = 2;
+  let dropT = 2, iceT = 3;
   function updateOwls(dt) {
+    if (seasonAt(P.y) === "winter" && mode === "playing") { iceT -= dt; if (iceT <= 0) { addIcicle(); iceT = rand(4, 7); } }     // 겨울: 고드름이 떨어집니다
     if (weather.storm && mode === "playing") { dropT -= dt; if (dropT <= 0) { addDrop(); dropT = rand(0.9, 1.7); } }
     for (let i = owls.length - 1; i >= 0; i--) {
       const o = owls[i];
       o.t2 += dt;
       if (o.kind === "cone") { o.vy -= 7 * dt; o.y += o.vy * dt; }
       else if (o.kind === "spider") { o.dy = Math.sin(o.t2 * 1.3 + o.t) * 0.75; }
-      else if (o.kind === "drop") {
-        if (o.warn > 0) { o.warn -= dt; o.y = camY + VIEW_H - 0.5; o.hx = -1; if (o.warn <= 0) { o.hx = 0.2; o.y = camY + VIEW_H - 0.7; } }
-        else { o.vy -= 16 * dt; o.y += o.vy * dt; }
+      else if (o.kind === "drop" || o.kind === "icicle") {
+        if (o.warn > 0) { o.warn -= dt; o.y = camY + VIEW_H - 0.5; o.hx = -1; if (o.warn <= 0) { o.hx = o.kind === "icicle" ? 0.16 : 0.2; o.y = camY + VIEW_H - 0.7; } }
+        else { o.vy -= (o.kind === "icicle" ? 22 : 16) * dt; o.y += o.vy * dt; }
       }
       else if (o.kind === "hive") {
         if (!o.angry && mode === "playing" && Math.abs(P.x - o.x) < 1.6 && Math.abs(P.y - o.y) < 1.6) {
@@ -572,6 +581,7 @@
     }
     weather.gustT = Math.max(0, weather.gustT - dt);
     windForce = weather.gustT > 0 ? weather.gustForce * Math.min(1, weather.gustT * 2) : 0;
+    if (s === "spring" && mode === "playing") windForce += Math.sin(clock * 0.35) * 0.55;      // 봄: 꽃바람이 천천히 방향을 바꾸며 붑니다
     if (s === "summer") {
       if (!weather.storm) {
         weather.stormCool -= dt;
@@ -848,6 +858,18 @@
       }
       if (o.kind === "spider") drawBlend(SPR.walk.spider, clock * WALK_FPS.spider + o.t * 3, fr => { const hh = w * fr.naturalHeight / fr.naturalWidth; ctx.drawImage(fr, -w / 2, -hh / 2, w, hh); });
       else ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+    if (o.kind === "icicle") {
+      const px = sx(o.x), top = o.warn > 0 ? 6 : sy(yy) - 0.5 * PPU, len = 0.95 * PPU, wd = 0.2 * PPU;
+      ctx.save();
+      ctx.translate(px + (o.warn > 0 ? Math.sin(clock * 40) * 1.5 : 0), top);
+      const g = ctx.createLinearGradient(0, 0, 0, len);
+      g.addColorStop(0, "rgba(235,250,255,0.95)"); g.addColorStop(1, "rgba(130,190,235,0.9)");
+      ctx.fillStyle = g; ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-wd / 2, 0); ctx.lineTo(wd / 2, 0); ctx.lineTo(wd * 0.12, len); ctx.lineTo(-wd * 0.1, len * 0.96); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (o.warn > 0) { ctx.fillStyle = "#ffe36a"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", 0, len + 24); }
       ctx.restore();
       return;
     }
@@ -1243,7 +1265,7 @@
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
   window.SkyHopper = {
-    P, platforms, items, owls, beetles, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop,
+    P, platforms, items, owls, beetles, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop, addIcicle,
     mode: () => mode,
     cam: () => camY,
     loaded: () => ALL_IMGS.every(im => im.complete && im.naturalWidth > 0),
