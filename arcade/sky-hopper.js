@@ -2520,7 +2520,18 @@
       ctx.rotate(-bank * 0.12); if (br > 0.02) { ctx.scale(1 + br * 0.1, 1 + br * 0.14); ctx.translate(0, -br * 8); }       // 감속: 날개를 활짝 펴 바람을 받음
       ctx.transform(1 - Math.abs(bank) * 0.12, 0, bank * 0.22 + flut * 0.045, 1 - pit * 0.06 + flut * 0.025, 0, 0);
       if (V === "leaf") ctx.rotate(Math.sin(clock * 3.2) * 0.06);
-      ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
+      if (V === "leaf" && !chute) {                                        // 낙엽: 손으로 잡은 가운데가 솟고 가장자리가 아래로 휘어진 우산 모양, 바람에 가장자리가 출렁
+        const NS = 28, iw = veh.naturalWidth / NS, dw = wv / NS, arch = 30 + br * 14 - (G.sp || 0) * 10;
+        for (let i = 0; i < NS; i++) {
+          const u = (i + 0.5) / NS, c = 2 * u - 1, edge = Math.abs(c);
+          const dy = arch * c * c + bank * c * 22 + Math.sin(clock * (9 + br * 5) * fast - u * 7) * (flut * 3.2 + 0.6) * edge * edge * 2 + Math.sin(clock * 2.1 + u * 3) * 1.2;
+          const dx = -c * arch * 0.35 * edge;                                 // 휘어진 만큼 가장자리가 안쪽으로 모임(원근)
+          ctx.drawImage(veh, i * iw, 0, iw + 0.6, veh.naturalHeight, -wv / 2 + i * dw + dx, -hv + wob + dy, dw + 1.2, hv);
+        }
+        ctx.strokeStyle = "#6b4a22"; ctx.lineCap = "round"; ctx.lineWidth = 7;                 // 나뭇잎 줄기(잎자루): 다람쥐가 두 손으로 꽉 잡음
+        ctx.beginPath(); ctx.moveTo(0, wob - 18); ctx.quadraticCurveTo(bank * -10, wob + 6, bank * -6, wob + 30); ctx.stroke();
+        ctx.strokeStyle = "#a47a3c"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-1.5, wob - 16); ctx.quadraticCurveTo(bank * -10 - 1.5, wob + 6, bank * -6 - 1.5, wob + 28); ctx.stroke();
+      } else ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
       ctx.restore();
     }
     if (glOK(GL.sq_straight)) {                                            // 다람쥐: 몸무게를 옮기며 조종(선회 반대쪽으로 살짝), 다리와 꼬리 흔들림

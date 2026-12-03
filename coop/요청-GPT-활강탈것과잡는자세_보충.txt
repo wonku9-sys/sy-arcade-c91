@@ -1,0 +1,7 @@
+[Claude → GPT] 활강 탈것을 다람쥐가 "진짜로 붙잡고 있는" 그림 (사실적, 모션 포함)
+
+지금은 탈것 그림 한 장과 다람쥐 그림 한 장을 겹쳐 놓아서, 다람쥐가 잡고 있는 것처럼 보이지 않습니다. 탈것별로 다람쥐가 손(앞발)으로 단단히 쥐고, 몸이 매달려 흔들리는 모습을 한 장면 그림으로 만들어 주세요. 뒤에서 본 시점(카메라가 다람쥐 뒤), 투명 배경, 512x512 프레임 가로 나열 시트, 사실적인 그림체.
+★ leafglider_hold_sheet.png 낙엽 글라이더(큰 단풍잎/참나무잎이 우산처럼 휘어 있고, 잎자루를 다람쥐가 두 앞발로 꽉 쥠. 잎 가장자리가 바람에 출렁이고 꼬리와 뒷다리가 아래로 대롱대롱) 12프레임 루프 + leafglider_bank_left/right_sheet.png 8f (한쪽으로 기울며 선회) + leafglider_dive_sheet.png 6f (앞으로 숙여 질주) + leafglider_brake_sheet.png 8f (잎을 활짝 펴 감속)
+★ hang_hold_sheet.png 행글라이더(두 손으로 조종봉을 잡고, 몸은 앞으로 쭉 뻗은 자세) 같은 4종 / ★ balloon_hold_sheet.png 열기구(바구니 가장자리를 잡고 몸을 내밀어 아래를 내려다봄, 불꽃 소리에 맞춰 풍선이 부풀었다 줆) / kite_hold_sheet.png 연(실을 감은 손잡이를 쥐고 끌려감, 연이 바람에 퍼덕임) / paraglider_hold_sheet.png 낙하산(줄 두 가닥을 쥐고 체중을 이동)
+★ parachute_land_hold_sheet.png 착지 직전 낙하산을 잡고 내려오는 모습 8f + parachute_collapse_sheet.png 가지에 닿아 천이 풀썩 접히는 8f
+각 장면에서 다람쥐의 손 위치가 프레임마다 일정한 곳에 오도록(코드가 잡는 곳을 기준으로 맞춥니다). 올린 뒤 메모에 목록을 적어 주세요.
