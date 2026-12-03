@@ -147,7 +147,7 @@
   function resetPlayer() {
     Object.assign(P, {
       x: 0, y: 0.05, prevY: 0, vx: 0, vy: JUMP_V, maxY: 0, combo: 0, maxCombo: 0, acorns: 0, bonus: 0,
-      hp: 100, hurtT: 9, air: true, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
+      hp: 100, hurtT: 9, air: true, twist: 0, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
     });
   }
   // kind: normal · swing(흔들림) · crumble(부러짐) · spring(탄력 버섯) · ice(겨울 얼음 가지)
@@ -209,12 +209,13 @@
       const cx = (bx1 + bx2) / 2;
       if (kind !== "spring" && Math.random() < (season === "autumn" ? 0.7 : 0.45)) addItem("acorn", cx + rand(-0.35, 0.35), y + 1.0);
       if (Math.random() < (season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
-      if (y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3);
+      if (y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
       if (y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
       else if (roll < 0.085) addItem("fairy", cx, y + 1.0);
+      else if (y0 > 80 && roll < 0.1) addItem("tornado", cx, y + 1.0);
       const stormBoost = weather.storm ? 0.06 : 0;
       if (y0 > 90 && Math.random() < 0.1 + stormBoost) {
         const pool = ["owl"]; if (y0 > 150) pool.push("wasp"); if (y0 > 220) pool.push("bat"); if (y0 > 300) pool.push("crow");
@@ -438,16 +439,38 @@
         floatText(`${nm} +${pts} · 에너지 회복`, "#ffd6a0");
         if (sh) banner("황금 사과! 보호막", "#ffe36a");
       } else if (it.type === "nest") {
-        P.bonus += 100; P.acorns += 3; heal(15);
         burst(it.x, it.y, "#f2e6c8", 12, 3, 4);
         tone(600, 0.15, "triangle", 900);
-        floatText("알을 주웠어요 +100", "#fff0c8");
-        if (Math.random() < 0.5) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
+        if (it.kind === "empty") {                      // 빈 둥지: 안전하게 쉬어 가는 곳
+          P.bonus += 40; P.acorns += 1; heal(10);
+          floatText("빈 둥지에서 한숨 돌렸어요 +40", "#fff0c8");
+        } else if (it.kind === "chick") {               // 새끼 새: 어미가 달려듭니다
+          P.bonus += 120; P.acorns += 2; heal(12);
+          floatText("아기 새를 만났어요 +120", "#fff0c8");
+          if (Math.random() < 0.7) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
+        } else if (it.kind === "eagle") {               // 독수리 둥지: 보상이 크지만 독수리가 급습합니다
+          P.bonus += 300; P.acorns += 5; heal(30);
+          floatText("독수리 알! +300", "#ffe9a0");
+          addOwl(P.y + 0.8, 0.8, "crow");
+          const e = owls[owls.length - 1]; e.eagle = true; e.vx *= 1.5; e.hx *= 1.6; e.hy *= 1.6;
+          banner("독수리가 덮쳐옵니다!", "#ff9a8a");
+          kick(0.2);
+        } else {                                        // 참새 둥지
+          P.bonus += 100; P.acorns += 3; heal(15);
+          floatText("알을 주웠어요 +100", "#fff0c8");
+          if (Math.random() < 0.35) { addOwl(P.y + 1, 0.5, "crow"); banner("어미 새가 쫓아옵니다!", "#ffb0a0"); }
+        }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
         burst(it.x, it.y, "#ffd0f0", 16, 3, 2);
         tone(880, 0.2, "triangle", 1320);
         banner("요정의 축복! 보호막과 도토리 3개", "#ffd0f0");
+      } else if (it.type === "tornado") {
+        P.jet = 3.4; P.twist = 3.4;
+        burst(it.x, it.y, "#bfe8ff", 22, 5, 1);
+        tone(300, 0.5, "sawtooth", 900);
+        banner("회오리! 하늘 높이 날아오릅니다", "#bfe8ff");
+        kick(0.2);
       } else if (it.type === "shield") {
         P.shield = true;
         burst(it.x, it.y, "#8fe8ff", 12, 3, 2);
@@ -483,8 +506,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, crow: 25, wasp: 15 }[f.kind] || 22;
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : FLY[f.kind].name}에 맞았어요!`, dmg);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -510,7 +533,8 @@
     }
     P.vx += windForce * dt;
     if (P.jet > 0) {
-      P.vy += (JET_V - P.vy) * Math.min(1, dt * 10);
+      P.vy += ((P.twist > 0 ? 17 : JET_V) - P.vy) * Math.min(1, dt * 10);
+      if (P.twist > 0) { P.twist -= dt; P.vx *= 0.9; P.x += (Math.sin(clock * 5) * 1.8 - P.x * 0.5) * dt; P.inv = Math.max(P.inv, 0.5); }
       if (Math.random() < dt * 40) spark(P.x, P.y + 0.3, rand(-0.6, 0.6), -rand(0.5, 1.5), 0, "#ffe9a8", 0.5, 2.5, "dot");
     } else {
       P.vy -= GRAVITY * dt;
@@ -708,6 +732,61 @@
     }
     ctx.globalAlpha = 1;
   }
+  // 나무 기둥의 딱따구리 구멍: 곳곳에 뚫려 있고, 어떤 구멍에서는 눈이 반짝이거나 톡톡 쪼는 소리와 나무 부스러기가 튑니다
+  const hsh = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const holeTap = {};
+  function drawHoles() {
+    const k0 = Math.floor((camY - 1) / 5), k1 = Math.ceil((camY + VIEW_H + 1) / 5);
+    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 3; ti++) {
+      const id = k * 3 + ti;
+      if (hsh(id) > 0.42 || k < 2) continue;
+      const hy = k * 5 + hsh(id + 7) * 4, hx = TRUNK_X[ti] + (hsh(id + 3) - 0.5) * 0.3;
+      const cx = sx(hx), cy = sy(hy), w = (0.17 + hsh(id + 5) * 0.06) * PPU, h = w * 1.35;
+      ctx.save();
+      ctx.fillStyle = "#4a2f1a";
+      ctx.beginPath(); ctx.ellipse(cx, cy, w + 3, h + 3, 0, 0, 7); ctx.fill();          // 테두리
+      const g = ctx.createRadialGradient(cx, cy + h * 0.2, 1, cx, cy, h);
+      g.addColorStop(0, "#050302"); g.addColorStop(1, "#1d0f07");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(cx, cy, w, h, 0, 0, 7); ctx.fill();
+      const kind = Math.floor(hsh(id + 11) * 3);                                        // 0 빈 구멍, 1 눈 반짝, 2 딱따구리가 쪼는 중
+      const ph = clock * 0.7 + hsh(id) * 20;
+      if (kind === 1 && (ph % 4) > 0.4) {
+        ctx.fillStyle = "#ffe36a";
+        for (const dx of [-0.35, 0.35]) { ctx.beginPath(); ctx.arc(cx + dx * w, cy + h * 0.1, 2.6, 0, 7); ctx.fill(); }
+      } else if (kind === 2 && (ph % 6) < 1.1) {
+        if (Math.floor(clock * 14) % 2 === 0 && Math.random() < 0.5) spark(hx + rand(-0.15, 0.15), hy + rand(-0.1, 0.2), rand(-1.5, 1.5), rand(0.5, 1.8), 6, "#c8935a", 0.5, 2.5, "dot");
+        if (Math.abs(hy - P.y) < 6 && clock - (holeTap[id] || 0) > 0.07 && Math.floor(clock * 14) % 2 === 0) { holeTap[id] = clock; tone(1500, 0.02, "square", 900); }
+      }
+      ctx.restore();
+    }
+  }
+  // 기둥에서 뻗은 장식 가지(올라설 수는 없음)와 나뭇잎 뭉치: 계절에 따라 잎 색이 바뀝니다
+  function drawFoliage() {
+    const k0 = Math.floor((camY - 2) / 1.6), k1 = Math.ceil((camY + VIEW_H + 2) / 1.6);
+    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 3; ti++) {
+      const id = k * 3 + ti + 900;
+      if (hsh(id) > 0.85 || k < 1) continue;
+      const hy = k * 1.6 + hsh(id + 1) * 1.2, side = hsh(id + 2) < 0.5 ? -1 : 1;
+      if (ti === 0 && side < 0 || ti === 2 && side > 0) continue;           // 화면 밖으로 나가는 쪽은 그리지 않음
+      const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
+      const bx = TRUNK_X[ti] + side * TRUNK_HALF * 0.8, len = 0.8 + hsh(id + 3) * 0.6, sw = Math.sin(clock * 1.3 + id) * 0.04;
+      const x0 = sx(bx), y0 = sy(hy), x1 = x0 + side * len * PPU, y1 = y0 - (0.18 + hsh(id + 4) * 0.2) * PPU;
+      ctx.save();
+      ctx.strokeStyle = season === "winter" ? "#5a4636" : "#5e4228"; ctx.lineWidth = 0.09 * PPU; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 2, x1, y1); ctx.stroke();
+      const n = season === "winter" ? 3 : 9;
+      for (let i = 0; i < n; i++) {
+        const img = SPR.season[set[Math.floor(hsh(id + 10 + i) * set.length)]];
+        if (!img || !img.naturalWidth) continue;
+        const f = (i + 1) / n, lx = lerp(x0, x1, f) + (hsh(id + 20 + i) - 0.5) * 0.3 * PPU, ly = lerp(y0, y1, f) + (hsh(id + 30 + i) - 0.5) * 0.35 * PPU + 3;
+        const h = (0.42 + hsh(id + 40 + i) * 0.2) * PPU, w = h * img.naturalWidth / img.naturalHeight;
+        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * 1.6 + id + i) * 0.18 + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
   function drawTrunks() {
     const wpx = TRUNK_HALF * 2 * PPU;
     const im = SPR.trunks[bgTo] && SPR.trunks[bgTo].naturalWidth ? SPR.trunks[bgTo] : SPR.trunk;
@@ -865,8 +944,21 @@
     drawBlend(wf, clock * WALK_FPS[b.skin] + Math.abs(b.x) * 2, im => { const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -w / 2, -h, w, h); });
     ctx.restore();
   }
+  function drawTornado(it) {
+    const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08);
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 7; i++) {
+      const f = i / 6, w = (0.16 + f * 0.3) * PPU, y = (f - 0.5) * 0.8 * PPU, ph = clock * 6 + i * 1.1;
+      ctx.strokeStyle = `rgba(${200 - i * 6},235,255,${0.85 - f * 0.3})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(Math.sin(ph) * 3, y, w, w * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawItem(it) {
-    const im = it.type === "fruit" ? SPR.nat[it.kind] : it.type === "nest" ? SPR.nat.nest_eggs : SPR[it.type];
+    if (it.type === "tornado") return drawTornado(it);
+    const im = it.type === "fruit" ? SPR.nat[it.kind] : it.type === "nest" ? SPR.nat[{ empty: "nest_empty", chick: "nest_chick" }[it.kind] || "nest_eggs"] : SPR[it.type];
     if (!im || !im.naturalWidth) return;
     const yy = it.y + Math.sin(clock * 3 + it.t) * 0.08;
     const cx = sx(it.x), cy = sy(yy);
@@ -877,7 +969,7 @@
       ctx.fillStyle = glow;
       ctx.fillRect(cx - 0.55 * PPU, cy - 0.55 * PPU, 1.1 * PPU, 1.1 * PPU);
     }
-    const h = (it.type === "acorn" ? 0.62 : it.type === "fruit" ? 0.5 : it.type === "nest" ? 0.62 : 0.72) * PPU, k = h / im.naturalHeight;
+    const h = (it.type === "acorn" ? 0.62 : it.type === "fruit" ? 0.5 : it.type === "nest" ? (it.kind === "eagle" ? 1.0 : 0.62) : 0.72) * PPU, k = h / im.naturalHeight;
     ctx.save();
     ctx.translate(cx, cy);
     if (it.type === "acorn") ctx.rotate(Math.sin(clock * 2 + it.t) * 0.12);
@@ -929,7 +1021,7 @@
     }
     const f = FLY[o.kind], frames = SPR.fly[o.kind];
     if (!frames[0].naturalWidth) return;
-    const w = f.w * PPU;
+    const w = f.w * PPU * (o.eagle ? 1.6 : 1);
     ctx.save();
     ctx.translate(sx(o.x), sy(yy));
     if (f.left ? o.vx > 0 : false) ctx.scale(-1, 1);         // 왼쪽을 보는 그림은 오른쪽으로 날 때 뒤집음
@@ -959,7 +1051,8 @@
     ctx.save();
     if (P.hurtT < 1.4 && P.hitT === null && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.45;   // 맞은 뒤 깜빡임(무적)
     ctx.translate(cx, fy);
-    if (P.hitT === null) ctx.rotate(clamp(P.vx * 0.018, -0.14, 0.14) - clamp(P.vy * 0.011, -0.14, 0.14) * P.face);   // 가는 쪽으로 기울고, 오를 땐 코를 듦
+    if (P.twist > 0) ctx.rotate(Math.sin(clock * 12) * 0.45);
+    else if (P.hitT === null) ctx.rotate(clamp(P.vx * 0.018, -0.14, 0.14) - clamp(P.vy * 0.011, -0.14, 0.14) * P.face);   // 가는 쪽으로 기울고, 오를 땐 코를 듦
     if (P.hitT !== null) ctx.rotate(Math.sin(clock * 10) * 0.35);
     ctx.scale(1 + P.sq * 0.12, 1 - P.sq * 0.18);
     if (P.face < 0) ctx.scale(-1, 1);          // 그림은 오른쪽을 보고 있습니다
@@ -969,6 +1062,7 @@
       drawBlend(cyc, pos, fr => ctx.drawImage(skinPilot ? pilotOf(fr) : fr, -128 * s, -236 * s, 256 * s, 256 * s));
     } else ctx.drawImage(im, -128 * s, -236 * s, 256 * s, 256 * s);
     ctx.restore();
+    if (P.twist > 0) drawTornado({ x: P.x, y: P.y + 0.6, t: 0 });
     if (P.shield) {
       ctx.save();
       ctx.beginPath();
@@ -1093,6 +1187,8 @@
     drawBackground();
     drawNight(sstep(1500, 2100, P.maxY));
     drawTrunks();
+    drawHoles();
+    drawFoliage();
     for (const pl of platforms) drawBranch(pl);
     for (const b of beetles) if (b.alive) drawBeetle(b);
     for (const it of items) if (it.alive) drawItem(it);
