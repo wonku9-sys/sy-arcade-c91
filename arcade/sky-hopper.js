@@ -1110,6 +1110,7 @@
   }
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
+    if (it.type === "glide" && glOK(GL.wingleaf)) { glImg(GL.wingleaf, sx(it.x), sy(it.y + Math.sin(clock * 3 + it.t) * 0.08), 0.8 * PPU); return; }
     if (it.type === "glide") {                                  // 날개 달린 잎사귀
       const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08), a = Math.sin(clock * 8) * 0.25;
       ctx.save(); ctx.translate(cx, cy);
@@ -1551,7 +1552,8 @@
         for (let i = 0; i < 5; i++) G.obj.push({ type: "ring", x: clamp(cx + dx * i, -200, 200), y: clamp(cy + dy * i, -340, -110), z: z + i * 230, alive: true, idx: i });
         z += 1250;
       }
-      else if (r < 0.68) { G.obj.push({ type: "bird", x: rand(-220, 220), y: rand(-340, -120), vx: rand(-70, 70), z, t: rand(0, 6), alive: true }); z += 480; }
+      else if (r < 0.68) { G.obj.push({ type: "bird", eagle: Math.random() < 0.3, x: rand(-220, 220), y: rand(-340, -120), vx: rand(-70, 70), z, t: rand(0, 6), alive: true }); z += 480; }
+      else if (r < 0.74) { G.obj.push({ type: "rune", x: rand(-200, 200), y: rand(-330, -130), z, alive: true }); z += 520; }
       else if (r < 0.8) { G.obj.push({ type: "storm", x: rand(-190, 190), y: rand(-300, -140), z, alive: true }); z += 600; }
       else if (r < 0.92) { G.obj.push({ type: "peak", x: rand(-220, 220), h: rand(220, 400), z, alive: true }); z += 520; }
       else { G.obj.push({ type: "balloon", x: rand(-200, 200), y: rand(-330, -150), z, alive: true }); z += 560; }
@@ -1616,51 +1618,88 @@
           floatText(G.chain > 1 ? `황금 고리 x${G.chain}` : "황금 고리!", "#ffe27a"); tone(660 + G.chain * 60, 0.14, "triangle", 1100);
           if (G.gauge >= 100 && G.boost <= 0) { G.boost = 3; G.gauge = 0; banner("부스트!", "#ffe27a"); kick(0.2); tone(300, 0.5, "sawtooth", 1200); }
         } else if (z < -30 && o.idx !== undefined) G.chain = 0;
-      } else if (o.type === "bird" || o.type === "storm" || o.type === "balloon" || o.type === "peak") {
+      } else if (o.type === "bird" || o.type === "storm" || o.type === "balloon" || o.type === "peak" || o.type === "rune") {
         const hit = o.type === "peak" ? dx < 70 && G.py < GL_GROUND + o.h + 40 : dx < (o.type === "storm" ? 105 : 70) && dy < (o.type === "storm" ? 90 : 65);
         if (hit && G.inv <= 0 && !G.landing) {
           G.inv = 1.3; kick(0.35);
-          const dmg = o.type === "storm" ? 20 : o.type === "peak" ? 15 : 18;
+          const dmg = o.type === "storm" ? 20 : o.type === "peak" ? 15 : o.eagle ? 24 : 18;
           P.hp = Math.max(1, P.hp - dmg); P.hurtT = 0;
           tone(220, 0.2, "sawtooth", 90);
-          floatText(`${{ bird: "새", storm: "먹구름 번개", balloon: "열기구", peak: "나무 꼭대기" }[o.type]}에 부딪혔어요 에너지 -${dmg}`, "#ff9279");
+          floatText(`${{ bird: o.eagle ? "독수리" : "까마귀", storm: "먹구름 번개", balloon: "열기구", peak: "나무 꼭대기", rune: "룬 바위" }[o.type]}에 부딪혔어요 에너지 -${dmg}`, "#ff9279");
         }
       }
     }
   }
-  function drawGlide(dt) {
-    const s = G.season, sky = { spring: ["#7fc4f2", "#e9f4ff"], summer: ["#5fb0f0", "#dff3ff"], autumn: ["#f0a770", "#ffe9c8"], winter: ["#9fb9d6", "#eef5fb"] }[s] || ["#7fc4f2", "#e9f4ff"];
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const dusk = sstep(0.45, 0.9, G.d / GL_LEN);                                   // 끝으로 갈수록 노을이 집니다
-    const mixc = (a, b, t) => { const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], t))).join(",")})`; };
-    const g = ctx.createLinearGradient(0, 0, 0, GL_VPY + 60); g.addColorStop(0, mixc(sky[0], "#6a5fa8", dusk)); g.addColorStop(1, mixc(sky[1], "#ffc58a", dusk));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const sunX = W * 0.72 - G.px * 0.05, sunY = GL_VPY - 150;                    // 해와 번짐
-    const sg = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 260); sg.addColorStop(0, "rgba(255,250,215,0.95)"); sg.addColorStop(0.15, "rgba(255,240,180,0.55)"); sg.addColorStop(1, "rgba(255,240,180,0)");
-    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, GL_VPY + 60);
-    ctx.fillStyle = s === "winter" ? "#c3d2e0" : s === "autumn" ? "#c99a74" : "#8fb4c8";   // 멀리 산
-    ctx.beginPath(); ctx.moveTo(0, GL_VPY + 2);
-    for (let x = 0; x <= W; x += 30) ctx.lineTo(x, GL_VPY - 28 - 26 * Math.sin(x * 0.012 + 1) - 14 * Math.sin(x * 0.037 - G.px * 0.002));
-    ctx.lineTo(W, GL_VPY + 2); ctx.fill();
-    const tint = s === "autumn" ? ["#b4823f", "#7a4d28"] : s === "winter" ? ["#b4c4d0", "#7d93a4"] : ["#6fb06a", "#2f6a40"];
-    // 땅: 멀리서 다가오는 띠 무늬(속도감)
-    const gr = ctx.createLinearGradient(0, GL_VPY, 0, H); gr.addColorStop(0, tint[0]); gr.addColorStop(1, tint[1]);
-    ctx.fillStyle = gr; ctx.fillRect(0, GL_VPY, W, H - GL_VPY);
-    for (let zz = Math.floor(G.d / 220) * 220 + 220; zz < G.d + 4000; zz += 220) {
-      if (Math.floor(zz / 220) % 2) continue;
-      const a = glProj(0, GL_GROUND, zz - G.d), b = glProj(0, GL_GROUND, zz - G.d + 110);
-      ctx.fillStyle = "rgba(0,0,0,0.07)"; ctx.fillRect(0, b.y, W, a.y - b.y);
-    }
-    // 그려야 할 것들을 먼 것부터
-    const list = [];
-    for (let n = Math.floor((G.d - 60) / 100); n < (G.d + 4200) / 100; n++) {   // 숲의 나무
-      if (n < 0) continue;
-      for (let k = 0; k < 3; k++) {
-        const hx = hsh(n * 7 + k * 31) * 3600 - 1800;
-        if (Math.abs(hx) < 150 && n * 100 > GL_LEN - 1500) continue;               // 착지 나무 앞은 비움
-        list.push({ type: "tree", x: hx, z: n * 100 + hsh(n + k) * 90, h: 150 + hsh(n * 3 + k) * 150 });
+  // 활강 그림: Gemini가 만든 소재 (art/towers/glide)
+  const GL = {};
+  for (const k of ["sq_straight", "sq_bank", "hang", "balloon", "leaf", "kite", "chute", "crow", "eagle", "storm", "balloon2", "spire", "rune", "ring", "acorn", "apple", "wingleaf"]) GL[k] = loadImg(`glide/${k}.png`);
+  for (const k of ["sky_spring", "sky_noon", "sky_dusk", "sky_storm", "t_forest", "t_lake", "t_mount", "t_coast", "t_farm", "t_cliff"]) GL[k] = loadImg(`glide/${k}.jpg`);
+  const GL_TW = 256, GL_TEXEL = 3.2;                       // 땅 무늬 한 칸의 폭(픽셀)과 한 픽셀이 나타내는 거리
+  let glGround = null;
+  const glOK = im => im && im.complete && im.naturalWidth > 0;
+  function glBuildGround() {                               // 지형 사진을 세로로 이어 붙여 긴 땅 무늬를 만듭니다(좌우로 뒤집어 이음새를 숨김)
+    const order = ["t_forest", "t_lake", "t_forest", "t_farm", "t_coast", "t_mount", "t_cliff", "t_lake"];
+    if (!order.every(k => glOK(GL[k]))) return;
+    const hs = order.map(k => Math.round(GL_TW * GL[k].naturalHeight / GL[k].naturalWidth));
+    const total = hs.reduce((a, b) => a + b, 0), c = document.createElement("canvas");
+    c.width = GL_TW * 4; c.height = total;
+    const g = c.getContext("2d");
+    let y = 0;
+    order.forEach((k, i) => {
+      for (let q = 0; q < 4; q++) {
+        g.save();
+        if (q % 2) { g.translate((q + 1) * GL_TW, 0); g.scale(-1, 1); } else g.translate(q * GL_TW, 0);
+        if (i % 2) { g.translate(0, y + hs[i]); g.scale(1, -1); g.drawImage(GL[k], 0, 0, GL_TW, hs[i]); }
+        else g.drawImage(GL[k], 0, y, GL_TW, hs[i]);
+        g.restore();
+      }
+      y += hs[i];
+    });
+    glGround = c;
+  }
+  function glDrawGround(sky) {
+    if (!glGround) glBuildGround();
+    const hz = GL_VPY, TH = glGround.height, TWD = glGround.width;
+    if (!glGround) { ctx.fillStyle = "#4f8a4f"; ctx.fillRect(0, hz, W, H - hz); return; }
+    for (let sy = Math.ceil(hz + 4); sy < H; sy += 2) {
+      const sc = (sy - hz) / -GL_GROUND;
+      const z = GL_FOCAL / sc - GL_FOCAL, v = ((G.d + Math.min(z, 6000)) / GL_TEXEL) % TH, srcW = Math.min((W / sc) / GL_TEXEL, TWD - 2);
+      let left = (TWD / 2 + G.px * 0.35 / GL_TEXEL) - srcW / 2;
+      left = ((left % TWD) + TWD) % TWD;
+      const sv = Math.floor(v);
+      if (left + srcW <= TWD) ctx.drawImage(glGround, left, sv, srcW, 1, 0, sy, W, 2);
+      else {
+        const w1 = TWD - left, d1 = W * w1 / srcW;
+        ctx.drawImage(glGround, left, sv, w1, 1, 0, sy, d1, 2);
+        ctx.drawImage(glGround, 0, sv, srcW - w1, 1, d1, sy, W - d1, 2);
       }
     }
+    // 멀리는 대기에 흐려집니다
+    const fog = ctx.createLinearGradient(0, hz, 0, hz + 260);
+    fog.addColorStop(0, sky + "ff"); fog.addColorStop(0.35, sky + "d8"); fog.addColorStop(0.7, sky + "55"); fog.addColorStop(1, sky + "00");
+    ctx.fillStyle = fog; ctx.fillRect(0, hz, W, 260);
+  }
+  function glImg(im, cx, cy, w, flip) {                     // 가운데 기준, 폭 w로 그립니다
+    if (!glOK(im)) return false;
+    const h = w * im.naturalHeight / im.naturalWidth;
+    ctx.save(); ctx.translate(cx, cy); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+    return true;
+  }
+  function drawGlide(dt) {
+    const s = G.season, prog = clamp(G.d / GL_LEN, 0, 1);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // 하늘: 낮 → 노을로 바뀜
+    const skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null, skyB = GL.sky_dusk;
+    const dusk = sstep(0.5, 0.88, prog);
+    ctx.fillStyle = "#8fc6ee"; ctx.fillRect(0, 0, W, H);
+    const skyH = 520, skyY = GL_VPY + 24 - skyH;
+    if (skyA) {
+      ctx.drawImage(skyA, 0, skyY, W, skyH);
+      if (dusk > 0.01 && glOK(skyB)) { ctx.globalAlpha = dusk; ctx.drawImage(skyB, 0, skyY, W, skyH); ctx.globalAlpha = 1; }
+    }
+    glDrawGround(dusk > 0.5 ? "#e7b88f" : "#cfe0ea");
+    const list = [];
     for (const o of G.obj) if (o.alive) list.push(o);
     list.push({ type: "landtree", x: 0, z: GL_LEN + 250 });
     list.push({ type: "player", z: G.d });
@@ -1672,66 +1711,49 @@
       const fogA = clamp(1.2 - z / 3600, 0.15, 1);
       if (o.type === "player") { drawGlidePlayer(); continue; }
       ctx.save(); ctx.globalAlpha = fogA * (z < 0 ? clamp(1 + z / 60, 0, 1) : 1);
-      if (o.type === "tree") {
-        const p0 = glProj(o.x, GL_GROUND, z), s0 = p0.s, hh = o.h * s0;
-        ctx.fillStyle = "#4a3320"; ctx.fillRect(p0.x - 9 * s0, p0.y - hh * 0.55, 18 * s0, hh * 0.55);
-        ctx.fillStyle = pal[Math.floor(hsh(o.z) * pal.length)];
-        ctx.beginPath(); ctx.ellipse(p0.x, p0.y - hh * 0.75, hh * 0.38, hh * 0.46, 0, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(p0.x - hh * 0.18, p0.y - hh * 0.55, hh * 0.28, hh * 0.3, 0, 0, 7); ctx.ellipse(p0.x + hh * 0.2, p0.y - hh * 0.55, hh * 0.28, hh * 0.3, 0, 0, 7); ctx.fill();
-      } else if (o.type === "landtree") {
-        const p0 = glProj(0, GL_GROUND, Math.max(z, 0)), sc = p0.s;
-        ctx.fillStyle = "#5d4a36"; ctx.fillRect(p0.x - 90 * sc, p0.y - 900 * sc, 180 * sc, 900 * sc);
-        ctx.fillStyle = "#6b4a2a"; ctx.fillRect(p0.x - 420 * sc, p0.y - 262 * sc, 420 * sc, 26 * sc);        // 착지 가지 (높이 약 -300)
-        ctx.fillStyle = pal[0];
-        for (let q = 0; q < 8; q++) { ctx.beginPath(); ctx.ellipse(p0.x + (q - 3.5) * 70 * sc, p0.y - (950 + (q % 3) * 50) * sc, 130 * sc, 110 * sc, 0, 0, 7); ctx.fill(); }
+      if (o.type === "landtree") {
+        const p0 = glProj(0, GL_GROUND, Math.max(z, 0)), sc = p0.s, bark = SPR.trunks.spring && SPR.trunks.spring.naturalWidth ? SPR.trunks.spring : SPR.trunk;
+        const tw = 180 * sc, th = 900 * sc;
+        ctx.fillStyle = "#5d4a36"; ctx.fillRect(p0.x - tw / 2, p0.y - th, tw, th);
+        if (bark && bark.naturalWidth) { ctx.save(); ctx.beginPath(); ctx.rect(p0.x - tw / 2, p0.y - th, tw, th); ctx.clip(); const bh = tw * bark.naturalHeight / bark.naturalWidth; for (let yy = p0.y - th; yy < p0.y; yy += bh) ctx.drawImage(bark, p0.x - tw / 2, yy, tw, bh + 1); ctx.restore(); }
+        ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(p0.x + tw * 0.2, p0.y - th, tw * 0.3, th);
+        ctx.save(); ctx.translate(p0.x - 420 * sc, p0.y - 262 * sc);
+        ctx.fillStyle = "#6b4a2a"; ctx.fillRect(0, 0, 420 * sc, 26 * sc); ctx.fillStyle = "#8a6238"; ctx.fillRect(0, 0, 420 * sc, 7 * sc); ctx.restore();
+        const leaves = s === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
+        for (let q = 0; q < 34; q++) {
+          const im = SPR.season[leaves[q % leaves.length]]; if (!im || !im.naturalWidth) continue;
+          const a = hsh(q * 3 + 1) * 6.28, rr = hsh(q * 7 + 2), lx = p0.x + Math.cos(a) * rr * 330 * sc, ly = p0.y - (1010 + Math.sin(a) * rr * 190) * sc, lw = (110 + hsh(q + 5) * 60) * sc;
+          ctx.save(); ctx.translate(lx, ly); ctx.rotate(hsh(q * 5) * 6.28); ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); ctx.restore();
+        }
       } else if (o.type === "cloud") {
         const p0 = glProj(o.x, o.y, z), w = o.w * p0.s;
-        ctx.fillStyle = s === "autumn" ? "rgba(255,240,225,0.7)" : "rgba(255,255,255,0.7)";
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
         ctx.beginPath(); ctx.ellipse(p0.x, p0.y, w, w * 0.34, 0, 0, 7); ctx.ellipse(p0.x - w * 0.45, p0.y + w * 0.06, w * 0.6, w * 0.26, 0, 0, 7); ctx.ellipse(p0.x + w * 0.5, p0.y + w * 0.05, w * 0.55, w * 0.24, 0, 0, 7); ctx.ellipse(p0.x + w * 0.1, p0.y - w * 0.22, w * 0.5, w * 0.28, 0, 0, 7); ctx.fill();
-      } else if (o.type === "acorn" || o.type === "fruit") {
-        const p0 = glProj(o.x, o.y, z), im = o.type === "acorn" ? SPR.acorn : SPR.nat[o.fk], h = 58 * p0.s;
-        if (im && im.naturalWidth) ctx.drawImage(im, p0.x - h * im.naturalWidth / im.naturalHeight / 2, p0.y - h / 2, h * im.naturalWidth / im.naturalHeight, h);
-      } else if (o.type === "ring") {
-        const p0 = glProj(o.x, o.y, z), r = 70 * p0.s;
-        ctx.shadowColor = "rgba(255,210,80,0.9)"; ctx.shadowBlur = 18 * p0.s;
-        ctx.strokeStyle = "#ffcf3a"; ctx.lineWidth = 12 * p0.s;
-        ctx.beginPath(); ctx.ellipse(p0.x, p0.y, r, r * 0.95, 0, 0, 7); ctx.stroke();
-        ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,248,200,0.9)"; ctx.lineWidth = 3 * p0.s; ctx.beginPath(); ctx.arc(p0.x, p0.y, r * 0.92, clock * 4, clock * 4 + 2.4); ctx.stroke();
-      } else if (o.type === "bird") {
-        const p0 = glProj(o.x, o.y, z), fr = SPR.fly.crow[Math.floor(clock * 9) % 6], w = 120 * p0.s;
-        if (fr && fr.naturalWidth) { ctx.save(); ctx.translate(p0.x, p0.y); if (o.vx > 0) ctx.scale(-1, 1); ctx.drawImage(fr, -w / 2, -w * fr.naturalHeight / fr.naturalWidth / 2, w, w * fr.naturalHeight / fr.naturalWidth); ctx.restore(); }
-      } else if (o.type === "storm") {
-        const p0 = glProj(o.x, o.y, z), w = 120 * p0.s;
-        ctx.fillStyle = "#4b4f66";
-        ctx.beginPath(); ctx.ellipse(p0.x, p0.y, w, w * 0.45, 0, 0, 7); ctx.ellipse(p0.x - w * 0.5, p0.y + w * 0.08, w * 0.62, w * 0.34, 0, 0, 7); ctx.ellipse(p0.x + w * 0.5, p0.y + w * 0.08, w * 0.6, w * 0.32, 0, 0, 7); ctx.fill();
-        if (Math.floor(clock * 5) % 3 === 0) { ctx.strokeStyle = "#fff36a"; ctx.lineWidth = 6 * p0.s; ctx.beginPath(); ctx.moveTo(p0.x, p0.y + w * 0.3); ctx.lineTo(p0.x - w * 0.15, p0.y + w * 0.7); ctx.lineTo(p0.x + w * 0.1, p0.y + w * 0.7); ctx.lineTo(p0.x - w * 0.1, p0.y + w * 1.1); ctx.stroke(); }
-      } else if (o.type === "peak") {
-        const p0 = glProj(o.x, GL_GROUND, z), h = o.h * p0.s, w = 120 * p0.s;
-        ctx.fillStyle = tint[1]; ctx.beginPath(); ctx.moveTo(p0.x - w / 2, p0.y); ctx.lineTo(p0.x, p0.y - h); ctx.lineTo(p0.x + w / 2, p0.y); ctx.fill();
-        ctx.fillStyle = s === "winter" ? "#fff" : "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.moveTo(p0.x - w * 0.16, p0.y - h * 0.8); ctx.lineTo(p0.x, p0.y - h); ctx.lineTo(p0.x + w * 0.16, p0.y - h * 0.8); ctx.fill();
-      } else if (o.type === "balloon") {
-        const p0 = glProj(o.x, o.y, z), r = 62 * p0.s;
-        ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 2 * p0.s; ctx.beginPath(); ctx.moveTo(p0.x - r * 0.5, p0.y + r * 0.8); ctx.lineTo(p0.x - r * 0.2, p0.y + r * 1.5); ctx.moveTo(p0.x + r * 0.5, p0.y + r * 0.8); ctx.lineTo(p0.x + r * 0.2, p0.y + r * 1.5); ctx.stroke();
-        ctx.fillStyle = "#a8743c"; ctx.fillRect(p0.x - r * 0.3, p0.y + r * 1.5, r * 0.6, r * 0.4);
-        ctx.fillStyle = "#6a8fe8"; ctx.beginPath(); ctx.ellipse(p0.x, p0.y, r, r * 1.08, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = "#ffd36a"; ctx.beginPath(); ctx.ellipse(p0.x, p0.y, r * 0.3, r * 1.07, 0, 0, 7); ctx.fill();
+      } else {
+        const p0 = o.type === "peak" ? glProj(o.x, GL_GROUND + o.h * 0.5, z) : glProj(o.x, o.y, z), sc = p0.s;
+        if (o.type === "acorn") glImg(GL.acorn, p0.x, p0.y, 56 * sc);
+        else if (o.type === "fruit") glImg(GL.apple, p0.x, p0.y, 54 * sc);
+        else if (o.type === "ring") { ctx.shadowColor = "rgba(255,210,80,0.9)"; ctx.shadowBlur = 16 * sc; glImg(GL.ring, p0.x, p0.y, 150 * sc); }
+        else if (o.type === "bird") glImg(o.eagle ? GL.eagle : GL.crow, p0.x, p0.y, (o.eagle ? 220 : 130) * sc, o.vx > 0);
+        else if (o.type === "storm") glImg(GL.storm, p0.x, p0.y, 260 * sc);
+        else if (o.type === "balloon") glImg(GL.balloon2, p0.x, p0.y, 130 * sc);
+        else if (o.type === "rune") glImg(GL.rune, p0.x, p0.y + Math.sin(clock * 2 + o.x) * 6 * sc, 130 * sc);
+        else if (o.type === "peak") glImg(GL.spire, p0.x, glProj(o.x, GL_GROUND, z).y - o.h * 0.5 * sc, (80 + o.h * 0.5) * sc);
       }
       ctx.restore();
     }
     // 바람 줄기
     ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2;
     for (let i = 0; i < 12; i++) { const a = i * 0.7 + 0.3, zz = ((i * 313 - G.d * 1.2) % 900 + 900) % 900, rr = 120 + zz * 0.5; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * rr, GL_VPY + 260 + Math.sin(a) * rr * 0.9); ctx.lineTo(W / 2 + Math.cos(a) * (rr + 50), GL_VPY + 260 + Math.sin(a) * (rr + 50) * 0.9); ctx.stroke(); }
-    if (dusk > 0.02) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.16})`; ctx.fillRect(0, 0, W, H); }
+    if (dusk > 0.02) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.12})`; ctx.fillRect(0, 0, W, H); }
     if (G.boost > 0) { ctx.strokeStyle = "rgba(255,240,170,0.5)"; ctx.lineWidth = 3; for (let i = 0; i < 18; i++) { const a = i * 0.35 + clock, r0 = 160 + ((clock * 900 + i * 97) % 380), r1 = r0 + 90; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, H * 0.55 + Math.sin(a) * r0 * 1.1); ctx.lineTo(W / 2 + Math.cos(a) * r1, H * 0.55 + Math.sin(a) * r1 * 1.1); ctx.stroke(); } }
-    // 부스트 게이지
     ctx.fillStyle = "rgba(10,18,30,0.55)"; ctx.fillRect(W - 40, H * 0.3, 22, 230);
     ctx.fillStyle = G.boost > 0 ? "#fff3a0" : "#ffcf3a"; const gh = (G.boost > 0 ? G.boost / 3 : G.gauge / 100) * 226; ctx.fillRect(W - 38, H * 0.3 + 228 - gh, 18, gh);
     ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BOOST", W - 29, H * 0.3 + 248); ctx.textAlign = "left";
     drawHpBar();
-    const prog = clamp(G.d / GL_LEN, 0, 1);
     ctx.fillStyle = "rgba(10,18,30,0.55)"; ctx.fillRect(W - 170, 14, 156, 10);
     ctx.fillStyle = "#9fe8ff"; ctx.fillRect(W - 170, 14, 156 * prog, 10);
-    if (G.out > 0) {                                                              // 도착 안내
+    if (G.out > 0) {
       ctx.save(); ctx.globalAlpha = clamp(G.out * 2, 0, 1); ctx.textAlign = "center";
       ctx.fillStyle = "rgba(10,18,30,0.6)"; ctx.fillRect(40, H * 0.22, W - 80, 110);
       ctx.fillStyle = "#ffe27a"; ctx.font = "bold 40px sans-serif"; ctx.fillText("★ 활강 성공 ★", W / 2, H * 0.22 + 52);
@@ -1741,44 +1763,27 @@
     const fadeA = Math.max(G.fade, clamp(G.out - 0.6, 0, 1));
     if (fadeA > 0) { ctx.fillStyle = `rgba(255,255,255,${fadeA})`; ctx.fillRect(0, 0, W, H); }
   }
-  // 다람쥐와 탈것: 뒤에서 본 모습(임시 그림, 뒷모습 그림이 오면 교체)
+  // 다람쥐와 탈것: 뒤에서 본 모습
   function drawGlidePlayer() {
     const p = glProj(G.px, G.py, 0), V = G.vehicle, chute = G.landing, bank = G.bank, wob = Math.sin(clock * 3) * 3;
     ctx.save();
     if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
     ctx.translate(p.x, p.y); ctx.rotate(bank * 0.35);
-    // 그림자
-    ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(0, (GL_GROUND - G.py) * 0.12 + 150, 60, 14, 0, 0, 7); ctx.fill();
-    const fr = SPR.wingA[Math.floor(clock * 10) % 6];
-    ctx.save(); ctx.scale(0.5, 0.5);
-    if (fr && fr.naturalWidth) ctx.drawImage(skinPilot ? pilotOf(fr) : fr, -128, -150, 256, 256);
-    ctx.restore();
-    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(60,40,20,0.85)";
-    if (chute) {
-      const o = clamp(1 - G.out * 0, 0, 1);
-      for (const d of [-1, -0.5, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(d * 95, -170); ctx.stroke(); }
-      ctx.fillStyle = "#ff7a6a"; ctx.beginPath(); ctx.ellipse(0, -170, 100, 56, 0, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = "#fff3d8"; ctx.beginPath(); ctx.ellipse(0, -170, 34, 56, 0, Math.PI, 0); ctx.fill();
-    } else if (V === "hang") {
-      ctx.beginPath(); ctx.moveTo(-30, -40); ctx.lineTo(-52, -90 + wob); ctx.moveTo(30, -40); ctx.lineTo(52, -90 + wob); ctx.stroke();
-      ctx.fillStyle = s0(G.season) ; ctx.beginPath(); ctx.moveTo(0, -112 + wob); ctx.lineTo(-135, -62 + wob); ctx.lineTo(-48, -82 + wob); ctx.lineTo(0, -66 + wob); ctx.lineTo(48, -82 + wob); ctx.lineTo(135, -62 + wob); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#2a2a2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -112 + wob); ctx.lineTo(0, -66 + wob); ctx.stroke();
-    } else if (V === "balloon") {
-      ctx.beginPath(); for (const d of [-0.7, -0.25, 0.25, 0.7]) { ctx.moveTo(d * 30, -50); ctx.lineTo(d * 78, -130 + wob); } ctx.stroke();
-      const gg = ctx.createRadialGradient(-20, -200 + wob, 6, 0, -190 + wob, 100); gg.addColorStop(0, "#ffd36a"); gg.addColorStop(1, "#e8573c");
-      ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(0, -200 + wob, 88, 96, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.ellipse(0, -200 + wob, 30, 95, 0, 0, 7); ctx.fill();
-    } else if (V === "leaf") {
-      const lf = SPR.season[G.season === "autumn" ? "maple_red" : "leaf_maple_green"];
-      if (lf && lf.naturalWidth) ctx.drawImage(lf, -130, -200 + wob, 260, 260 * lf.naturalHeight / lf.naturalWidth);
-    } else {
-      ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -150 + wob); ctx.stroke();
-      ctx.fillStyle = "#ffd447"; ctx.beginPath(); ctx.moveTo(0, -250 + wob); ctx.lineTo(56, -170 + wob); ctx.lineTo(0, -108 + wob); ctx.lineTo(-56, -170 + wob); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#e8573c"; ctx.beginPath(); ctx.moveTo(0, -250 + wob); ctx.lineTo(56, -170 + wob); ctx.lineTo(0, -170 + wob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(0, 150 + (GL_GROUND - G.py) * 0.1, 60, 14, 0, 0, 7); ctx.fill();
+    const sqH = 190, sqY = 40;                                          // 다람쥐: 손이 위로 뻗은 뒷모습
+    const veh = chute ? GL.chute : V === "hang" ? GL.hang : V === "balloon" ? GL.balloon : V === "leaf" ? GL.leaf : GL.kite;
+    const handY = sqY - sqH / 2 + 8;                                    // 손끝 높이
+    if (glOK(veh)) {
+      const wv = chute ? 230 : V === "hang" ? 330 : V === "balloon" ? 150 : V === "leaf" ? 230 : 190;
+      const hv = wv * veh.naturalHeight / veh.naturalWidth;
+      ctx.drawImage(veh, -wv / 2, handY - hv + (V === "balloon" ? 62 : 6) + wob, wv, hv);
+    }
+    if (glOK(GL.sq_straight)) {
+      const im = GL.sq_straight, w = sqH * im.naturalWidth / im.naturalHeight;
+      ctx.drawImage(im, -w / 2, sqY - sqH / 2, w, sqH);
     }
     ctx.restore();
   }
-  const s0 = season => season === "autumn" ? "#e9633c" : "#3f8fe0";
 
   /* ---------------- camera ---------------- */
   function updateCamera(dt) {
