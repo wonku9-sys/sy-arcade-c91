@@ -377,6 +377,7 @@
     const cen = 1 + 0.07 * (1 - Math.min(1, Math.abs(P.x - center) / half));      // 가운데에 닿을수록 조금 더 높이
     P.vy = pl.kind === "spring" ? SPRING_V * pl.power : JUMP_V * pl.jv * cen;
     if (pl.kind === "spring" && pl.power > 1.3) floatText("슈퍼 버섯!", "#ffb07a");
+    pl.pressT = 0; pl.pressAmp = pl.kind === "spring" ? 0.3 : clamp(0.08 + impact / 120, 0.08, 0.2);
     P.y = pl.y;
     P.air = true;
     P.landT = 0; P.gliding = false; P.glideLeft = GLIDE_TIME;
@@ -653,6 +654,7 @@
       if (pl.kind === "swing") pl.dx = Math.sin(clock * pl.speed + pl.phase) * pl.amp;
       if (pl.boing > 0) pl.boing -= dt;
       if (pl.crack > 0) pl.crack -= dt;
+      if (pl.pressT !== undefined) { pl.pressT += dt; if (pl.pressT > 0.7) pl.pressT = undefined; }
       if (pl.fuse > 0) {
         pl.fuse -= dt;
         if (pl.fuse <= 0) { pl.broken = true; burst((pl.bx1 + pl.bx2) / 2, pl.y, "#8a6a4a", 12, 3, 8); }
@@ -1071,13 +1073,15 @@
     }
     ctx.restore();
   }
+  // 가지가 눌렸다가 다람쥐를 튕겨 올리는 움직임(눌림 → 되튐 → 잔잔하게 멈춤)
+  const pressOff = pl => pl.pressT === undefined ? 0 : -pl.pressAmp * Math.exp(-6 * pl.pressT) * Math.cos(17 * pl.pressT);
   function drawBranch(pl) {
     if (pl.world !== "forest") { const [wx1, wx2] = plX(pl); drawWorldPlatform(pl, Math.min(sx(wx1), sx(wx2)), sy(pl.y + pl.drop), Math.abs(sx(wx2) - sx(wx1))); return; }
     const [x1, x2] = plX(pl);
     const jig = pl.fuse > 0 ? Math.sin(clock * 60) * 2 : 0;   // 부러지기 전 떨림
     const a1 = sx(x1) + jig, a2 = sx(x2) + jig;
     const left = Math.min(a1, a2), len = Math.abs(a2 - a1);
-    const top = sy(pl.y + pl.drop), th = 0.26 * PPU;
+    const top = sy(pl.y + pl.drop + pressOff(pl)), th = 0.26 * PPU;
     const kind = pl.kind;
     if (kind === "crumble" && !pl.broken && pl.hp > 0) {                    // 남은 횟수 표시(작은 점)와 금 간 가지 떨림
       const cx0 = (a1 + a2) / 2 - (pl.hp - 1) * 7;
@@ -1089,11 +1093,11 @@
       const sk = kind === "swing" ? "normal" : kind === "normal" && bgTo === "winter" ? "ice" : kind;
       const an = pl.free.length ? branchAnim(pl, sk) : null;
       if (an && an[0] && an[0].naturalWidth) {
-        drawBranchSprite(sk, a1, a2, pl.free[0] === pl.bx2, sy(pl.y + pl.drop), 0, an);
+        drawBranchSprite(sk, a1, a2, pl.free[0] === pl.bx2, sy(pl.y + pl.drop + pressOff(pl)), 0, an);
         return;
       }
       if (SPR.branch[sk] && SPR.branch[sk].naturalWidth) {
-        const sTop = sy(pl.y + pl.drop);
+        const sTop = sy(pl.y + pl.drop + pressOff(pl));
         if (!pl.free.length) {   // 시작 가지: 양쪽 기둥에서 가운데로 뻗은 두 가지
           const mid = (a1 + a2) / 2;
           drawBranchSprite(sk, a1, mid, true, sTop, 0);
