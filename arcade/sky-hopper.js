@@ -1716,6 +1716,7 @@
   }
 
   function screen(state, heading, detail, action) {
+    if ($("restart")) $("restart").hidden = true;
     $("overlay").hidden = state === "playing";
     if ($("glide")) { $("glide").hidden = state !== "playing"; if (state !== "playing") glidePointer = null; }
     $("pause").disabled = !["playing", "paused"].includes(state);
@@ -1759,20 +1760,32 @@
     held.clear(); keyDir = touchDir = 0; glidePointer = null; lastWorld = "forest";
   }
 
-  function startGame() {
+  let cpY = 0;                                                            // 체크포인트 높이(100m마다 저장)
+  function startGame(resume) {
     unlockAudio();
     let kind = $("character-select").value;
     if (kind === "pilot" && read("bestAlt") < CHAR_UNLOCK) { kind = "explorer"; $("character-select").value = kind; }
     save("char", kind);
     setSkin(kind);
     resetRun();
+    if (resume !== true) cpY = 0;
     updateStreak();
     lastSeason = seasonAt(0);
     bgFrom = bgTo = lastSeason;
     bgMix = 1;
     mode = "playing";
     screen("playing");
-    banner(SEASON_NAME[lastSeason] + " 시작");
+    if (resume === true && cpY >= 100) {                                    // 체크포인트에서 이어하기: 그 높이의 가지 위에서 다시 시작
+      platforms.length = items.length = owls.length = beetles.length = 0; parts.length = 0;
+      const L = layoutAt(cpY), gp = gapsOf(L)[0], x1 = gp[0] + 0.05, x2 = gp[1] - 0.05;
+      addBranch({ kind: "normal", bx1: x1, bx2: x2, y: cpY, free: [] });
+      P.y = cpY + 0.05; P.prevY = P.y; P.x = (x1 + x2) / 2; P.vx = 0; P.vy = 0; P.maxY = cpY; P.topLand = cpY; P.milestone = Math.floor(cpY / 100);
+      P.hp = 70; P.inv = 2; P.air = true; P.landT = 0;
+      camY = camTarget = P.y - VIEW_H * 0.38; nextY = cpY + 1.8;
+      lastSeason = seasonAt(cpY); bgFrom = bgTo = lastSeason; bgMix = 1;
+      spawnRows();
+      banner(`체크포인트 ${cpY}m에서 다시 시작! 에너지 70`, "#ffe08a");
+    } else banner(SEASON_NAME[lastSeason] + " 시작");
     updateHud();
   }
 
@@ -1784,7 +1797,8 @@
   function act() {
     unlockAudio();
     if (mode === "paused") togglePause();
-    else if (mode === "intro" || mode === "over") startGame();
+    else if (mode === "over") startGame(cpY >= 100);
+    else if (mode === "intro") startGame();
   }
 
   function gameOver(reason) {
@@ -1805,7 +1819,10 @@
     const info = [reason, `고도 ${alt}m`, `도토리 ${P.acorns}개`, `점수 ${fmt(score)}`];
     if (newBest) info.push("새 최고 고도!");
     if (alt >= target && readStr("dailyDay", "") === todayKey()) info.push("오늘의 목표 달성!");
-    screen("over", "게임 종료", info.join(" · "), "한 판 더 (스페이스)");
+    screen("over", "게임 종료", info.join(" · "), cpY >= 100 ? `체크포인트 ${cpY}m에서 이어하기 (스페이스)` : "한 판 더 (스페이스)");
+    let rb = $("restart");
+    if (!rb) { rb = document.createElement("button"); rb.id = "restart"; rb.type = "button"; rb.textContent = "처음부터"; rb.style.cssText = "margin-top:8px;opacity:.85"; rb.addEventListener("click", () => { cpY = 0; startGame(false); }); $("action").after(rb); }
+    rb.hidden = cpY < 100;
     $("pause").disabled = true;
     updateHud();
   }
@@ -1814,7 +1831,7 @@
     const m = Math.floor(P.maxY / 100);
     if (m > P.milestone) {
       P.milestone = m;
-      if (m % 5 === 0) banner(`${m * 100}m 돌파`, "#9fe8ff");
+      if (m >= 1) { cpY = Math.max(cpY, m * 100); banner(`체크포인트 ${m * 100}m 통과!`, "#ffe08a"); tone(880, 0.12, "triangle", 1320); } 
     }
   }
 
