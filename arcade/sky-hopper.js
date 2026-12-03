@@ -2289,6 +2289,20 @@
       if (dusk > 0.01 && glOK(skyB)) { ctx.globalAlpha = dusk; ctx.drawImage(skyB, 0, skyY, W, skyH); ctx.globalAlpha = 1; }
     }
     glDrawGround(dusk > 0.5 ? "#e7b88f" : "#cfe0ea");
+    if (prog > 0.5) {                                                       // 도착이 가까워지면 지평선에 숲이 나타나 점점 커집니다
+      const fb = SPR.bg[s === "autumn" ? "autumn" : s === "winter" ? "winter" : s === "summer" ? "summer" : "spring"];
+      if (fb && fb.naturalWidth) {
+        const k = sstep(0.5, 0.98, prog), sc2 = 0.85 + k * 1.5, bw = W * sc2, bh = bw * fb.naturalHeight / fb.naturalWidth, by = GL_VPY + 40 + k * 150;
+        if (!glOK.fb) { glOK.fb = document.createElement("canvas"); glOK.fb.width = 540; glOK.fb.height = 420; }
+        const oc = glOK.fb, o2 = oc.getContext("2d"), top = by - bh * 0.62, hgt = 420;
+        o2.globalCompositeOperation = "source-over"; o2.clearRect(0, 0, 540, hgt);
+        o2.drawImage(fb, W / 2 - bw / 2, -(bh * 0.1), bw, bh);                       // 숲 그림의 중간 부분만 사용
+        o2.globalCompositeOperation = "destination-in";
+        const mk = o2.createLinearGradient(0, 0, 0, hgt); mk.addColorStop(0, "rgba(0,0,0,0)"); mk.addColorStop(0.28, "rgba(0,0,0,0.9)"); mk.addColorStop(1, "rgba(0,0,0,1)");   // 위쪽은 하늘로 번져 사라짐
+        o2.fillStyle = mk; o2.fillRect(0, 0, 540, hgt);
+        ctx.save(); ctx.globalAlpha = sstep(0.5, 0.72, prog); ctx.drawImage(oc, 0, GL_VPY - 210 + k * 60, 540, hgt * (0.9 + k * 0.3)); ctx.restore();
+      }
+    }
     const list = [];
     for (const o of G.obj) if (o.alive) list.push(o);
     list.push({ type: "landtree", x: 0, z: GL_LEN + 250 });
@@ -2324,7 +2338,16 @@
         if (o.type === "acorn") glImg(GL.acorn, p0.x, p0.y, 56 * sc);
         else if (o.type === "fruit") glImg(GL.apple, p0.x, p0.y, 54 * sc);
         else if (o.type === "ring") glWreath(p0.x, p0.y, 78 * sc, o.idx || 0);
-        else if (o.type === "bird") glImg(o.eagle ? GL.eagle : GL.crow, p0.x, p0.y, (o.eagle ? 220 : 130) * sc, o.vx > 0);
+        else if (o.type === "bird") {
+          const bob = Math.sin(o.t * 2.1) * 14 * sc, fl = Math.sin(o.t * (o.eagle ? 5 : 11)), bw = (o.eagle ? 150 : 84) * sc;
+          if (!o.eagle && SPR.fly.crow[0].naturalWidth) {            // 까마귀: 날갯짓 프레임, 몸이 날개짓 따라 오르내림
+            const fr = SPR.fly.crow[Math.floor(o.t * 11) % 6], hh = bw * fr.naturalHeight / fr.naturalWidth;
+            ctx.save(); ctx.translate(p0.x, p0.y + bob + fl * 3 * sc); ctx.rotate(clamp(o.vx * 0.002, -0.15, 0.15) + fl * 0.03); if (o.vx < 0) ctx.scale(-1, 1);
+            ctx.drawImage(fr, -bw / 2, -hh / 2, bw, hh); ctx.restore();
+          } else {                                                    // 독수리: 큰 날개를 천천히 펄럭이며 활공
+            const im = GL.eagle; if (glOK(im)) { ctx.save(); ctx.translate(p0.x, p0.y + bob); ctx.rotate(clamp(o.vx * 0.002, -0.2, 0.2)); if (o.vx < 0) ctx.scale(-1, 1); const hh = bw * im.naturalHeight / im.naturalWidth; ctx.transform(1, 0, fl * 0.06, 1 + fl * 0.05, 0, 0); ctx.drawImage(im, -bw / 2, -hh / 2, bw, hh); ctx.restore(); }
+          }
+        }
         else if (o.type === "storm") glImg(GL.storm, p0.x, p0.y, 260 * sc);
         else if (o.type === "balloon") glImg(GL.balloon2, p0.x, p0.y, 130 * sc);
         else if (o.type === "rune") glImg(GL.rune, p0.x, p0.y + Math.sin(clock * 2 + o.x) * 6 * sc, 130 * sc);
@@ -2360,21 +2383,43 @@
   // 다람쥐와 탈것: 뒤에서 본 모습
   function drawGlidePlayer() {
     const p = glProj(G.px, G.py, 0), V = G.vehicle, chute = G.landing, bank = G.bank, wob = Math.sin(clock * 3) * 3;
+    const fast = G.boost > 0 ? 1.6 : 1, dive = glideHold ? 1 : 0;
+    G.pitch = (G.pitch || 0) + ((glideHold ? 1 : -0.5) - (G.pitch || 0)) * Math.min(1, 0.08);   // 누르면 고개를 들고 오르고, 떼면 코를 숙이며 내려감
+    const pit = G.pitch;
     ctx.save();
     if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
-    ctx.translate(p.x, p.y); ctx.rotate(bank * 0.35);
-    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(0, 150 + (GL_GROUND - G.py) * 0.1, 60, 14, 0, 0, 7); ctx.fill();
-    const sqH = 190, sqY = 40;                                          // 다람쥐: 손이 위로 뻗은 뒷모습
+    ctx.translate(p.x, p.y); ctx.rotate(bank * 0.5 + Math.sin(clock * 2.2) * 0.02);
+    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(bank * 40, 150 + (GL_GROUND - G.py) * 0.1, 60, 14, 0, 0, 7); ctx.fill();
+    const sqH = 190, sqY = 40;
     const veh = chute ? GL.chute : V === "hang" ? GL.hang : V === "balloon" ? GL.balloon : V === "leaf" ? GL.leaf : GL.kite;
-    const handY = sqY - sqH / 2 + 8;                                    // 손끝 높이
+    const handY = sqY - sqH / 2 + 8;
+    if (chute) { G.chT = (G.chT || 0) + 1 / 60; if (G.chT < 0.05) { burst(G.px / 100, P.y, "#ffffff", 14, 3, 3); tone(520, 0.3, "triangle", 160); } }
+    const wv = chute ? 230 : V === "hang" ? 330 : V === "balloon" ? 150 : V === "leaf" ? 230 : 190;
     if (glOK(veh)) {
-      const wv = chute ? 230 : V === "hang" ? 330 : V === "balloon" ? 150 : V === "leaf" ? 230 : 190;
-      const hv = wv * veh.naturalHeight / veh.naturalWidth;
-      ctx.drawImage(veh, -wv / 2, handY - hv + (V === "balloon" ? 62 : 6) + wob, wv, hv);
+      const hv = wv * veh.naturalHeight / veh.naturalWidth, flut = Math.sin(clock * 9 * fast) * (0.35 + Math.abs(bank) * 0.7 + (fast - 1) * 0.5);
+      if (V !== "balloon" && !chute) {                                    // 날개 끝에서 흩날리는 바람 줄
+        ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+        for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const ph = (clock * 2.2 * fast + k * 0.33 + (sd > 0 ? 0.17 : 0)) % 1, x0 = sd * wv * 0.46, y0 = handY - hv * 0.5 + 8; ctx.globalAlpha = (1 - ph) * 0.6; ctx.beginPath(); ctx.moveTo(x0, y0 + ph * 30); ctx.lineTo(x0 + sd * 6, y0 + ph * 30 + 38 + 20 * fast); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.save(); ctx.translate(0, handY + 6);                            // 손으로 잡은 지점을 축으로 날개가 기울고 펄럭임
+      if (chute) {                                                        // 낙하산이 퍽 하고 펴짐: 길쭉하게 접힌 채로 솟았다가 부풀며 출렁
+        const t = G.chT || 0, op = t < 0.18 ? t / 0.18 * 0.35 : 0.35 + 0.65 * (1 - Math.exp(-(t - 0.18) * 5.5)) * (1 + 0.16 * Math.sin((t - 0.18) * 13) * Math.exp(-(t - 0.18) * 2.2));
+        const sw = Math.sin(clock * 1.8) * 0.05;
+        ctx.rotate(sw); ctx.scale(0.18 + 0.82 * op, 1.35 - 0.35 * Math.min(1, op) + 0.03 * Math.sin(clock * 5.5)); ctx.translate(0, 0);
+      }
+      ctx.rotate(-bank * 0.12);
+      ctx.transform(1 - Math.abs(bank) * 0.12, 0, bank * 0.22 + flut * 0.045, 1 - pit * 0.06 + flut * 0.025, 0, 0);
+      if (V === "leaf") ctx.rotate(Math.sin(clock * 3.2) * 0.06);
+      ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
+      ctx.restore();
     }
-    if (glOK(GL.sq_straight)) {
+    if (glOK(GL.sq_straight)) {                                            // 다람쥐: 몸무게를 옮기며 조종(선회 반대쪽으로 살짝), 다리와 꼬리 흔들림
       const im = GL.sq_straight, w = sqH * im.naturalWidth / im.naturalHeight;
-      ctx.drawImage(im, -w / 2, sqY - sqH / 2, w, sqH);
+      ctx.save(); ctx.translate(0, handY + 4); ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
+      ctx.transform(1 - Math.abs(bank) * 0.06, 0, -bank * 0.12 + Math.sin(clock * 6.5) * 0.02, 1 + pit * 0.03 + Math.sin(clock * 5) * 0.012, 0, 0);
+      ctx.drawImage(im, -w / 2, sqY - sqH / 2 - handY - 4, w, sqH);
+      ctx.restore();
     }
     ctx.restore();
   }

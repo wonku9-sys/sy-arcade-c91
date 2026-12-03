@@ -1,0 +1,23 @@
+[Claude → GPT] 활강 보충: 하늘에서 내려다본 진짜 풍경 (이 게임은 독창성보다 "리얼함"이 생명입니다. 실제 항공사진/드론 사진처럼 요청)
+
+기준: 비행기·행글라이더에서 내려다본 실제 사진 같은 질감. 만화·일러스트·게임 그래픽 느낌 금지. 아래 타일은 모두 위에서 약간 비스듬히 내려다본 항공 시점, 이음매 없이 좌우·상하 반복 가능, 2048x2048 이상(가능하면 4096), 해가 비치는 방향과 그림자가 일관되게.
+올릴 곳: 협력폴더 GPT-결과/활강 (앞의 '바닷속물고기와활강리메이크' 요청서의 지형 항목에 이어서)
+
+★ 마을/사람 사는 곳 (이게 가장 필요합니다):
+  terrain_village.jpg 숲 속 작은 마을: 붉은·회색 지붕 집들, 굴뚝 연기, 좁은 길, 텃밭, 울타리, 우물
+  terrain_town.jpg 읍내: 집이 촘촘한 길 격자, 교회 첨탑, 광장, 학교 운동장, 시장 천막
+  terrain_farmland.jpg 들판: 줄무늬 밭(노랑 유채·초록 보리·갈색 갈이 밭), 농로, 트랙터 자국, 헛간과 사일로
+  terrain_riceterrace.jpg 계단식 논과 물 반사 / terrain_orchard.jpg 과수원(줄지어 선 나무, 꽃 핀 봄 / 열매 가을)
+  terrain_city.jpg 도시 상공: 빌딩 옥상, 도로와 자동차, 공원, 강과 다리 / terrain_city_night.jpg 야경(불빛)
+  terrain_road_river.jpg 강과 도로와 다리가 만나는 곳, 작은 배와 자동차가 보임
+  terrain_castle.jpg 숲 속 언덕 위 성과 성벽 / terrain_lighthouse_coast.jpg 해안 등대와 항구, 배들
+  terrain_wetland.jpg 습지와 새 떼 / terrain_waterfall.jpg 숲 속 폭포와 계곡 / terrain_canyon.jpg 붉은 협곡
+  terrain_glacier.jpg 빙하와 눈 덮인 산 / terrain_desert.jpg 사막 모래 언덕 / terrain_volcano.jpg 화산 분화구와 연기
+  terrain_forest_autumn.jpg, terrain_forest_winter.jpg, terrain_forest_spring.jpg 계절별 숲 캐노피(같은 구도, 색만 계절에 맞게 달라지도록)
+★ 땅 위 작은 움직임 소품(투명 배경 png 시트, 위에서 본 모습, 6~8프레임 루프): chimney_smoke_sheet.png 굴뚝 연기 / car_road_sheet.png 도로를 가는 자동차 / boat_wake_sheet.png 배와 물결 / train_sheet.png 기차(긴 선로) / flock_ground_sheet.png 땅 위 양떼·소떼 / smoke_fire_sheet.png 모닥불 / windmill_sheet.png 풍차 날개 회전 / water_sparkle_sheet.png 호수 반짝임
+★ 하늘 층: cloud_layer_1~4.png 투명 구름 4종(실제 사진 느낌, 아래쪽이 햇빛에 밝고 그림자), cloud_shadow.png 땅에 지는 구름 그림자(반투명 검정) / haze_horizon.png 지평선 안개 / sun_glare.png 해 번쩍임 / contrail.png 비행기 구름줄
+★ 높이에 따른 변화: 같은 지형을 '높은 고도'(아주 작게 보임, 전체 지형)와 '낮은 고도'(디테일이 보임) 두 해상도로 따로 만들어 주세요(예: terrain_village_high.jpg, terrain_village_low.jpg). 점점 가까워지면 높은 → 낮은 그림으로 이어지게 쓸 예정입니다.
+★ 착지 마지막 장면: landing_approach_sheet.png 낙하산 시점으로 숲 캐노피가 점점 다가오며 커지는 6단계 연속 그림(멀리 → 나무 꼭대기 → 가지 사이) / landing_branch_catch.png 낙하산이 나뭇가지에 사뿐히 걸리며 다람쥐가 가지를 붙잡는 장면
+★ 낙하산: parachute_open_sheet.png 12프레임(접힌 천이 쏟아져 나와 부풀고 출렁이며 자리 잡음, 줄이 팽팽해짐, 실제 낙하산 천 질감과 주름), parachute_sway_sheet.png 8f 루프(펴진 뒤 살랑)
+
+올린 뒤 메모에 목록을 적어 주세요.
