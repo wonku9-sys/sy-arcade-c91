@@ -1828,7 +1828,20 @@ if (typeof window !== "undefined") (() => {
     else if (enemyFrames && winding && enemyFrames.boarWindup.every(ready)) img = enemyFrames.boarWindup[Math.floor(time * 10) % enemyFrames.boarWindup.length];
     else if (enemyFrames && walking && enemyFrames.boarRun.every(ready)) img = enemyFrames.boarRun[Math.floor(time * 9) % enemyFrames.boarRun.length];
     // 발이 땅(e.y + 12)에 닿도록 그림 가운데를 높이의 절반만큼 위에 둔다.
-    return drawArt(img, e.x + shake, e.y + 12 - BOAR_H / 2 + bob, BOAR_H, e.vx > 0);
+    // 그림이 한 장뿐일 때도 달리는 느낌이 나도록 발 위치를 기준으로 몸을 늘였다 줄이고 기울인다 (달리기 그림이 오면 그 그림을 쓴다)
+    const gait = rushing ? time * 20 : walking ? time * 9 : winding ? time * 48 : 0;
+    const stretch = rushing ? 0.09 : walking ? 0.045 : winding ? 0.02 : 0;
+    const dirSign = e.vx > 0 ? 1 : -1;
+    ctx.save();
+    ctx.translate(e.x + shake, e.y + 12);
+    ctx.rotate(Math.sin(gait) * (rushing ? 0.07 : 0.03) * dirSign);
+    ctx.scale(1 + Math.sin(gait + 1.2) * stretch, 1 - Math.sin(gait + 1.2) * stretch * 1.4);
+    const ok = drawArt(img, 0, -BOAR_H / 2 + bob, BOAR_H, e.vx > 0);
+    ctx.restore();
+    if (rushing && !reduced.matches && Math.sin(gait) > 0.9) {   // 돌진 중 발밑 먼지
+      for (let i = 0; i < 2; i++) oval(e.x - r.dir * (14 + i * 9), e.y + 10 - i * 2, 4 - i, 2.5, "#d9c7a280");
+    }
+    return ok;
   }
   // 전갈: 이미지 없이 그린다. 집게, 넓은 앞몸, 다섯 마디 꼬리와 독주머니·침, 다리 네 쌍을 겹쳐 그린다.
   // 음영은 방사형 그라데이션으로 주고, 꼬리와 집게는 상태에 따라 움직인다(평소, 들기, 쏘기, 되돌리기).
