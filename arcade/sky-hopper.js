@@ -1288,15 +1288,23 @@
     drawBlend(wf, clock * WALK_FPS[b.skin] + Math.abs(b.x) * 2, im => { const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -w / 2, -h, w, h); });
     ctx.restore();
   }
-  function drawTornado(it) {
-    const cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08);
+  function drawTornado(it, big) {
+    const k = big ? 1.7 : 1, cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08);
     ctx.save();
     ctx.translate(cx, cy);
-    for (let i = 0; i < 7; i++) {
-      const f = i / 6, w = (0.16 + f * 0.3) * PPU, y = (f - 0.5) * 0.8 * PPU, ph = clock * 6 + i * 1.1;
-      ctx.strokeStyle = `rgba(${200 - i * 6},235,255,${0.85 - f * 0.3})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(Math.sin(ph) * 3, y, w, w * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(Math.sin(clock * 2.3 + it.t) * 0.06);                      // 깔때기가 살짝 휘청
+    const N = 14, H0 = 1.9 * k * PPU;                                     // 아래가 좁고 위가 넓은 깔때기
+    for (let i = 0; i < N; i++) {
+      const f = i / (N - 1), w = (0.1 + f * 0.62) * k * PPU, y = (0.5 - f) * H0 * 0.9, ph = clock * 9 + i * 0.9;
+      ctx.strokeStyle = `rgba(${215 - i * 4},238,255,${0.78 - f * 0.25})`; ctx.lineWidth = 3.2 - f * 1.2;
+      ctx.beginPath(); ctx.ellipse(Math.sin(ph) * 4 * (1 - f * 0.4), y, w, w * 0.26, 0, 0.35 * Math.sin(ph) + 0.1, Math.PI * 1.85 + 0.35 * Math.sin(ph)); ctx.stroke();
+    }
+    for (let i = 0; i < 14; i++) {                                        // 휩쓸려 도는 잎과 먼지
+      const f = (i * 0.137 + clock * 0.5) % 1, a = clock * 8 + i * 2.4, w = (0.12 + f * 0.7) * k * PPU, y = (0.5 - f) * H0 * 0.9;
+      const px = Math.cos(a) * w, py = y + Math.sin(a) * w * 0.26, back = Math.sin(a) < 0;
+      ctx.globalAlpha = back ? 0.45 : 0.95;
+      if (i % 3 === 0) { ctx.fillStyle = "rgba(235,225,200,0.8)"; ctx.beginPath(); ctx.arc(px, py, 2.5, 0, 7); ctx.fill(); }
+      else { ctx.save(); ctx.translate(px, py); ctx.rotate(a * 1.7); ctx.fillStyle = i % 2 ? "#8fbf3a" : "#d89a2c"; ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.6, 0, 0, 7); ctx.fill(); ctx.restore(); }
     }
     ctx.restore();
   }
@@ -1543,6 +1551,29 @@
     }
     ctx.restore();
   }
+  const SHOUTS = ["Yahoo!", "Wheee!", "So fun!", "Woohoo!", "Let's go!", "Yippee!", "Awesome!", "Whoa~!"];
+  let shout = { t: 0, txt: "", next: 0 };
+  function updateShout(dt) {                                           // 쾌속 상승 중 말풍선
+    const fast = mode === "playing" && (P.jet > 0 || P.rocket > 0 || P.swing || P.vy > 12);
+    if (!fast) { shout.next = 0; shout.t = Math.max(0, shout.t - dt * 2); return; }
+    shout.next -= dt;
+    if (shout.next <= 0) { shout.txt = SHOUTS[(Math.random() * SHOUTS.length) | 0]; shout.t = 1.5; shout.next = 2.2; }
+    shout.t = Math.max(0, shout.t - dt);
+  }
+  function drawShout() {
+    if (shout.t <= 0) return;
+    const a = Math.min(1, shout.t * 3), pop = 1 + Math.max(0, shout.t - 1.3) * 1.5;
+    const x = sx(P.x) + 60, y = sy(P.y) - 120 - (1.5 - shout.t) * 14;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(pop, pop);
+    ctx.font = "bold 24px system-ui, sans-serif";
+    const w = ctx.measureText(shout.txt).width + 30, h = 42;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#3a2a14"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 16); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-w / 2 + 14, h / 2 - 1); ctx.lineTo(-w / 2 - 8, h / 2 + 18); ctx.lineTo(-w / 2 + 34, h / 2 - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-w / 2 + 16, h / 2 - 3); ctx.lineTo(-w / 2 + 32, h / 2 - 3); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#e0561a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(shout.txt, 0, 2);
+    ctx.restore();
+  }
   function drawSquirrel() {
     const im = squirrelFrame();
     if (!im.width) return;
@@ -1553,9 +1584,10 @@
     if (P.hurtT < 1.4 && P.hitT === null && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.45;   // 맞은 뒤 깜빡임(무적)
     ctx.translate(cx, fy);
     if (P.swing) ctx.rotate(P.spin || 0);
-    else if (P.twist > 0) ctx.rotate(Math.sin(clock * 12) * 0.45);
+    else if (P.twist > 0) ctx.rotate(Math.sin(clock * 6) * 0.25 + clock * 3);     // 회오리 속에서 빙글
     else if (P.hitT === null) ctx.rotate(clamp(P.vx * 0.018, -0.14, 0.14) - clamp(P.vy * 0.011, -0.14, 0.14) * P.face);   // 가는 쪽으로 기울고, 오를 땐 코를 듦
     if (P.hitT !== null) ctx.rotate(Math.sin(clock * 10) * 0.35);
+    if (P.twist > 0 && !P.swing) ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(clock * 11)), 1);    // 몸을 축으로 팽이처럼 돎(앞뒤가 번갈아 보임)
     ctx.scale(1 + P.sq * 0.12, 1 - P.sq * 0.18);
     if (P.face < 0) ctx.scale(-1, 1);          // 그림은 오른쪽을 보고 있습니다
     // 그림 안에서 몸통 가운데(x 128)와 발 끝(y 236)을 발 위치에 맞춥니다
@@ -1564,7 +1596,7 @@
       drawBlend(cyc, pos, fr => ctx.drawImage(skinPilot ? pilotOf(fr) : fr, -128 * s, -236 * s, 256 * s, 256 * s));
     } else ctx.drawImage(im, -128 * s, -236 * s, 256 * s, 256 * s);
     ctx.restore();
-    if (P.twist > 0) drawTornado({ x: P.x, y: P.y + 0.6, t: 0 });
+    if (P.twist > 0) drawTornado({ x: P.x, y: P.y + 0.45, t: 0 }, true);
     if (P.shield) {
       ctx.save();
       ctx.beginPath();
@@ -1749,6 +1781,7 @@
       }
       if (P.fairyFlash > 0) { ctx.save(); ctx.globalAlpha = P.fairyFlash / 0.6 * 0.45; ctx.fillStyle = "#fff0fa"; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     }
+    drawShout();
     if (P.splat > 0) {                                                       // 새똥이 화면에 튀어 흘러내림
       const k = Math.min(1, P.splat / 1.2), dr = (2.6 - P.splat) * 40;
       ctx.save(); ctx.globalAlpha = 0.9 * k;
@@ -2342,7 +2375,16 @@
   /* ---------------- loop ---------------- */
   let last = performance.now(), acc = 0;
   const STEP = 1 / 120;
+  let loopErr = 0;
   function frame(now) {
+    requestAnimationFrame(frame);                                      // 먼저 다음 프레임을 예약: 오류가 나도 게임이 멈추지 않습니다
+    try { frameBody(now); loopErr = 0; }
+    catch (e) {
+      console.error(e);
+      if (++loopErr > 30) { loopErr = 0; try { mode = "playing"; } catch {} }
+    }
+  }
+  function frameBody(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     clock += dt;
@@ -2355,13 +2397,13 @@
       acc = 0;
       if (mode === "over" || mode === "paused") update(0);
     }
+    updateShout(dt);
     updateWeather(dt);
     if (mode === "playing" && worldAt(P.maxY).id === "forest") weatherParticles(dt);
     updateParts(dt);
     updateCamera(dt);
     draw(dt);
     updateHud();
-    requestAnimationFrame(frame);
   }
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
