@@ -2165,14 +2165,22 @@
       G.py = clamp(G.py + (glideDash ? -120 : glideHold ? 270 : -190) * dt, -350, -90);
     }
     G.bank += ((G.vx / 400) - G.bank) * Math.min(1, dt * 7);
+    {                                                                  // 매달린 몸의 관성(진자): 움직임 반대쪽으로 늦게 따라오고 출렁임
+      const tg = -clamp(G.vx / 400, -1, 1) * 0.9 + Math.sin(clock * 1.7) * 0.06 + gustNow() * Math.sin(clock * 9) * 0.1;
+      G.swv = (G.swv || 0) + (-38 * ((G.sw || 0) - tg) - 4.2 * (G.swv || 0)) * dt; G.sw = clamp((G.sw || 0) + G.swv * dt, -1.4, 1.4);
+      const tv = (glideHold ? 1 : glideDash ? -0.6 : -0.3);              // 위아래 관성: 상승하면 다리가 아래로 처지고 급강하하면 뒤로 젖혀짐
+      G.sv = (G.sv || 0) + (-30 * ((G.sv0 || 0) - tv) - 5 * (G.sv || 0)) * dt; G.sv0 = (G.sv0 || 0) + (G.sv || 0) * dt;
+    }
     if (G.boost > 0) G.boost -= dt;
     G.sp = (G.sp || 0) + (((glideDash && !G.landing) ? 1 : 0) - (G.sp || 0)) * Math.min(1, dt * 4.5);   // 질주 정도(0~1)
     G.br = (G.br || 0) + (((glideBrake && !G.landing) ? 1 : 0) - (G.br || 0)) * Math.min(1, dt * 4);        // 감속 정도(0~1)
     G.d += (G.landing ? 380 : ((G.boost > 0 ? 1050 : 650) + G.sp * 520) * (1 - G.br * 0.5)) * dt;
     if (G.d >= GL_LEN && !G.out) { G.out = 0.001; tone(400, 0.2, "triangle", 600); }
+    let inMist = 0;
     for (const o of G.obj) {
       if (!o.alive) continue;
       const z = o.z - G.d;
+      if (o.type === "cloud" && z > -260 && z < 520 && Math.abs(o.x - G.px) < o.w * 0.95 && Math.abs((o.y ?? 0) - G.py) < o.w * 0.45) inMist = Math.max(inMist, clamp(z > 0 ? 1 - z / 520 : 1 + z / 260, 0, 1) * (1 - Math.abs(o.x - G.px) / (o.w * 1.0)) * 1.4);   // 구름 속을 지나는 중
       if (o.type === "bird") { o.t += dt; o.x += o.vx * dt; if (Math.abs(o.x) > 300) o.vx = -o.vx; }
       if (o.type === "ring" && z < -45 && o.alive) { o.alive = false; G.chain = 0; }
       if (z > 45 || z < -45) continue;
@@ -2200,6 +2208,8 @@
         }
       }
     }
+    G.mist = (G.mist || 0) + (inMist - (G.mist || 0)) * Math.min(1, dt * (inMist > (G.mist || 0) ? 5 : 2.2));
+    if (G.mist > 0.35 && !G.mistSnd) { G.mistSnd = true; tone(180, 0.5, "sine", 120); } else if (G.mist < 0.1) G.mistSnd = false;
   }
   // 활강 그림: Gemini가 만든 소재 (art/towers/glide)
   const GL = {};
@@ -2228,7 +2238,18 @@
     });
     glGround = c;
   }
-  function glDrawGround(sky) {
+  const glHzCache = new Map();
+  function glHorizonRGB(im) {                                             // 하늘 그림 아래쪽 띠의 평균 색(안개 색으로 씀)
+    if (!glOK(im)) return [190, 220, 240];
+    if (glHzCache.has(im)) return glHzCache.get(im);
+    const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d");
+    x.drawImage(im, 0, im.naturalHeight * 0.86, im.naturalWidth, im.naturalHeight * 0.1, 0, 0, 1, 1);
+    let rgb;
+    try { const d = x.getImageData(0, 0, 1, 1).data; rgb = [d[0], d[1], d[2]]; }
+    catch { rgb = im === GL.sky_dusk ? [236, 178, 150] : im === GL.sky_storm ? [120, 132, 150] : [196, 220, 238]; }      // 파일로 직접 열어 색을 못 읽을 때의 기본색
+    glHzCache.set(im, rgb); return rgb;
+  }
+  function glDrawGround(skyRGB) {
     if (!glGround) glBuildGround();
     const hz = GL_VPY, TH = glGround.height, TWD = glGround.width;
     if (!glGround) { ctx.fillStyle = "#4f8a4f"; ctx.fillRect(0, hz, W, H - hz); return; }
@@ -2246,9 +2267,16 @@
       }
     }
     // 멀리는 대기에 흐려집니다
-    const fog = ctx.createLinearGradient(0, hz, 0, hz + 260);
-    fog.addColorStop(0, sky + "ff"); fog.addColorStop(0.35, sky + "d8"); fog.addColorStop(0.7, sky + "55"); fog.addColorStop(1, sky + "00");
-    ctx.fillStyle = fog; ctx.fillRect(0, hz, W, 260);
+    const [fr, fg2, fb2] = skyRGB, c = a => `rgba(${fr},${fg2},${fb2},${a})`;
+    const fog = ctx.createLinearGradient(0, hz - 6, 0, hz + 330);          // 대기 원근: 멀수록 하늘색에 녹아듦(경계선 없이 한 장의 풍경)
+    fog.addColorStop(0, c(1)); fog.addColorStop(0.12, c(0.92)); fog.addColorStop(0.3, c(0.62)); fog.addColorStop(0.55, c(0.28)); fog.addColorStop(0.8, c(0.1)); fog.addColorStop(1, c(0));
+    ctx.fillStyle = fog; ctx.fillRect(0, hz - 6, W, 336);
+    const up = ctx.createLinearGradient(0, hz - 150, 0, hz + 4);            // 지평선 위쪽도 옅은 안개가 깔려 하늘과 이어짐
+    up.addColorStop(0, c(0)); up.addColorStop(0.7, c(0.55)); up.addColorStop(1, c(1));
+    ctx.fillStyle = up; ctx.fillRect(0, hz - 150, W, 154);
+    const sun = ctx.createRadialGradient(W * 0.68, hz - 8, 4, W * 0.68, hz - 8, 260);   // 지평선 근처 햇빛 번짐
+    sun.addColorStop(0, "rgba(255,244,205,0.45)"); sun.addColorStop(1, "rgba(255,244,205,0)");
+    ctx.fillStyle = sun; ctx.fillRect(0, hz - 200, W, 400);
   }
   function glWreath(cx, cy, R, seed) {                      // 넝쿨 고리: 꼬인 덩굴에 잎과 도토리가 달린 고리
     const leaves = [SPR.season.leaf_oak, SPR.season.leaf_maple_green, SPR.season.leaf_round].filter(im => im && im.naturalWidth);
@@ -2299,7 +2327,7 @@
       ctx.drawImage(skyA, 0, skyY, W, skyH);
       if (dusk > 0.01 && glOK(skyB)) { ctx.globalAlpha = dusk; ctx.drawImage(skyB, 0, skyY, W, skyH); ctx.globalAlpha = 1; }
     }
-    glDrawGround(dusk > 0.5 ? "#e7b88f" : "#cfe0ea");
+    { const a1 = glHorizonRGB(skyA || GL.sky_spring), a2 = glHorizonRGB(skyB); glDrawGround(a1.map((v, i) => Math.round(v + (a2[i] - v) * dusk))); }
     if (prog > 0.5) {                                                       // 도착이 가까워지면 지평선에 숲이 나타나 점점 커집니다
       const fb = SPR.bg[s === "autumn" ? "autumn" : s === "winter" ? "winter" : s === "summer" ? "summer" : "spring"];
       if (fb && fb.naturalWidth) {
@@ -2340,10 +2368,18 @@
           const a = hsh(q * 3 + 1) * 6.28, rr = hsh(q * 7 + 2), lx = p0.x + Math.cos(a) * rr * 330 * sc, ly = p0.y - (1010 + Math.sin(a) * rr * 190) * sc, lw = (110 + hsh(q + 5) * 60) * sc;
           ctx.save(); ctx.translate(lx, ly); ctx.rotate(hsh(q * 5) * 6.28); ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); ctx.restore();
         }
-      } else if (o.type === "cloud") {
-        const p0 = glProj(o.x, o.y, z), w = o.w * p0.s;
-        ctx.fillStyle = "rgba(255,255,255,0.7)";
-        ctx.beginPath(); ctx.ellipse(p0.x, p0.y, w, w * 0.34, 0, 0, 7); ctx.ellipse(p0.x - w * 0.45, p0.y + w * 0.06, w * 0.6, w * 0.26, 0, 0, 7); ctx.ellipse(p0.x + w * 0.5, p0.y + w * 0.05, w * 0.55, w * 0.24, 0, 0, 7); ctx.ellipse(p0.x + w * 0.1, p0.y - w * 0.22, w * 0.5, w * 0.28, 0, 0, 7); ctx.fill();
+      } else if (o.type === "cloud") {                                          // 부드럽게 뭉게뭉게: 여러 겹 둥근 덩이 + 아래쪽 그늘 + 윗면 햇빛
+        const p0 = glProj(o.x, o.y, z), w = o.w * p0.s, sd = (o.x * 7.13 + o.w) % 1;
+        const puffs = [[0, 0, 0.5], [-0.42, 0.07, 0.38], [0.44, 0.06, 0.4], [-0.15, -0.2, 0.36], [0.2, -0.18, 0.34], [0.7, 0.1, 0.26], [-0.72, 0.1, 0.24], [0.05, 0.1, 0.46]];
+        ctx.save(); ctx.translate(p0.x, p0.y); ctx.globalAlpha *= (z > 0 ? 0.1 + 0.9 * Math.pow(clamp((z - 120) / 900, 0, 1), 0.8) : 0.1 * clamp(1 + z / 60, 0, 1));   // 멀리서는 진한 구름, 다가올수록 옅은 안개가 됨
+        for (let pass = 0; pass < 2; pass++) for (let q = 0; q < puffs.length; q++) {
+          const [px, py, pr] = puffs[q], r = pr * w * (0.9 + 0.2 * Math.sin(q * 3.1 + sd * 6)), cx2 = px * w, cy2 = py * w * 0.6 + (pass ? -r * 0.08 : r * 0.12);
+          const g = ctx.createRadialGradient(cx2 - r * 0.2, cy2 - r * 0.35, r * 0.1, cx2, cy2, r);
+          if (pass === 0) { g.addColorStop(0, "rgba(206,216,232,0.55)"); g.addColorStop(1, "rgba(190,204,224,0)"); }      // 그늘진 아랫면
+          else { g.addColorStop(0, "rgba(255,255,255,0.85)"); g.addColorStop(0.6, "rgba(250,252,255,0.45)"); g.addColorStop(1, "rgba(245,250,255,0)"); }   // 햇빛 받은 윗면
+          ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx2, cy2, r, r * 0.78, 0, 0, 7); ctx.fill();
+        }
+        ctx.restore();
       } else {
         const p0 = o.type === "peak" ? glProj(o.x, GL_GROUND + o.h * 0.5, z) : glProj(o.x, o.y, z), sc = p0.s;
         if (o.type === "acorn") glImg(GL.acorn, p0.x, p0.y, 56 * sc);
@@ -2394,6 +2430,19 @@
     if (G.br > 0.02) {                                                       // 감속: 아래에서 위로 부드럽게 흐르는 공기 줄과 가장자리 밝아짐
       ctx.save(); ctx.lineCap = "round";
       for (let i = 0; i < 18; i++) { const x = hsh(i * 1.7) * W, ph = (clock * 0.9 + hsh(i + 9)) % 1, y = H * 0.95 - ph * H * 0.7; ctx.globalAlpha = G.br * 0.4 * Math.sin(ph * 3.14); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(clock + i) * 6, y - 40); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (G.mist > 0.02) {                                                     // 구름 속 통과: 하얀 안개가 화면을 덮고 물방울이 맺힘, 지나가면 걷힘
+      const m = Math.min(1, G.mist);
+      ctx.save();
+      const mg = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.1, W / 2, H * 0.5, H * 0.75); mg.addColorStop(0, `rgba(240,246,252,${m * 0.55})`); mg.addColorStop(1, `rgba(228,238,248,${m * 0.9})`);
+      ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 9; i++) {                                           // 흐르는 안개 띠
+        const y = ((hsh(i * 3.3) * H + clock * (30 + i * 9)) % (H + 200)) - 100, x = ((hsh(i + 20) * W + clock * (18 + i * 5) * (i % 2 ? 1 : -1)) % (W + 300) + W + 300) % (W + 300) - 150;
+        const wg = ctx.createRadialGradient(x, y, 4, x, y, 150); wg.addColorStop(0, `rgba(255,255,255,${m * 0.35})`); wg.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = wg; ctx.fillRect(x - 150, y - 150, 300, 300);
+      }
+      ctx.globalAlpha = Math.min(1, m * 1.3);
+      for (let i = 0; i < 16; i++) { const x = hsh(i * 5.1) * W, y = (hsh(i * 2.7) * H + clock * (14 + hsh(i) * 30)) % H, r = 2 + hsh(i + 7) * 4; ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(150,175,200,0.45)"; ctx.lineWidth = 1; ctx.stroke(); }   // 화면에 맺힌 물방울
       ctx.restore();
     }
     // 바람 줄기
@@ -2478,7 +2527,14 @@
       const im = GL.sq_straight, w = sqH * im.naturalWidth / im.naturalHeight;
       ctx.save(); ctx.translate(0, handY + 4); if (G.br > 0.02) { ctx.scale(1 + G.br * 0.05, 1 + G.br * 0.06); ctx.translate(0, G.br * 4); } ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
       ctx.transform(1 - Math.abs(bank) * 0.06, 0, -bank * 0.12 + Math.sin(clock * 6.5) * 0.02, 1 + pit * 0.03 + Math.sin(clock * 5) * 0.012, 0, 0);
-      ctx.drawImage(im, -w / 2, sqY - sqH / 2 - handY - 4, w, sqH);
+      const NS = 12, ih = im.naturalHeight / NS, dh = sqH / NS, y0 = sqY - sqH / 2 - handY - 4, sw = G.sw || 0, sv = G.sv0 || 0, sp = G.sp || 0, br = G.br || 0;
+      for (let i = 0; i < NS; i++) {                                    // 손은 고정, 아래로 갈수록 크게 휘고 출렁이는 살아있는 몸
+        const t = i / (NS - 1), tt = t * t;
+        const dx = sw * tt * 70 + Math.sin(clock * (7 + sp * 5 + br * 3) - i * 0.75) * (1.3 + sp * 3.2 + br * 2.4 + Math.abs(bank) * 2) * t + Math.sin(clock * 2.3 + i * 0.4) * 0.8 * t;
+        const dy = sp * -t * 14 + br * t * 6 + sv * tt * 9;             // 질주: 몸이 뒤로 길게 늘어남 / 감속: 다리가 앞으로 처짐
+        const sc = 1 + (br * 0.05 - sp * 0.04) * t;
+        ctx.drawImage(im, 0, i * ih, im.naturalWidth, ih + 0.5, -w * sc / 2 + dx, y0 + i * dh + dy, w * sc, dh + 1.2);
+      }
       ctx.restore();
     }
     ctx.restore();

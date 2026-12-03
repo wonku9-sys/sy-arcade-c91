@@ -1,0 +1,13 @@
+[Claude → GPT] 활강 보충: 진짜 같은 구름 + 하늘과 땅이 "한 장의 그림"으로 이어진 배경
+
+문제: 지금은 하늘 그림과 땅 그림이 따로 놓여 두 쪽으로 나뉘어 보이고, 구름은 코드로 그린 흰 덩어리라 엉성함. 이 게임은 독창성보다 리얼함이 생명입니다. 실제 항공 촬영 사진처럼 만들어 주세요.
+
+★ 구름(투명 배경 png, 실제 구름 사진 질감: 윗면은 햇빛에 밝고, 아랫면은 푸른 회색 그늘, 가장자리는 솜털처럼 부드럽게 투명)
+  cloud_cumulus_1~6.png 뭉게구름 6종(작은 것·큰 것·납작한 것 섞어서, 2048 가로) / cloud_cirrus_1~3.png 새털구름 / cloud_stratus_1~3.png 층운(길게 깔린 구름층) / cloud_altocumulus_1~2.png 양떼구름 / cloud_storm_1~3.png 먹구름과 번개 직전 / cloud_sunset_1~3.png 노을빛으로 물든 구름(주황·분홍 테두리)
+  cloud_sea_far.png 구름바다(구름 위에서 내려다본 지평선까지 이어진 구름 평원, 4096x1024) / cloud_mist_valley.png 골짜기에 낀 안개
+  cloud_pass_sheet.png 구름 속을 통과할 때 화면을 스치는 흰 안개 8프레임(전체 화면용 반투명)
+★ 한 장의 풍경(하늘+먼 땅+지평선이 처음부터 하나의 사진): 해상도 1536x2048(세로), 위쪽 55%는 하늘과 구름, 아래쪽 45%는 지평선에 걸친 먼 땅(안개로 흐려지며 하늘과 자연스럽게 이어짐), 경계선이 보이면 안 됨. 시간대·장소별로:
+  scene_morning_farmland.jpg 아침 들판과 마을 / scene_noon_forest.jpg 한낮 숲과 호수 / scene_noon_mountain.jpg 산악과 눈 / scene_noon_coast.jpg 해안과 바다 / scene_noon_city.jpg 도시 먼 풍경 / scene_dusk_forest.jpg 노을 숲 / scene_dusk_sea.jpg 노을 바다 / scene_storm_valley.jpg 폭풍 구름 아래 계곡 / scene_cloudsea_sunrise.jpg 일출의 구름바다 / scene_autumn_valley.jpg 단풍 계곡 / scene_winter_snow.jpg 설경 / scene_night_city.jpg 야경 도시와 별
+  각 장면은 중앙 아래에 "숲으로 내려갈 목적지"가 될 만한 울창한 숲이 가장 눈에 띄는 위치로 배치(착지로 이어짐).
+★ 땅 타일은 지평선까지 이어 붙여도 깨지지 않도록, 가까운(해상도 높음) 타일과 먼(안개 낀) 타일을 따로: terrain_*_near.jpg / terrain_*_far.jpg
+올린 뒤 메모에 파일 목록을 적어 주세요.
