@@ -2332,7 +2332,7 @@
   }
   // 활강 그림: Gemini가 만든 소재 (art/towers/glide)
   const GL = {};
-  for (const k of ["sq_straight", "sq_bank", "hang", "balloon", "leaf", "kite", "chute", "crow", "eagle", "storm", "balloon2", "spire", "rune", "ring", "acorn", "apple", "wingleaf"]) GL[k] = loadImg(`glide/${k}.png`);
+  for (const k of ["sq_straight", "sq_bank", "hang", "balloon", "leaf", "kite", "chute", "crow", "eagle", "storm", "balloon2", "spire", "rune", "ring", "acorn", "apple", "wingleaf", "hang_rear"]) GL[k] = loadImg(`glide/${k}.png`);
   for (const k of ["start_branch", "sky_spring", "sky_noon", "sky_dusk", "sky_storm", "t_forest", "t_lake", "t_mount", "t_coast", "t_farm", "t_cliff"]) GL[k] = loadImg(`glide/${k}.jpg`);
   const GL_TW = 256, GL_TEXEL = 3.2;                       // 땅 무늬 한 칸의 폭(픽셀)과 한 픽셀이 나타내는 거리
   let glGround = null;
@@ -2649,7 +2649,23 @@
           const dx = -c * (A * 0.35) * (1 - ac);                              // 휘어진 가운데는 폭이 좁아져 보임(원근)
           ctx.drawImage(veh, i * iw, 0, iw + 0.6, veh.naturalHeight, -lw / 2 + i * dw + dx, -lh * 0.75 + wob + dy, dw + 1.2, lh);
         }
-      } else if (V === "hang" && !chute) {                                 // 행글라이더: 뒤쪽 위에서 본 날개 윗면(천 패널, 앞날개 파이프, 용골)
+      } else if (V === "hang" && !chute && glOK(GL.hang_rear)) {          // GPT가 그린 실사 행글라이더: 날개 끝은 열 단위로 펄럭이고, 몸은 손 아래부터 출렁임
+        const im = GL.hang_rear, iw0 = im.naturalWidth, ih0 = im.naturalHeight, sc = wv * 0.92 / iw0, DW = iw0 * sc, DH = ih0 * sc;
+        const barY = (475 / 1006) * iw0;                                  // 조종봉(손) 높이(잘라낸 원본에서 y=475)
+        const cut = Math.round(barY), px0 = -DW / 2, py0 = -barY * sc + wob - 70;
+        const NC = 28, cw = iw0 / NC, tipA = flut * 4 + 0.5;
+        for (let i = 0; i < NC; i++) {                                         // 위쪽(날개): 가운데는 그대로, 끝으로 갈수록 크게 출렁
+          const c = ((i + 0.5) / NC) * 2 - 1, ac = Math.abs(c), dy = Math.pow(ac, 1.6) * (tipA + (c > 0 ? -bank : bank) * 18) + Math.sin(clock * 6 + c * 4) * 1.2 * ac;
+          ctx.drawImage(im, i * cw, 0, cw + 0.5, cut + 2, px0 + i * cw * sc, py0 + dy, cw * sc + 0.8, (cut + 2) * sc);
+        }
+        const NR = 14, rh = (ih0 - cut) / NR, sw = G.sw || 0, sp = G.sp || 0, sf = G.sf || 0, sv = G.sv0 || 0;
+        for (let i = 0; i < NR; i++) {                                         // 아래쪽(몸·꼬리): 손은 고정, 아래로 갈수록 흔들리고 꼬리가 휘날림
+          const t = i / (NR - 1), tt = t * t;
+          const dx = sw * tt * 110 + Math.sin(clock * (7 + sp * 5 + br * 3) - i * 0.7) * (1.5 + sp * 8 + br * 2.4 + Math.abs(bank) * 2.5) * t * 1.3 + Math.sin(clock * 2.3 + i * 0.4) * 0.9 * t;
+          const dy = sp * -tt * 34 + br * t * 6 + sv * tt * 9 + sf * tt * 18;
+          ctx.drawImage(im, 0, cut + i * rh, iw0, rh + 0.6, px0 + dx, py0 + cut * sc + i * rh * sc + dy, DW, rh * sc + 1.2);
+        }
+      } else if (V === "hang" && !chute) {                                 // (그림이 없을 때) 행글라이더: 뒤쪽 위에서 본 날개 윗면(천 패널, 앞날개 파이프, 용골)
         const hw = wv / 2, ny = -hv * 0.98 + wob, ty = -hv * 0.2 + wob, tc = -hv * 0.36 + wob, bk = bank * 22, fl2 = flut * 3 + 0.5;
         const tipY = sd => ty + (sd > 0 ? -bk : bk) + Math.sin(clock * (9 + br * 5) * fast + (sd > 0 ? 0 : 1.7)) * fl2;            // 선회하면 안쪽 끝이 처지고 바깥 끝이 들림
         const KS = [0, 0.26, 0.52, 0.78, 1], COL = ["#e98a3c", "#2f74da", "#58b04f", "#2f74da"];
@@ -2668,7 +2684,7 @@
       } else ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
       ctx.restore();
     }
-    if (glOK(GL.sq_straight)) {                                            // 다람쥐: 몸무게를 옮기며 조종(선회 반대쪽으로 살짝), 다리와 꼬리 흔들림
+    if (glOK(GL.sq_straight) && !(V === "hang" && !chute && glOK(GL.hang_rear))) {                                            // 다람쥐: 몸무게를 옮기며 조종(선회 반대쪽으로 살짝), 다리와 꼬리 흔들림
       const im = GL.sq_straight, w = sqH * im.naturalWidth / im.naturalHeight;
       ctx.save(); ctx.translate(0, handY + 4); ctx.rotate((G.sw || 0) * 0.16); if (G.br > 0.02) { ctx.scale(1 + G.br * 0.05, 1 + G.br * 0.06); ctx.translate(0, G.br * 4); } ctx.rotate(bank * 0.2 + Math.sin(clock * 3.4) * 0.03);
       ctx.transform(1 - Math.abs(bank) * 0.06, 0, -bank * 0.12 + Math.sin(clock * 6.5) * 0.02, 1 + pit * 0.03 + Math.sin(clock * 5) * 0.012, 0, 0);
