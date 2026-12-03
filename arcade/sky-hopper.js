@@ -200,6 +200,10 @@
   }
   const plX = pl => [pl.bx1 + pl.dx, pl.bx2 + pl.dx];
   function addItem(type, x, y, kind) { items.push({ type, kind, x, y, t: rand(0, 6), alive: true }); }
+  function addSnake(pl) {                                              // 가지를 따라 기어 다니는 뱀
+    const mid = (pl.bx1 + pl.bx2) / 2;
+    owls.push({ kind: "snake", pl, x: mid, y: pl.y + 0.12, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.3, hy: 0.25, alive: true, dir: Math.random() < 0.5 ? -1 : 1, st: "patrol", sT: 0, raise: 0, strike: 0, cool: 0, len: 1.15 });
+  }
   function addHive(cx, y) {
     const skin = ["hive_small", "hive_bell", "hive_honey"][Math.floor(Math.random() * 3)];
     owls.push({ kind: "hive", skin, x: cx, y: y + 1.25, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.5, angry: false, alive: true });
@@ -267,6 +271,7 @@
       if (Math.random() < (inForest && season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
       if (inForest && y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
+      else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
       const roll = Math.random();
       if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
@@ -572,8 +577,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -686,6 +691,29 @@
       else if (o.kind === "drop" || o.kind === "icicle") {
         if (o.warn > 0) { o.warn -= dt; o.y = camY + VIEW_H - 0.5; o.hx = -1; if (o.warn <= 0) { o.hx = o.kind === "icicle" ? 0.16 : 0.2; o.y = camY + VIEW_H - 0.7; } }
         else { o.vy -= (o.kind === "icicle" ? 22 : 16) * dt; o.y += o.vy * dt; }
+      }
+      else if (o.kind === "snake") {
+        if (!platforms.includes(o.pl)) { o.alive = false; }
+        else {
+          const [bx1, bx2] = plX(o.pl), lo = Math.min(bx1, bx2) + 0.35, hi = Math.max(bx1, bx2) - 0.35, dx = P.x - o.x;
+          const near = mode === "playing" && Math.abs(dx) < 2.0 && Math.abs(P.y - o.y) < 1.8;
+          o.y = o.pl.y + o.pl.drop + 0.12;
+          if (o.cool > 0) o.cool -= dt;
+          if (o.st === "strike") {
+            o.sT += dt; o.strike = Math.sin(clamp(o.sT / 0.38, 0, 1) * Math.PI); o.hx = 0.95; o.hy = 0.55;
+            if (o.sT >= 0.38) { o.st = "patrol"; o.strike = 0; o.cool = 1.4; o.sT = 0; o.hx = 0.3; o.hy = 0.25; }
+          } else if (near && o.cool <= 0) {
+            o.dir = dx < 0 ? -1 : 1; o.raise = Math.min(1, o.raise + dt * 3);
+            if (o.st !== "alert") { o.st = "alert"; o.sT = 0; tone(2400, 0.25, "sawtooth", 1800); }
+            o.sT += dt;
+            if (o.sT > 0.75) { o.st = "strike"; o.sT = 0; tone(700, 0.12, "sawtooth", 200); }
+          } else {
+            if (o.st === "alert") { o.st = "patrol"; o.sT = 0; }
+            o.raise = Math.max(0, o.raise - dt * 2);
+            o.x += o.dir * 0.32 * dt; o.t2 += dt;
+            if (o.x > hi) { o.x = hi; o.dir = -1; } else if (o.x < lo) { o.x = lo; o.dir = 1; }
+          }
+        }
       }
       else if (o.kind === "hive") {
         const near = mode === "playing" && Math.abs(P.x - o.x) < 1.1 && Math.abs(P.y - o.y) < 1.1;
@@ -1218,6 +1246,36 @@
     ctx.drawImage(im, -im.naturalWidth * k / 2, -h / 2, im.naturalWidth * k, h);
     ctx.restore();
   }
+  // 뱀(임시 그림): 몸이 물결치며 기어가고, 다가가면 머리를 들어 혀를 날름거리다 확 덮칩니다. 나중에 GPT 그림으로 교체
+  function drawSnake(o, yy) {
+    const bx = sx(o.x), by = sy(yy), d = o.dir, N = 28, L = o.len * PPU, moving = o.st === "patrol" ? 1 : 0.25;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, wave = Math.sin(u * 10 - clock * 5 * moving - o.t) * 0.07 * PPU * (1 - o.raise * u);
+      const lift = o.raise * Math.pow(u, 2.3) * 0.72 * PPU, ext = o.strike * Math.pow(u, 2) * 0.95 * PPU * (1 - 0.3 * o.raise);
+      pts.push([bx - d * L * (0.5 - u) * (1 - 0.35 * o.raise) + d * ext, by - 0.05 * PPU - lift + wave - Math.sin(o.strike * Math.PI) * u * 0.1 * PPU]);
+    }
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(bx, by + 2, L * 0.5, 4, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < N; i++) {
+      const u = i / N, w = (0.03 + 0.085 * Math.min(1, u * 2.2) - 0.02 * u * u) * PPU;
+      ctx.strokeStyle = i % 4 < 2 ? "#3c6a2a" : "#4f8236"; ctx.lineWidth = w * 2;
+      ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+      ctx.strokeStyle = "#c9d68a"; ctx.lineWidth = w * 0.7; ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1] + w * 0.55); ctx.lineTo(pts[i + 1][0], pts[i + 1][1] + w * 0.55); ctx.stroke();
+      if (i % 3 === 1) { ctx.fillStyle = "#24401a"; ctx.beginPath(); ctx.ellipse(pts[i][0], pts[i][1] - w * 0.35, w * 0.55, w * 0.4, 0, 0, 7); ctx.fill(); }
+    }
+    const h = pts[N], g = pts[N - 2], ang = Math.atan2(h[1] - g[1], h[0] - g[0]), hw = 0.1 * PPU;
+    ctx.save(); ctx.translate(h[0], h[1]); ctx.rotate(ang);
+    ctx.fillStyle = "#3f7230"; ctx.beginPath(); ctx.ellipse(hw * 0.3, 0, hw * 1.35, hw * 0.85, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e8e07a"; ctx.beginPath(); ctx.ellipse(hw * 0.55, -hw * 0.25, hw * 0.3, hw * 0.24, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.fillRect(hw * 0.5, -hw * 0.45, 2, hw * 0.4);
+    const flick = o.st === "alert" ? (clock * 14) % 1 < 0.6 : (clock * 3.5 + o.t) % 1 < 0.3;
+    if (flick) {                                                            // 날름거리는 갈라진 혀
+      const tl = hw * (o.st === "alert" ? 2.6 : 1.8) * (0.6 + 0.4 * Math.sin(clock * 40));
+      ctx.strokeStyle = "#e23a3a"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(hw * 1.6, 0); ctx.lineTo(hw * 1.6 + tl * 0.7, 0); ctx.lineTo(hw * 1.6 + tl, -hw * 0.45); ctx.moveTo(hw * 1.6 + tl * 0.7, 0); ctx.lineTo(hw * 1.6 + tl, hw * 0.45); ctx.stroke();
+    }
+    ctx.restore(); ctx.restore();
+  }
   function drawOwl(o) {
     const yy = o.y + (o.dy || 0);
     if (o.kind === "spider" || o.kind === "cone") {
@@ -1278,6 +1336,7 @@
       ctx.save(); ctx.globalAlpha = pul; ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex + 17, ey + 12); ctx.lineTo(ex - 17, ey + 12); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", ex, ey + 10); ctx.restore();
     }
+    if (o.kind === "snake") { drawSnake(o, yy); return; }
     const f = FLY[o.kind], frames = SPR.fly[o.kind];
     if (!frames[0].naturalWidth) return;
     const w = f.w * PPU * (o.eagle ? 1.6 : 1);
@@ -1304,6 +1363,29 @@
     if (P.landT < 0.26 && P.landT > 0 && mode === "playing") return pick(SPR.landA[Math.min(2, Math.floor(P.landT * 12))]);   // 착지: 발 닿음 → 눌림 → 일어섬
     sqCycle = [SPR.idleA, clock * 5];                                                                                       // 서 있기: 숨쉬기와 깜빡임
     return pick(SPR.idleA[Math.floor(clock * 5) % SPR.idleA.length]);
+  }
+  // 빠르게 솟아오를 때: 다람쥐 몸을 따라 바람이 아래로 훑고 지나가는 선과 흩날리는 잎
+  function drawRiseWind() {
+    if (mode !== "playing" && mode !== "hit") return;
+    const k = clamp((P.vy - 8.5) / 9, 0, 1);
+    if (k <= 0.02) return;
+    const cx = sx(P.x), cy = sy(P.y + 0.55);
+    ctx.save(); ctx.lineCap = "round";
+    for (let i = 0; i < 22; i++) {
+      const seed = hsh(i * 3.1 + 5), ph = (clock * (2.2 + seed * 1.6) * (0.6 + k) + i * 0.173) % 1;
+      const side = (hsh(i * 7.7 + 1) - 0.5) * 2, ox = side * (0.25 + hsh(i + 9) * 0.65) * PPU;
+      const len = (0.55 + hsh(i + 2) * 0.9) * PPU * (0.6 + k * 0.8);
+      const y0 = cy - 1.3 * PPU + ph * (2.8 * PPU), x0 = cx + ox + Math.sin(ph * 6 + i) * 3;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * (0.25 + 0.5 * k);
+      ctx.strokeStyle = i % 5 === 0 ? "#dff6ff" : "#ffffff"; ctx.lineWidth = 1.2 + hsh(i + 4) * 1.6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + side * 4, y0 + len * 0.5, x0 - side * 2, y0 + len); ctx.stroke();    // 몸 바깥쪽으로 살짝 휘는 바람줄기
+    }
+    const lf = SPR.season.leaf_round;
+    if (lf && lf.naturalWidth) for (let i = 0; i < 5; i++) {                           // 바람에 휩쓸려 내려가는 잎
+      const ph = (clock * 1.6 + i * 0.2) % 1, lx = cx + (hsh(i + 30) - 0.5) * 1.6 * PPU + Math.sin(ph * 9 + i) * 8, ly = cy - 1.2 * PPU + ph * 3 * PPU, lw = 0.22 * PPU;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8 * k; ctx.save(); ctx.translate(lx, ly); ctx.rotate(ph * 8 + i); ctx.drawImage(lf, -lw / 2, -lw / 2, lw, lw * lf.naturalHeight / lf.naturalWidth); ctx.restore();
+    }
+    ctx.restore();
   }
   function drawSquirrel() {
     const im = squirrelFrame();
@@ -1461,6 +1543,7 @@
     for (const it of items) if (it.alive) drawItem(it);
     for (const o of owls) if (o.alive) drawOwl(o);
     drawSquirrel();
+    drawRiseWind();
     drawParticles();
     drawRain(dt);
     drawAmbient();
@@ -2028,7 +2111,7 @@
 
   /* 자동 점검용 읽기 전용 창구 (화면 동작 확인에 씁니다) */
   window.SkyHopper = {
-    P, platforms, items, owls, beetles, startGlide, glide: () => G, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addDrop, addIcicle,
+    P, platforms, items, owls, beetles, startGlide, glide: () => G, addOwl, addSpider, addCone, addBeetle, addItem, addHive, addSnake, addDrop, addIcicle,
     mode: () => mode,
     world: () => worldAt(P.maxY).id,
     cam: () => camY,
