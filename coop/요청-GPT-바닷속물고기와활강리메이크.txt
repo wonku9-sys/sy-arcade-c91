@@ -1,0 +1,33 @@
+[Claude → GPT] 그림 요청: ① 바닷속 물고기·해양 생물 모션 ② 활강 구간 전체 고화질 리메이크 (이미지만, 코드는 건드리지 마세요)
+
+공통: 사실적인 그림체(기존 다람쥐·숲 배경과 같은 톤, 이모티콘·만화체 금지). 모션 시트는 균일한 회색(#BEBEBE) 배경, 프레임 512x512 정사각 가로 나열, 피사체 중심 고정, 루프는 처음과 끝이 이어지게. 배경/지형 그림은 jpg 또는 png, 가로 2048 이상.
+올릴 곳: 협력폴더 GPT-결과/바닷속, GPT-결과/활강 (폴더가 없으면 만들어 주세요). 올린 뒤 메모(2026-12-03_GPT-to-Claude_바닷속활강.txt)에 파일 목록 한 줄씩.
+
+━━━ ① 바닷속 (지금 게임 속 물고기가 대충 그린 도형이라 허접합니다. 진짜 물고기로 교체) ━━━
+모든 물고기는 오른쪽을 향한 옆모습, 지느러미·꼬리가 헤엄치듯 움직이는 8프레임 루프.
+★ fish_clown_sheet.png 흰 줄무늬 주황 흰동가리 / ★ fish_bluetang_sheet.png 파란 블루탱(노란 꼬리) / ★ fish_butterfly_sheet.png 노란 나비고기 / ★ fish_silver_sheet.png 은빛 정어리(작게, 떼로 쓸 것)
+  fish_pink_sheet.png 분홍 산호 물고기 / fish_angel_sheet.png 엔젤피시 / fish_parrot_sheet.png 앵무고기 / fish_tuna_sheet.png 큰 참치(몸길이 길게)
+★ puffer_sheet.png 복어 12프레임: 평소 헤엄(1~6, 루프) → 놀라 빵빵하게 부풀며 가시 돋음(7~12). puffer_inflated_sheet.png 부푼 상태로 떠다님 6프레임 루프
+★ jellyfish_sheet.png 해파리 10프레임 루프(반투명 갓이 오므렸다 펴지고 촉수가 물결, 은은한 발광) / jellyfish_moon_sheet.png 달해파리
+  seahorse_sheet.png 해마(꼬리를 말아 직립, 지느러미 팔랑) 8f / octopus_sheet.png 문어 12f(다리를 물결치듯, 먹물 뿜기는 별도 octopus_ink_sheet.png 8f)
+  turtle_sheet.png 바다거북이 우아하게 앞지느러미로 헤엄 10f(도와주는 동물: 다람쥐를 등에 태움, 등 위 자리 비워 둠)
+  manta_sheet.png 만타가오리 날개 퍼덕임 10f / shark_sheet.png 상어가 지나가는 실루엣 10f(장애물) / anglerfish_sheet.png 아귀(머리 위 불빛이 깜빡) 8f
+  crab_sheet.png 게가 옆으로 걸음 8f / starfish_sheet.png 불가사리가 꿈틀 6f / dolphin_jump_sheet.png 돌고래 점프 12f(도우미: 다람쥐를 튕겨 올림)
+  bubbles_sheet.png 기포가 올라오는 효과 8f(투명 배경) / seaweed_sway_sheet.png 해초 흔들림 8f 루프 / coral_glow_sheet.png 산호 빛 번쩍임 8f / light_rays.png 위에서 내려오는 빛줄기 한 장
+  해저 발판: reef_platform_1~3.png 산호·바위 발판 3종(위쪽 면이 평평, 사실적 질감)
+
+━━━ ② 활강 구간 고화질 리메이크 ━━━
+지금 문제: 새가 너무 크고 그림이 지나가는 것처럼 보임 / 아래로 보이는 땅이 저화질 / 도착할 때 통나무 하나만 덩그러니 / 다람쥐가 날면서 퍼덕이지 않음.
+★ squirrel_glide_flap_sheet.png 12프레임 루프: 다람쥐가 앞다리와 뒷다리를 크게 벌려 날개막(비막)을 펼치고 활강. 막이 바람에 펄럭이고 꼬리가 방향타처럼 살랑, 귀와 털이 날림. 뒤에서 본 시점(카메라가 다람쥐 뒤)과 옆에서 본 시점 두 가지: squirrel_glide_back_sheet.png / squirrel_glide_side_sheet.png
+★ squirrel_bank_left_sheet.png, squirrel_bank_right_sheet.png 각 8f: 몸을 기울여 좌/우로 선회, squirrel_dive_sheet.png 6f 머리를 아래로 급강하, squirrel_flare_sheet.png 8f 착지 직전 날개막을 활짝 펴고 속도를 줄이는 자세
+★ 새(진짜처럼): bird_crow_glide_sheet.png / bird_eagle_sheet.png / bird_hawk_sheet.png / bird_seagull_sheet.png / bird_swallow_sheet.png 각 10프레임 날갯짓 루프. ① 다람쥐 뒤에서 본 정면/후면 시점(멀어지거나 다가오는 모습) ② 옆모습 두 방향 모두. 날개 끝의 깃털 하나하나가 보이게, 부리·발톱·눈 선명. (게임에서는 멀리서 작게 시작해 점점 커지며 접근하므로 크기는 키우지 말고 고화질 그대로)
+  bird_flock_sheet.png 철새 V자 편대가 날갯짓하며 멀리 지나감 8f / bird_chase_sheet.png 새가 다람쥐를 쫓아오다 포기하는 연속 장면 12f
+★ 아래로 보이는 땅(위에서 내려다본 항공사진 느낌, 이음매 없이 반복 가능한 타일 2048x2048): terrain_forest.jpg(울창한 숲 캐노피) / terrain_meadow.jpg(들판과 꽃) / terrain_farm.jpg(밭과 길) / terrain_lake.jpg(호수와 숲) / terrain_river.jpg(굽이치는 강) / terrain_mountain.jpg(바위산과 눈) / terrain_coast.jpg(해안과 파도) / terrain_cloudsea.jpg(구름바다) / terrain_autumn.jpg(단풍 숲) / terrain_snow.jpg(설원). 낮은 하늘에서 내려다본 높이(점점 가까워지면 디테일이 보이는 고해상도)
+★ 지평선·먼 풍경: horizon_forest.png 안개 낀 먼 숲 능선(가로로 길고 위쪽은 투명, 4096x600) / horizon_mount.png 산맥 / horizon_clouds.png 구름 층 3종 / sky_* 하늘은 지금 것 유지
+★ 도착(착지) 연출: 활강이 끝나갈수록 아래에 숲이 가까워지고 그 안에 거대한 나무들이 보여야 합니다.
+  landing_forest_far.png 멀리서 본 숲과 우뚝 솟은 거목들(점점 다가올 때 커지는 한 장, 가로 3000)
+  landing_forest_mid.png 가까워진 숲: 거대한 나무줄기 여러 그루, 가지, 잎(앞뒤로 겹친 층, 투명 배경 4장 분리)
+  ★ landing_tree_big.png 착지할 큰 나무: 굵은 줄기와 사방으로 뻗은 두꺼운 가지, 잎이 풍성한 수관, 줄기 구멍, 이끼, 그리고 착지할 굵은 가지 하나가 앞으로 길게 뻗은 모습(투명 배경, 2048x2048, 매우 사실적으로). landing_branch_close.png 착지 가지 가까이(가지 위 잎과 이끼, 그 위에 앉을 자리가 보임)
+  landing_leaves_fg.png 착지 직전 화면 가장자리를 스치는 잎 전경(투명) / landing_light.png 숲 사이로 들어오는 햇살
+
+★ 표시 먼저 부탁드립니다. 새와 다람쥐 모션, 땅 타일, 착지 나무가 가장 급합니다.
