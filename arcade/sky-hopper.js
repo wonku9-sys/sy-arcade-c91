@@ -1010,18 +1010,17 @@
       const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_oak"];
       const bx = LY.xs[ti] + side * LY.half * 0.8, len = 0.5 + hsh(id + 3) * 0.45, sw = Math.sin(clock * 1.3 + id) * 0.04 * (1 + gustNow() * 5);
       const x0 = sx(bx), y0 = sy(hy), x1 = x0 + side * len * PPU, y1 = y0 - (0.18 + hsh(id + 4) * 0.2) * PPU;
-      ctx.save();
-      ctx.strokeStyle = season === "winter" ? "#5a4636" : "#5e4228"; ctx.lineWidth = 0.09 * PPU; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 2, x1, y1); ctx.stroke();
-      const n = season === "winter" ? 3 : 6;
-      ctx.globalAlpha = 0.82; ctx.shadowColor = "rgba(20,30,10,0.45)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2.5;   // 잎 아래 은은한 그림자로 입체감
-      for (let i = 0; i < n; i++) {
-        const img = SPR.season[set[Math.floor(hsh(id + 10 + i) * set.length)]];
-        if (!img || !img.naturalWidth) continue;
-        const f = (i + 1) / n, lx = lerp(x0, x1, f) + (hsh(id + 20 + i) - 0.5) * 0.3 * PPU, ly = lerp(y0, y1, f) + (hsh(id + 30 + i) - 0.5) * 0.35 * PPU + 3;
-        const h = (0.26 + hsh(id + 40 + i) * 0.12) * PPU, w = h * img.naturalWidth / img.naturalHeight;
-        ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(clock * (0.8 + hsh(id + 60 + i) * 0.5) + id * 0.7 + i * 0.9) * (0.09 + gustNow() * 0.16) + Math.sin(clock * 0.37 + id + i) * 0.05 + (hsh(id + 50 + i) - 0.5) * 1.6 + sw);   // 천천히 살랑(주파수는 고정, 돌풍엔 흔들림 폭만 부드럽게 커짐)
-        ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+      {
+        const kindT = len > 0.72 ? "long" : "short", g = gustNow(), sheet = LEAFM[`twig_${season}_${kindT}_${g > 0.3 ? "gust" : "breeze"}`];
+        if (sheet && sheet.naturalWidth) {                                                  // 사실적인 잎 가지: 미풍엔 살랑, 돌풍엔 크게 휘날림
+          const nF = g > 0.3 ? 6 : 8, f = Math.floor((clock * (g > 0.3 ? 7 : 3.2 + hsh(id + 5) * 1.2) + hsh(id + 6) * 8) % nF), fw = sheet.naturalWidth / nF, dw = (kindT === "long" ? 2.3 : 1.7) * PPU;
+          ctx.save(); ctx.globalAlpha = 0.96; ctx.shadowColor = "rgba(20,30,10,0.4)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+          ctx.translate(x0, y0 - (hsh(id + 7) * 0.15) * PPU); if (side < 0) ctx.scale(-1, 1);
+          ctx.drawImage(sheet, f * fw, 0, fw, sheet.naturalHeight, -dw * 0.078, -dw / 2, dw, dw); ctx.restore();
+        } else {
+          ctx.strokeStyle = season === "winter" ? "#5a4636" : "#5e4228"; ctx.lineWidth = 0.09 * PPU; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 + 2, x1, y1); ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -1288,6 +1287,11 @@
       ctx.beginPath(); ctx.ellipse(Math.sin(ph) * 3, y, w, w * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.restore();
+  }
+  const LEAFM = {};                                                        // GPT 사실적 잎 모션 시트 (프레임 256px 가로 나열)
+  for (const se of ["spring", "summer", "autumn", "winter"]) {
+    for (const sz of ["short", "long"]) for (const m of ["breeze", "gust"]) LEAFM[`twig_${se}_${sz}_${m}`] = loadImg(`leaf/twig_${se}_${sz}_${m}.png`);
+    for (const v of [1, 2, 3]) LEAFM[`fall_${se}_0${v}`] = loadImg(`leaf/fall_${se}_0${v}.png`);
   }
   const ANIM = { sloth: loadImg("anim/sloth_sheet.png"), flower: loadImg("anim/flower_bloom_sheet.png"), koala: loadImg("anim/koala_sheet.png"), frog: loadImg("anim/frog_sheet.png") };     // GPT 모션 시트(프레임 256px 가로 나열)
   function animFrame(im, n, f, cx, cy, w, flip) {                         // 시트에서 f번째 프레임을 가운데 기준으로 그립니다
@@ -1639,6 +1643,12 @@
     for (let i = 0; i < 9; i++) {
       const sp = 0.05 + hsh(i * 2.3) * 0.05, ph = (lifeT * sp + hsh(i) * 7) % 1;
       const x = ((hsh(i + 40) * W + ph * 90 + Math.sin(clock * 1.4 + i * 3) * 30 + gustX * (0.4 + hsh(i + 3))) % (W + 80) + W + 80) % (W + 80) - 40, y = ph * (H + 60) - 30;
+      const fs = LEAFM[`fall_${season}_0${1 + i % 3}`];
+      if (fs && fs.naturalWidth) {                                                         // 팔랑이며 뒤집히는 사실적인 낙엽 모션
+        const fw = fs.naturalWidth / 8, f = Math.floor((lifeT * (4 + hsh(i) * 2) + i * 3) % 8), lw = (0.42 + hsh(i + 8) * 0.2) * PPU;
+        ctx.globalAlpha = 0.95; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(lifeT * 1.2 + i) * 0.5); ctx.drawImage(fs, f * fw, 0, fw, fs.naturalHeight, -lw / 2, -lw / 2, lw, lw); ctx.restore();
+        continue;
+      }
       const im = SPR.season[set[i % set.length]]; if (!im || !im.naturalWidth) continue;
       const lw = (0.2 + hsh(i + 8) * 0.14) * PPU;
       ctx.globalAlpha = 0.85; ctx.save(); ctx.translate(x, y); ctx.rotate(clock * (0.8 + hsh(i) * 1.5) + i); ctx.scale(Math.cos(clock * 2 + i), 1); ctx.drawImage(im, -lw / 2, -lw / 2, lw, lw * im.naturalHeight / im.naturalWidth); ctx.restore();
