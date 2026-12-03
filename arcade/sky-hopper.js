@@ -2159,7 +2159,7 @@
     held.clear(); keyDir = touchDir = 0; glidePointer = null; lastWorld = "forest"; storyN = 0; homeDone = false;
   }
 
-  let cpY = 0;                                                            // 체크포인트 높이(100m마다 저장)
+  let cpY = read("cp", 0);                                                            // 체크포인트 높이(100m마다 저장)
   function startGame(resume) {
     unlockAudio();
     let kind = $("character-select").value;
@@ -2199,7 +2199,7 @@
     if (mode === "paused") togglePause();
     else if (mode === "home") { mode = "playing"; screen("playing"); }
     else if (mode === "over") startGame(cpY >= 100);
-    else if (mode === "intro") startGame();
+    else if (mode === "intro") startGame(cpY >= 100);
   }
 
   function gameOver(reason) {
@@ -2223,7 +2223,7 @@
     if (alt >= target && readStr("dailyDay", "") === todayKey()) info.push("오늘의 목표 달성!");
     screen("over", "게임 종료", info.join(" · "), cpY >= 100 ? `체크포인트 ${cpY}m에서 이어하기 (스페이스)` : "한 판 더 (스페이스)");
     let rb = $("restart");
-    if (!rb) { rb = document.createElement("button"); rb.id = "restart"; rb.type = "button"; rb.textContent = "처음부터"; rb.style.cssText = "margin-top:8px;opacity:.85"; rb.addEventListener("click", () => { cpY = 0; startGame(false); }); $("action").after(rb); }
+    if (!rb) { rb = document.createElement("button"); rb.id = "restart"; rb.type = "button"; rb.textContent = "처음부터"; rb.style.cssText = "margin-top:8px;opacity:.85"; rb.addEventListener("click", () => { cpY = 0; save("cp", 0); startGame(false); }); $("action").after(rb); }
     rb.hidden = cpY < 100;
     $("pause").disabled = true;
     updateHud();
@@ -2233,7 +2233,7 @@
     const m = Math.floor(P.maxY / 100);
     if (m > P.milestone) {
       P.milestone = m;
-      if (m >= 1) { cpY = Math.max(cpY, m * 100); banner(`체크포인트 ${m * 100}m 통과!`, "#ffe08a"); sfx("bell", 0.8); sfx("check", 0.5) || tone(880, 0.12, "triangle", 1320); } 
+      if (m >= 1) { cpY = Math.max(cpY, m * 100); save("cp", cpY); banner(`체크포인트 ${m * 100}m 통과!`, "#ffe08a"); sfx("bell", 0.8); sfx("check", 0.5) || tone(880, 0.12, "triangle", 1320); } 
     }
   }
 
@@ -2275,8 +2275,8 @@
     const L = GL_LEN, O = G.obj, push = o => { o.sk = 1; o.alive = true; O.push(o); };
     let z = 700;
     const acornRow = zz => { const cx = rand(-170, 170), cy = rand(-440, -200); for (let i = 0; i < 6; i++) O.push({ type: i === 3 ? "fruit" : "acorn", fk: FRUIT_KEYS[0], x: clamp(cx + Math.sin(i * 0.8) * 90, -230, 230), y: clamp(cy + Math.cos(i * 0.8) * 40, -470, -110), z: zz + i * 95, alive: true }); };
-    push({ sk: 1, type: "tower", name: "N서울타워", x: -175, h: 640, w: 36, z: L * 0.3, len: 60, kind: "namsan" });
-    push({ sk: 1, type: "tower", name: "롯데월드타워", x: 160, h: 880, w: 56, z: L * 0.42, len: 90, kind: "lotte" });
+    push({ sk: 1, type: "tower", name: "서울 전망 타워", x: -175, h: 640, w: 36, z: L * 0.3, len: 60, kind: "namsan" });
+    push({ sk: 1, type: "tower", name: "서울 초고층 타워", x: 160, h: 880, w: 56, z: L * 0.42, len: 90, kind: "lotte" });
     while (z < L - 900) {
       const u = z / L, r = Math.random();
       if (u < 0.5) {                                                 // 도심
@@ -3038,6 +3038,11 @@
   setSkin(charSelect.value === "pilot" && read("bestAlt") >= CHAR_UNLOCK ? "pilot" : "explorer");
   resetWorld();
   renderBadges();
-  screen("intro", "다람쥐의 별빛 점프", introText(), "시작");
+  screen("intro", "다람쥐의 별빛 점프", introText(), cpY >= 100 ? `이어하기 (체크포인트 ${cpY}m)` : "시작");
+  if (cpY >= 100) {                                                        // 저장된 진행이 있으면 이어하기와 처음부터를 고르게 함
+    let rb0 = $("restart");
+    if (!rb0) { rb0 = document.createElement("button"); rb0.id = "restart"; rb0.type = "button"; rb0.textContent = "처음부터"; rb0.style.cssText = "margin-top:8px;opacity:.85"; rb0.addEventListener("click", () => { cpY = 0; save("cp", 0); startGame(false); }); $("action").after(rb0); }
+    rb0.hidden = false;
+  }
   requestAnimationFrame(frame);
 })();

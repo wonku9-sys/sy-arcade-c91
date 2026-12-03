@@ -1,0 +1,161 @@
+SKY HOPPER 자산 점검표 (게임이 실제로 불러오는 파일, 2026-12-04 자동 추출)
+
+규칙: 각 묶음마다 "제작 도구 / 제작 날짜 / 프롬프트·요청서 위치 / 참고한 원본 / 이용 권한"을 채워야 앱스토어 제출 가능. 빈칸은 미확인입니다.
+
+## art/towers/anim  (4개)
+- 알려진 출처: 동식물 모션(GPT — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/anim/flower_bloom_sheet.png
+  - art/towers/anim/frog_sheet.png
+  - art/towers/anim/koala_sheet.png
+  - art/towers/anim/sloth_sheet.png
+
+## art/towers/bg  (9개)
+- 알려진 출처: 배경(Gemini 원본에서 줄임 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/bg/night.jpg
+  - art/towers/bg/stage1.jpg
+  - art/towers/bg/stage3.jpg
+  - art/towers/bg/stage6.jpg
+  - art/towers/bg/stage8.jpg
+  - art/towers/bg/world_cloud.jpg
+  - … 외 3개
+
+## art/towers/foe  (6개)
+- 알려진 출처: 적 그림(거미·솔방울·딱정벌레·애벌레·달팽이·요정 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/foe/beetle.png
+  - art/towers/foe/cone.png
+  - art/towers/foe/fairy.png
+  - art/towers/foe/snail.png
+  - art/towers/foe/spider.png
+  - art/towers/foe/worm.png
+
+## art/towers/foe_anim  (48개)
+- 알려진 출처: 적 걷기 프레임 (거미·딱정벌레·애벌레·달팽이 — 제작도구 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/foe_anim/bat_1.png
+  - art/towers/foe_anim/bat_2.png
+  - art/towers/foe_anim/bat_3.png
+  - art/towers/foe_anim/bat_4.png
+  - art/towers/foe_anim/bat_5.png
+  - art/towers/foe_anim/bat_6.png
+  - … 외 42개
+
+## art/towers/glide  (29개)
+- 알려진 출처: 활강 소재 (Gemini 소재 + GPT 하늘·행글라이더 컷아웃 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/glide/acorn.png
+  - art/towers/glide/apple.png
+  - art/towers/glide/balloon.png
+  - art/towers/glide/balloon2.png
+  - art/towers/glide/chute.png
+  - art/towers/glide/crow.png
+  - … 외 23개
+
+## art/towers/item  (3개)
+- 알려진 출처: 아이템(도토리·열매 등 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/item/gold.png
+  - art/towers/item/shield.png
+  - art/towers/item/wings.png
+
+## art/towers/leaf  (28개)
+- 알려진 출처: 낙엽·잎 모션 (GPT 사실적 잎 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/leaf/fall_autumn_01.png
+  - art/towers/leaf/fall_autumn_02.png
+  - art/towers/leaf/fall_autumn_03.png
+  - art/towers/leaf/fall_spring_01.png
+  - art/towers/leaf/fall_spring_02.png
+  - art/towers/leaf/fall_spring_03.png
+  - … 외 22개
+
+## art/towers/nature  (24개)
+- 알려진 출처: 자연 소재(꽃·나뭇잎 등 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/nature/apple.png
+  - art/towers/nature/blueberry.png
+  - art/towers/nature/cherry.png
+  - art/towers/nature/chestnut.png
+  - art/towers/nature/drop_fall.png
+  - art/towers/nature/drop_leaf.png
+  - … 외 18개
+
+## art/towers/season  (12개)
+- 알려진 출처: 계절 효과 (낙엽·벚꽃 등 — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/season/ginkgo.png
+  - art/towers/season/leaf_maple_green.png
+  - art/towers/season/leaf_oak.png
+  - art/towers/season/leaf_round.png
+  - art/towers/season/maple_orange.png
+  - art/towers/season/maple_red.png
+  - … 외 6개
+
+## art/towers/squirrel2  (42개)
+- 알려진 출처: 주인공 다람쥐 동작 시트 (GPT·Gemini 혼합, 사용자 제공 참고 그림 기반 — 제작도구·원본 출처 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/squirrel2/fall.png
+  - art/towers/squirrel2/hitA1.png
+  - art/towers/squirrel2/hitA2.png
+  - art/towers/squirrel2/hitA3.png
+  - art/towers/squirrel2/idle.png
+  - art/towers/squirrel2/idleA1.png
+  - … 외 36개
+
+## art/towers/tree  (5개)
+- 알려진 출처: 나무 그림 (확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/tree/branch_crumble.png
+  - art/towers/tree/branch_ice.png
+  - art/towers/tree/branch_normal.png
+  - art/towers/tree/branch_spring.png
+  - art/towers/tree/trunk_bark.jpg
+
+## art/towers/tree2  (20개)
+- 알려진 출처: 나무 그림 2차 (GPT — 확인 필요)
+- 제작 도구: ______  제작 날짜: ______  요청서/프롬프트: ______
+- 참고한 원본(사용자 제공 그림이면 그 출처): ______
+- 제3자 작품과 닮았는지 검토: [ ] 완료
+- 이용 권한(약관 확인): [ ] 완료
+  - art/towers/tree2/crumble_1.png
+  - art/towers/tree2/crumble_2.png
+  - art/towers/tree2/crumble_3.png
+  - art/towers/tree2/crumble_4.png
+  - art/towers/tree2/ice_1.png
+  - art/towers/tree2/ice_2.png
+  - … 외 14개
