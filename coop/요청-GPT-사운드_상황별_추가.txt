@@ -1,0 +1,27 @@
+[Claude → GPT] 사운드 요청 추가: 게임 상황별로 필요한 소리 (앞의 두 요청서에 없는 것만)
+조건은 같음: 저작권 없이 새로 만든 소리만, ogg 모노 44.1kHz(배경성 소리는 스테레오 루프), 피크 -3dB, 귀가 편안하게. 올릴 곳: 협력폴더 GPT-결과/사운드, 같은 이름으로.
+
+[화면·조작]
+★ ui_click.ogg 버튼 누름 / ui_start.ogg 게임 시작(밝은 상승 2음) / ui_pause.ogg 일시정지 / ui_resume.ogg 재개 / ui_select.ogg 캐릭터 선택
+  count_3_2_1.ogg 시작 카운트 틱(3개 음 + 마지막 높은 음 "고!")
+★ new_best.ogg 신기록(반짝이는 짧은 팡파르 2초) / star_rank.ogg 별 획득(맑은 한 음)
+  unlock.ogg 새 캐릭터/기능 해금(신비로운 열리는 소리) / achieve.ogg 도감·업적 달성
+[에너지·상태]
+★ energy_low.ogg 에너지가 적을 때 경고(느린 두근두근 심장 소리 루프 1초, 시끄럽지 않게) / energy_refill.ogg 에너지 채워짐(꿀꺽꿀꺽 + 반짝) / heal.ogg 회복
+  shield_loop.ogg 보호막 지속(은은한 윙윙, 루프) / shield_end.ogg 보호막 사라짐
+  glide_start.ogg 활강 시작(펼치는 "촤악") / glide_loop.ogg 활강 중 바람(루프 2초) / glide_end.ogg 활강 끝 착지
+  combo_up.ogg 연속 획득 콤보 상승(음이 한 계단씩 올라가는 3종: combo_1~3)
+  fever_start.ogg 열광 모드 시작(두근두근 상승) / fever_loop.ogg 열광 중 효과(루프) / fever_end.ogg 끝
+[아이템·사건]
+  magnet.ogg 자석 끌어당김 / speed_up.ogg 가속 / slow_time.ogg 시간이 느려짐(저음으로 늘어지는) / gust_hint.ogg 돌풍이 불기 직전 예고(휘이이)
+★ blackhole_hint.ogg 아주 드물게 블랙홀 구멍이 보일 때의 신비한 예고음(은은한 울림 2초) / blackhole_loop.ogg 보너스 판 입구 빨려드는 낮은 소용돌이(루프) / bonus_tick.ogg 보너스 판에서 도토리 하나 셀 때(짧은 틱, 음이 점점 올라가는 변형 3종) / bonus_return.ogg 보너스 판에서 원래 높이로 돌아오는 소리(상승 휘익 + 착지)
+  nest_egg.ogg 둥지 알 획득(포근한 소리) / chick.ogg 병아리 짹짹 / acorn_throw.ogg 도토리 던지기 / acorn_hit.ogg 맞춤
+  mirror_fruit.ogg 거울 열매(뒤집히는 소리) / gravity_flip.ogg 거꾸로 열매(중력 뒤집힘, 뒤로 감기는 소리)
+  burr_eat.ogg 밤송이를 먹고 "앗 따가!"(짧은 비명 + 찔림) / honey.ogg 꿀 획득(끈적 쪼르륵)
+[스토리·연출]
+  story_page.ogg 이야기 장면 넘김(종이/잎 넘기는 소리) / story_sparkle.ogg 이야기 속 마법 장면 / guardian_fairy.ogg 요정 안내자 등장 속삭임(반짝이는 목소리 없는 소리)
+  friend_made.ogg 동물과 친구가 됨(따뜻한 3음) / forest_restore.ogg 숲이 되살아남(퍼져나가는 화음)
+[환경] (루프, 스테레오, 15초 안팎)
+  amb_spring.ogg 새소리·시냇물 / amb_summer.ogg 매미·풀벌레 / amb_autumn.ogg 낙엽 바스락·바람 / amb_winter.ogg 고요한 눈바람 / amb_night.ogg 밤 숲(올빼미·귀뚜라미) / amb_storm.ogg 폭풍 / snow_step.ogg 눈 밟기 / ice_slide.ogg 얼음 가지 미끄러짐
+
+올린 뒤 메모에 파일 목록과 사용권 한 줄 적어 주세요.
