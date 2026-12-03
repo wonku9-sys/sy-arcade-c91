@@ -225,6 +225,10 @@
   function addSpider(y) {
     owls.push({ kind: "spider", x: Math.random() < 0.5 ? -1.15 : 1.15, y, base: y, vx: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.42, hy: 0.55, alive: true });
   }
+  function addTrunkBug() {                                             // 나무 기둥에 붙어 오르내리는 딱정벌레/사슴벌레
+    const stag = Math.random() < 0.4, tx = TRUNK_X[(Math.random() * 3) | 0], up = Math.random() < 0.5;
+    owls.push({ kind: "trunkbug", stag, x: tx + rand(-0.18, 0.18), bx: tx, y: camY + VIEW_H * 0.85, vx: 0, vy: up ? rand(0.5, 0.9) : -rand(0.5, 0.9), t: rand(0, 6), t2: 0, dy: 0, hx: stag ? 0.42 : 0.34, hy: stag ? 0.42 : 0.34, alive: true });
+  }
   function addPoop(b) {                                                // 새가 위에서 똥을 떨어뜨립니다
     owls.push({ kind: "poop", x: b.x, y: b.y - 0.2, vx: 0, vy: -1, t: rand(0, 6), t2: 0, dy: 0, hx: 0.22, hy: 0.28, alive: true });
   }
@@ -612,8 +616,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, burr: 22, poop: 5, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "burr" ? "밤송이" : f.kind === "poop" ? "새똥" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, burr: 22, poop: 5, trunkbug: 16, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "burr" ? "밤송이" : f.kind === "poop" ? "새똥" : f.kind === "trunkbug" ? (f.stag ? "사슴벌레" : "딱정벌레") : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -730,8 +734,9 @@
     }
   }
 
-  let dropT = 2, iceT = 3, burrT = 6;
+  let dropT = 2, iceT = 3, burrT = 6, bugT = 4;
   function updateOwls(dt) {
+    if (worldAt(P.maxY).id === "forest" && mode === "playing") { bugT -= dt; if (bugT <= 0) { addTrunkBug(); bugT = rand(6, 11); } }     // 기둥 곤충
     if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "autumn" && mode === "playing") { burrT -= dt; if (burrT <= 0) { addBurr(); burrT = rand(5, 9); } }     // 가을: 밤송이가 떨어집니다
     if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "winter" && mode === "playing") { iceT -= dt; if (iceT <= 0) { addIcicle(); iceT = rand(4, 7); } }     // 겨울: 고드름이 떨어집니다
     if (weather.storm && mode === "playing") { dropT -= dt; if (dropT <= 0) { addDrop(); dropT = rand(0.9, 1.7); } }
@@ -739,6 +744,7 @@
       const o = owls[i];
       o.t2 += dt;
       if (o.kind === "cone") { o.vy -= 7 * dt; o.y += o.vy * dt; }
+      else if (o.kind === "trunkbug") { o.y += o.vy * dt; o.t2 += dt; o.x = o.bx + Math.sin(o.t2 * 2.2 + o.t) * 0.1; if (o.t2 > 2.5 && Math.random() < dt * 0.5) { o.vy = -o.vy; o.t2 = 0; } }
       else if (o.kind === "poop") { o.vy -= 9 * dt; o.y += o.vy * dt; o.t2 += dt; }
       else if (o.kind === "burr") { o.vy -= 7.5 * dt; o.y += o.vy * dt; o.x += o.vx * dt; o.t2 += dt; }
       else if (o.kind === "spider") { o.dy = Math.sin(o.t2 * 1.3 + o.t) * 0.75; }
@@ -1476,6 +1482,20 @@
       const ex = o.x < 0 ? 22 : W - 22, ey = sy(yy), pul = 0.6 + 0.4 * Math.sin(clock * 14);
       ctx.save(); ctx.globalAlpha = pul; ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex + 17, ey + 12); ctx.lineTo(ex - 17, ey + 12); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", ex, ey + 10); ctx.restore();
+    }
+    if (o.kind === "trunkbug") {                                          // 기둥에 붙어 다리를 움직이며 기어감(머리가 가는 쪽)
+      const wf = SPR.walk.beetle; if (!wf || !wf[0].naturalWidth) return;
+      const w = (o.stag ? 1.25 : 0.95) * PPU;
+      ctx.save(); ctx.translate(sx(o.x), sy(yy)); ctx.rotate(o.vy > 0 ? Math.PI / 2 : -Math.PI / 2);
+      if (o.stag) ctx.filter = "brightness(0.5) saturate(1.4)";
+      drawBlend(wf, clock * WALK_FPS.beetle + o.t, im => { const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -w / 2, -h / 2, w, h); });
+      ctx.filter = "none";
+      if (o.stag) {                                                       // 사슴벌레의 큰 집게턱
+        ctx.strokeStyle = "#2a1608"; ctx.lineWidth = 5; ctx.lineCap = "round";
+        const open = Math.sin(clock * 5 + o.t) * 0.12;
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-w / 2 + 4, sd * 0.07 * PPU); ctx.quadraticCurveTo(-w / 2 - 0.3 * PPU, sd * (0.28 + open) * PPU, -w / 2 - 0.1 * PPU, sd * (0.04) * PPU); ctx.stroke(); }
+      }
+      ctx.restore(); return;
     }
     if (o.kind === "poop") {
       const cx = sx(o.x), cy = sy(yy), r = 0.14 * PPU;

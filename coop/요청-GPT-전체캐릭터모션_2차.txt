@@ -1,0 +1,40 @@
+[Claude → GPT] 등장 캐릭터 전체 모션 시트 요청 (이미지만, 코드는 건드리지 마세요)
+
+공통 규칙: 균일한 회색(#BEBEBE) 배경 단색 / 그림자 없음 / 프레임 512x512 정사각, 가로로 나열한 시트 1장당 동물 1종 동작 1개 / 사실적 숲 동물 그림체(이모티콘·만화체 금지) / 피사체 중심 고정, 루프 표시된 것은 처음과 끝이 이어지게.
+파일명은 아래 이름 그대로, 협력폴더 GPT-결과/전체모션 에 올려 주세요. 먼저 ★ 표시부터 해 주시면 됩니다.
+
+[날아다니는 적] (모두 오른쪽을 향한 옆모습, 루프)
+★ crow_fly_sheet.png 8f 까마귀 날갯짓 + 꼬리 깃 흔들림. 별도: crow_poop_sheet.png 6f 까마귀가 아래를 내려다보고 배를 움찔하며 똥을 떨어뜨리는 동작(루프 아님)
+★ owl_fly_sheet.png 8f 올빼미 느린 큰 날갯짓, 머리는 정면을 응시
+  bat_fly_sheet.png 8f 박쥐 불규칙 퍼덕임
+★ wasp_fly_sheet.png 8f 말벌 날개가 빠르게 떨리고 침이 앞을 향함 / wasp_swarm_sheet.png 8f 벌통에서 나온 벌 떼가 흩어졌다 모이는 연속 동작
+  woodpecker_peck_sheet.png 10f 나무 구멍에서 딱따구리가 머리를 내밀고 쪼는 깜짝쇼(구멍 안 → 쑥 나옴 → 쪼기 3번 → 쏙 들어감)
+
+[기어 다니는 적]
+★ trunk_beetle_sheet.png 8f 딱정벌레가 나무 기둥을 머리가 위쪽을 향해 기어오르는 동작(다리 6개가 번갈아 움직임, 더듬이 까딱, 루프)
+★ stag_beetle_sheet.png 8f 사슴벌레(큰 집게턱)가 기둥을 기어오르는 동작, 집게를 벌렸다 오므림(루프). stag_beetle_threat_sheet.png 6f 집게턱을 크게 벌리고 위협 자세
+  caterpillar_sheet.png 8f 애벌레가 몸을 물결처럼 오므렸다 폈다 기어감(옆모습, 루프)
+  snail_sheet.png 8f 달팽이 몸이 늘었다 줄었다, 더듬이 까딱(루프)
+★ snake_branch_sheet.png 12f 뱀이 가지를 따라 미끄러지며 혀를 낼름(루프) / snake_strike_sheet.png 8f 몸을 S자로 말았다가 머리를 앞으로 확 내미는 공격
+★ spider_drop_sheet.png 8f 거미가 줄을 타고 내려오며 다리를 움직임(루프) / spider_walk_sheet.png 8f 거미 걷기
+  frog_jump_sheet.png 10f 청개구리가 웅크림 → 뛰어오름 → 착지 (frog_sheet 와 별도로, 루프 아님)
+  chameleon_sheet.png 12f 카멜레온이 가지를 걷고 눈이 따로 굴러가며 혀를 쭉 내미는 동작
+
+[도와주는 동물] (오른쪽을 향함)
+★ toucan_carry_sheet.png 8f 큰부리새가 다람쥐를 태우고 위로 힘차게 날갯짓(다람쥐 없이 새만, 등 위에 앉을 자리 비워 둠, 루프)
+★ monkey_swing_sheet.png 10f 원숭이가 덩굴을 잡고 흔들려 다람쥐를 위로 올려 주는 동작(원숭이만)
+  koala_hug_sheet.png 8f 코알라가 가지에서 두 팔을 벌려 다람쥐를 안아 올려 주는 동작
+  squirrel_friend_sheet.png 8f 청설모 친구가 반갑게 손 흔들며 뛰어다님(루프) / flying_squirrel_glide_sheet.png 8f 하늘다람쥐가 날개막을 펴고 활공(루프)
+★ fairy_flap_sheet.png 8f 요정 날갯짓(루프) / fairy_wish_sheet.png 10f 요정이 요술봉을 휘두르자 반짝이가 퍼지는 소원 장면
+
+[다람쥐(주인공) 추가 동작] (기존 그림과 같은 캐릭터)
+★ squirrel_twirl_sheet.png 8f, squirrel_rocket_sheet.png 6f (지난번 요청서 참조)
+  squirrel_hurt_sheet.png 6f 맞고 깜짝 놀라 눈이 커지고 털이 곤두서는 동작
+  squirrel_eat_sheet.png 8f 도토리를 두 손으로 들고 오물오물 먹는 동작(루프)
+  squirrel_cheer_sheet.png 8f 신나서 양팔을 번쩍 들고 폴짝폴짝(체크포인트/성공 연출)
+  squirrel_sleep_sheet.png 8f 졸다가 꾸벅(대기 화면)
+
+[식물] (루프)
+  flower_sway_sheet.png 8f 꽃이 바람에 살랑살랑 / vine_sway_sheet.png 8f 늘어진 덩굴이 흔들림 / mushroom_pop_sheet.png 8f 버섯이 톡 튀어 오르고 포자가 퍼짐 / thorn_bush_sheet.png 8f 가시덤불이 바람에 흔들리며 가시가 번득임 / acorn_shine_sheet.png 8f 도토리가 반짝이며 살짝 흔들림 / chestnut_burr_fall_sheet.png 8f 밤송이가 회전하며 떨어짐 / bird_poop_splat_sheet.png 8f 새똥이 화면에 튀어 흘러내리는 효과(투명 배경이면 더 좋음)
+
+올린 뒤에는 메모(2026-12-03_GPT-to-Claude_전체모션.txt)에 어떤 시트가 올라갔는지 한 줄씩 적어 주세요.
