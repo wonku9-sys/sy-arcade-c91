@@ -2122,10 +2122,33 @@
     return streak;
   }
 
+  /* ---- 이야기: 폭풍에 날려 온 아기 다람쥐가 가족이 있는 큰 나무 집으로 돌아가는 여행 ---- */
+  const HOME_ALT = 2000;
+  const STORY = [
+    [150, "바람 속에서 엄마의 자장가가 들려오는 것 같아요."],
+    [500, "아빠가 만들어 주던 도토리 모자가 생각나요. 힘내요!"],
+    [900, "동생들이 창가에서 날 기다리고 있을 거예요."],
+    [1300, "저 멀리 별빛 아래 큰 나무가 보이는 것 같아요."],
+    [1700, "집이 가까워요! 따뜻한 불빛이 보여요."],
+  ];
+  let storyN = 0, homeDone = false;
+  function storyTick() {
+    if (mode !== "playing") return;
+    const alt = altNow();
+    while (storyN < STORY.length && alt >= STORY[storyN][0]) {
+      const [at, text] = STORY[storyN++];
+      if (alt - at < 60) { banner(`${text} (집까지 ${Math.max(0, HOME_ALT - at)}m)`, "#ffe9a8"); tone(520, 0.2, "triangle", 780); }
+    }
+    if (!homeDone && alt >= HOME_ALT) {
+      homeDone = true; mode = "home"; save("homeReached", 1);
+      sfx("bell", 1) || tone(880, 0.4, "triangle", 1320);
+      screen("home", "집에 도착했어요!", "큰 나무 위 포근한 집. 엄마, 아빠, 동생들이 달려 나와 꼭 안아 주었어요. \"어서 와, 우리 별빛 다람쥐!\" 별빛 도토리가 온 숲을 다시 환하게 밝혔어요. — 계속 올라가면 더 높은 하늘이 기다려요.", "계속 올라가기");
+    }
+  }
   function introText() {
     const target = dailyTarget();
     const done = readStr("dailyDay", "") === todayKey() && read("dailyHit") === 1;
-    return `목표: 나뭇가지를 타고 나무 꼭대기까지 오르기. 오늘의 목표 ${target}m${done ? " (달성 완료)" : ""} · 연속 ${read("streak", 0)}일 도전`;
+    return `폭풍이 몰아친 밤, 아기 다람쥐는 가족이 기다리는 큰 나무 집에서 아주 멀리 날려 왔어요. 별빛 도토리를 따라 높이 올라 집으로 돌아가요! (집까지 ${HOME_ALT}m) 오늘의 목표 ${target}m${done ? " (달성 완료)" : ""} · 연속 ${read("streak", 0)}일 도전`;
   }
 
   function setSkin(kind) { skinPilot = kind === "pilot"; }
@@ -2133,7 +2156,7 @@
   function resetRun() {
     resetWorld();
     Object.assign(weather, { acc: 0, gustT: 0, gustCool: 5, storm: false, stormCool: 30, flash: 0, rainA: 0 });
-    held.clear(); keyDir = touchDir = 0; glidePointer = null; lastWorld = "forest";
+    held.clear(); keyDir = touchDir = 0; glidePointer = null; lastWorld = "forest"; storyN = 0; homeDone = false;
   }
 
   let cpY = 0;                                                            // 체크포인트 높이(100m마다 저장)
@@ -2174,6 +2197,7 @@
   function act() {
     unlockAudio();
     if (mode === "paused") togglePause();
+    else if (mode === "home") { mode = "playing"; screen("playing"); }
     else if (mode === "over") startGame(cpY >= 100);
     else if (mode === "intro") startGame();
   }
@@ -2894,7 +2918,7 @@
     const gameKey = ["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space", "ArrowUp", "KeyW"].includes(e.code);
     if (gameKey && !(tag === "BUTTON" || tag === "SELECT" || tag === "INPUT")) e.preventDefault();
     if (e.code === "KeyP" || e.code === "Escape") { if (!e.repeat) togglePause(); return; }
-    if (e.code === "Space" && !e.repeat && (mode === "intro" || mode === "over" || mode === "paused")) {
+    if (e.code === "Space" && !e.repeat && (mode === "intro" || mode === "over" || mode === "paused" || mode === "home")) {
       if (tag !== "BUTTON") act();
       return;
     }
@@ -2993,6 +3017,7 @@
     updateShout(dt);
     updateWeather(dt);
     updateAmbience();
+    storyTick();
     if (mode === "playing" && worldAt(P.maxY).id === "forest") weatherParticles(dt);
     updateParts(dt);
     updateCamera(dt);
