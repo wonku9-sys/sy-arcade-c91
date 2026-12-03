@@ -32,7 +32,32 @@
   const EDGE = 0.2;                       // 가지 끝 바깥 이 정도까지는 밟힌 것으로 봅니다
   const WALL_X = 2.7;                     // 좌우 이동 한계
   const TRUNK_X = [-2.3, 0, 2.3], TRUNK_HALF = 0.4;
-  const GAP = [[-1.9, -0.4], [0.4, 1.9]]; // 가지가 자라는 두 틈: 왼쪽·가운데, 가운데·오른쪽
+  const GAP = [[-1.9, -0.4], [0.4, 1.9]]; // 시작 구간(기둥 3개)의 두 틈
+  // 구간마다 나무 기둥 수가 달라집니다: 3그루·2그루·5그루·외나무
+  const ZONE_LEN = 110;
+  const LAYOUTS = {
+    3: { xs: [-2.3, 0, 2.3], half: 0.4, name: "나무 3그루" },
+    2: { xs: [-1.5, 1.5], half: 0.45, name: "굵은 나무 2그루" },
+    5: { xs: [-2.6, -1.3, 0, 1.3, 2.6], half: 0.25, name: "촘촘한 나무 5그루" },
+    1: { xs: [0], half: 0.6, name: "외나무 구간" },
+  };
+  const zoneCache = [3];
+  function zoneKey(z) {
+    while (zoneCache.length <= z) {
+      const i = zoneCache.length, prev = zoneCache[i - 1], r = Math.sin(i * 91.7 + 13.3) * 43758.5453, u = r - Math.floor(r);
+      let k = u < 0.34 ? 3 : u < 0.6 ? 2 : u < 0.8 ? 5 : 1;
+      if (k === prev) k = prev === 3 ? 2 : prev === 2 ? 5 : prev === 5 ? 1 : 3;
+      zoneCache.push(k);
+    }
+    return zoneCache[Math.max(0, z)];
+  }
+  const layoutAt = y => LAYOUTS[zoneKey(Math.floor(Math.max(0, y) / ZONE_LEN))];
+  function gapsOf(L) {                      // 가지가 자랄 수 있는 틈: [왼끝, 오른끝, 뿌리쪽]
+    if (L.xs.length === 1) return [[-2.45, L.xs[0] - L.half, "b"], [L.xs[0] + L.half, 2.45, "a"]];
+    const g = [];
+    for (let i = 0; i < L.xs.length - 1; i++) g.push([L.xs[i] + L.half, L.xs[i + 1] - L.half, null]);
+    return g;
+  }
   const SQ_SCALE = 0.38;                  // 다람쥐 그림 배율 (원본 256x256, 발은 (128, 236))
   const SEASON_LEN = 500, CHAR_UNLOCK = 300;
   const FLOOR_SPEED = 0.5;                // 가만히 있으면 아래 바닥이 올라옵니다 (m/s)
@@ -129,7 +154,7 @@
   const seasonAt = h => seasonPref === "auto" ? SEASON_KEYS[Math.floor(Math.max(0, h) / SEASON_LEN) % 4] : seasonPref;
   let lastSeason = "", bgFrom = "spring", bgTo = "spring", bgMix = 1;
   let mode = "intro";                     // intro · playing · paused · hit · over
-  let lastTap = 0;
+  let lastTap = 0, lastLay = null;
   let keyDir = 0, touchDir = 0, shake = 0, clock = 0;
   const held = new Set();
   let skinPilot = false;
@@ -198,9 +223,11 @@
       else if (r < 0.33) kind = "spring";
       const wide = Math.random();                       // 가지 길이도 다양하게: 짧은 가지, 보통, 긴 가지
       const swingAmp = kind === "swing" ? (y0 > 250 && Math.random() < 0.4 ? 0.8 : 0.28) : 0;   // 높이 올라가면 크게 좌우로 미끄러지는 가지
-      const [a, b] = GAP[Math.random() < 0.5 ? 0 : 1];
-      const L = kind === "spring" ? rand(0.9, 1.1) : wide < 0.22 ? rand(0.75, 0.9) : wide > 0.8 ? rand(1.5, 1.85) : rand(1.0, 1.4);
-      const fromLeft = Math.random() < 0.5;   // 기둥 쪽에서 가운데로 뻗을지, 반대쪽에서 뻗을지
+      const gaps = gapsOf(layoutAt(y0)), [a, b, root] = gaps[Math.floor(Math.random() * gaps.length)];
+      let L = kind === "spring" ? rand(0.9, 1.1) : wide < 0.22 ? rand(0.75, 0.9) : wide > 0.8 ? rand(1.5, 1.85) : rand(1.0, 1.4);
+      if (b - a >= 1.8 && kind !== "spring" && Math.random() < 0.45) L = b - a;      // 긴 다리 가지: 이 나무에서 저 나무로 달려 건너갑니다
+      L = Math.min(L, b - a - 0.02);
+      const fromLeft = root === "a" ? true : root === "b" ? false : Math.random() < 0.5;   // 기둥 쪽에서 뻗을지, 반대쪽에서 뻗을지
       const bx1 = fromLeft ? a : b - L, bx2 = fromLeft ? a + L : b;
       const pl = addBranch({
         kind, bx1, bx2, y, amp: swingAmp, speed: rand(0.9, 1.4), phase: rand(0, 6.28),
@@ -232,7 +259,7 @@
     parts.length = fx.length = 0;
     resetPlayer();
     camY = camTarget = P.y - VIEW_H * 0.38;
-    nextY = 0;
+    nextY = 0; lastLay = null;
     // 시작 가지: 왼쪽 기둥에서 오른쪽 기둥까지 가로지릅니다
     addBranch({ kind: "normal", bx1: GAP[0][0], bx2: GAP[1][1], y: 0, free: [] });
     spawnRows();
@@ -565,6 +592,8 @@
     if (mode === "playing") {
       if (P.y < camY - 0.9) { gameOver("추락!"); return; }
       altitudeMilestones();
+      const lay = layoutAt(P.y);
+      if (lay !== lastLay) { if (lastLay) banner(lay.name + "이 나타납니다", "#d8f0b8"); lastLay = lay; }
       spawnRows();
     }
     if (mode === "hit" && P.hitT > 1.1) { gameOver("기절!"); return; }
@@ -737,11 +766,13 @@
   const holeTap = {};
   function drawHoles() {
     const k0 = Math.floor((camY - 1) / 5), k1 = Math.ceil((camY + VIEW_H + 1) / 5);
-    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 3; ti++) {
-      const id = k * 3 + ti;
+    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 5; ti++) {
+      const id = k * 5 + ti;
       if (hsh(id) > 0.42 || k < 2) continue;
-      const hy = k * 5 + hsh(id + 7) * 4, hx = TRUNK_X[ti] + (hsh(id + 3) - 0.5) * 0.3;
-      const cx = sx(hx), cy = sy(hy), w = (0.17 + hsh(id + 5) * 0.06) * PPU, h = w * 1.35;
+      const hy = k * 5 + hsh(id + 7) * 4, LY = layoutAt(hy);
+      if (ti >= LY.xs.length) continue;
+      const hx = LY.xs[ti] + (hsh(id + 3) - 0.5) * 0.3 * LY.half / 0.4;
+      const cx = sx(hx), cy = sy(hy), w = (0.17 + hsh(id + 5) * 0.06) * PPU * Math.min(1, LY.half / 0.35), h = w * 1.35;
       ctx.save();
       ctx.fillStyle = "#4a2f1a";
       ctx.beginPath(); ctx.ellipse(cx, cy, w + 3, h + 3, 0, 0, 7); ctx.fill();          // 테두리
@@ -764,13 +795,14 @@
   // 기둥에서 뻗은 장식 가지(올라설 수는 없음)와 나뭇잎 뭉치: 계절에 따라 잎 색이 바뀝니다
   function drawFoliage() {
     const k0 = Math.floor((camY - 2) / 1.6), k1 = Math.ceil((camY + VIEW_H + 2) / 1.6);
-    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 3; ti++) {
-      const id = k * 3 + ti + 900;
+    for (let k = k0; k <= k1; k++) for (let ti = 0; ti < 5; ti++) {
+      const id = k * 5 + ti + 900;
       if (hsh(id) > 0.85 || k < 1) continue;
-      const hy = k * 1.6 + hsh(id + 1) * 1.2, side = hsh(id + 2) < 0.5 ? -1 : 1;
-      if (ti === 0 && side < 0 || ti === 2 && side > 0) continue;           // 화면 밖으로 나가는 쪽은 그리지 않음
+      const hy = k * 1.6 + hsh(id + 1) * 1.2, side = hsh(id + 2) < 0.5 ? -1 : 1, LY = layoutAt(hy);
+      if (ti >= LY.xs.length) continue;
+      if (Math.abs(LY.xs[ti] + side * (LY.half + 0.8)) > 3.1) continue;           // 화면 밖으로 나가는 쪽은 그리지 않음
       const season = seasonAt(hy), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo", "oak_dry"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
-      const bx = TRUNK_X[ti] + side * TRUNK_HALF * 0.8, len = 0.8 + hsh(id + 3) * 0.6, sw = Math.sin(clock * 1.3 + id) * 0.04;
+      const bx = LY.xs[ti] + side * LY.half * 0.8, len = 0.8 + hsh(id + 3) * 0.6, sw = Math.sin(clock * 1.3 + id) * 0.04;
       const x0 = sx(bx), y0 = sy(hy), x1 = x0 + side * len * PPU, y1 = y0 - (0.18 + hsh(id + 4) * 0.2) * PPU;
       ctx.save();
       ctx.strokeStyle = season === "winter" ? "#5a4636" : "#5e4228"; ctx.lineWidth = 0.09 * PPU; ctx.lineCap = "round";
@@ -788,37 +820,64 @@
     }
   }
   function drawTrunks() {
-    const wpx = TRUNK_HALF * 2 * PPU;
-    const im = SPR.trunks[bgTo] && SPR.trunks[bgTo].naturalWidth ? SPR.trunks[bgTo] : SPR.trunk;
-    for (let ti = 0; ti < TRUNK_X.length; ti++) {
-      const tx = TRUNK_X[ti];
-      const left = sx(tx - TRUNK_HALF);
-      ctx.fillStyle = "#5d4a36";
-      ctx.fillRect(left, 0, wpx, H);
-      if (im.naturalWidth) {
-        // 그림 한 장은 위아래가 이어지는 타일입니다. 줄기마다 시작 위치와 좌우를 달리해 같은 무늬가 나란히 보이지 않게 합니다.
-        const tileH = wpx * im.naturalHeight / im.naturalWidth;         // 화면에서 타일 한 장의 높이(px)
-        const per = tileH * 2, off = ((((camY * PPU) + ti * tileH * 0.37) % per) + per) % per;
+    const z0 = Math.floor(Math.max(0, camY) / ZONE_LEN), z1 = Math.floor((camY + VIEW_H) / ZONE_LEN);
+    for (let z = z0; z <= z1; z++) {
+      const L = LAYOUTS[zoneKey(z)];
+      const yTop = Math.max(0, sy(Math.min((z + 1) * ZONE_LEN, camY + VIEW_H + 1))), yBot = z === 0 ? H : Math.min(H, sy(Math.max(z * ZONE_LEN, camY - 1)));
+      for (let ti = 0; ti < L.xs.length; ti++) drawTrunkSeg(L.xs[ti], L.half, ti, yTop, yBot);
+    }
+    for (let z = Math.max(1, z0); z <= z1 + 1; z++) drawZoneJoin(z * ZONE_LEN);
+  }
+  // 구간이 바뀌는 높이: 이어지지 않는 기둥의 끝을 잎 뭉치로 덮습니다
+  function drawZoneJoin(by) {
+    const A = layoutAt(by - 1), B = layoutAt(by + 1);
+    if (A === B) return;
+    const season = seasonAt(by), set = season === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : season === "winter" ? ["snowball", "snow_crystal"] : ["leaf_oak", "leaf_maple_green", "leaf_round"];
+    const ends = [];
+    for (const [L, O] of [[A, B], [B, A]]) for (const x of L.xs) if (!O.xs.some(o => Math.abs(o - x) < 0.01 && O.half === L.half)) ends.push([x, L.half]);
+    ends.forEach(([x, half], e) => {
+      for (let i = 0; i < 9; i++) {
+        const img = SPR.season[set[(e + i) % set.length]];
+        if (!img || !img.naturalWidth) continue;
+        const h = (0.5 + hsh(by + e * 9 + i) * 0.25) * PPU, w = h * img.naturalWidth / img.naturalHeight;
         ctx.save();
-        ctx.beginPath(); ctx.rect(left, 0, wpx, H); ctx.clip();
-        if (ti === 1) { ctx.translate(left + wpx, 0); ctx.scale(-1, 1); ctx.translate(-left, 0); }
-        // 위아래로 한 장씩 뒤집어 이으면 이음새가 보이지 않습니다
-        let k = 0;
-        for (let y = H + off - tileH; y > -tileH; y -= tileH, k++) {
-          if (k % 2) { ctx.save(); ctx.translate(0, y + tileH); ctx.scale(1, -1); ctx.drawImage(im, left, 0, wpx, tileH + 1); ctx.restore(); }
-          else ctx.drawImage(im, left, y, wpx, tileH + 1);
-        }
+        ctx.translate(sx(x + (hsh(by + i * 5 + e) - 0.5) * (half * 2 + 0.5)), sy(by) + (hsh(by + i * 7) - 0.5) * 0.3 * PPU);
+        ctx.rotate(hsh(by + i * 3 + e) * 6.28 + Math.sin(clock * 1.5 + i) * 0.1);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
         ctx.restore();
       }
-      if (TINT[bgTo]) { ctx.fillStyle = TINT[bgTo]; ctx.fillRect(left, 0, wpx, H); }
-      const g = ctx.createLinearGradient(left, 0, left + wpx, 0);
-      g.addColorStop(0, "rgba(0,0,0,0.42)");
-      g.addColorStop(0.28, "rgba(0,0,0,0)");
-      g.addColorStop(0.72, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(0,0,0,0.42)");
-      ctx.fillStyle = g;
-      ctx.fillRect(left, 0, wpx, H);
+    });
+  }
+  function drawTrunkSeg(tx, half, ti, yTop, yBot) {
+    if (yBot <= yTop) return;
+    const wpx = half * 2 * PPU, segH = yBot - yTop;
+    const im = SPR.trunks[bgTo] && SPR.trunks[bgTo].naturalWidth ? SPR.trunks[bgTo] : SPR.trunk;
+    const left = sx(tx - half);
+    ctx.fillStyle = "#5d4a36";
+    ctx.fillRect(left, yTop, wpx, segH);
+    if (im.naturalWidth) {
+      // 그림 한 장은 위아래가 이어지는 타일입니다. 줄기마다 시작 위치와 좌우를 달리해 같은 무늬가 나란히 보이지 않게 합니다.
+      const tileH = wpx * im.naturalHeight / im.naturalWidth;         // 화면에서 타일 한 장의 높이(px)
+      const per = tileH * 2, off = ((((camY * PPU) + ti * tileH * 0.37) % per) + per) % per;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(left, yTop, wpx, segH); ctx.clip();
+      if (ti % 2 === 1) { ctx.translate(left + wpx, 0); ctx.scale(-1, 1); ctx.translate(-left, 0); }
+      // 위아래로 한 장씩 뒤집어 이으면 이음새가 보이지 않습니다
+      let k = 0;
+      for (let y = H + off - tileH; y > -tileH; y -= tileH, k++) {
+        if (k % 2) { ctx.save(); ctx.translate(0, y + tileH); ctx.scale(1, -1); ctx.drawImage(im, left, 0, wpx, tileH + 1); ctx.restore(); }
+        else ctx.drawImage(im, left, y, wpx, tileH + 1);
+      }
+      ctx.restore();
     }
+    if (TINT[bgTo]) { ctx.fillStyle = TINT[bgTo]; ctx.fillRect(left, yTop, wpx, segH); }
+    const g = ctx.createLinearGradient(left, 0, left + wpx, 0);
+    g.addColorStop(0, "rgba(0,0,0,0.42)");
+    g.addColorStop(0.28, "rgba(0,0,0,0)");
+    g.addColorStop(0.72, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = g;
+    ctx.fillRect(left, yTop, wpx, segH);
   }
   function drawLeaves(cx, cy) {
     const [c1, c2, c3] = LEAF[bgTo];
