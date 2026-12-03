@@ -443,15 +443,22 @@
   }
   function updateBgm() {
     if (!bgmOn || !(mode === "playing" || mode === "glide")) { bgmT = 0; return; }
-    const now = ac.currentTime, step = mode === "glide" ? 0.13 : 0.17;
+    const now = ac.currentTime, step = mode === "glide" ? 0.24 : 0.19;      // 활강 중엔 느긋하게
     if (bgmT < now) bgmT = now + 0.05;
     while (bgmT < now + 0.35) {
       const i = bgmI % 32, m = BGM_MEL[i];
-      if (m >= 0) bgmNote(bgmT, 523.25 * Math.pow(2, m / 12), step * 1.7, "square", 0.045);
-      if (i % 4 === 0) { const r = BGM_BASS[(i >> 2) % 8]; bgmNote(bgmT, 130.81 * Math.pow(2, r / 12), step * 3.2, "triangle", 0.1); }
-      if (i % 2 === 1) burstNoise(0.05, 0.04, "highpass", 6000, 6000, bgmT - now);             // 하이햇
+      if (m >= 0) bgmNote(bgmT, 523.25 * Math.pow(2, m / 12), step * (mode === "glide" ? 2.6 : 1.7), mode === "glide" ? "triangle" : "square", mode === "glide" ? 0.07 : 0.032);
+      if (i % 4 === 0) { const r = BGM_BASS[(i >> 2) % 8]; bgmNote(bgmT, 130.81 * Math.pow(2, r / 12), step * 3.2, "triangle", 0.07); }
+      if (mode !== "glide" && i % 2 === 1) burstNoise(0.04, 0.04, "highpass", 6000, 6000, bgmT - now);             // 하이햇
       bgmT += step; bgmI++;
     }
+  }
+  function bugSfx(k) {                                                        // 곤충은 건드렸을 때만 소리가 납니다 (k: beetle·stag·worm·snail·wasp)
+    if (k === "wasp") { for (let i = 0; i < 6; i++) tone(210 + (i % 2) * 40, 0.06, "sawtooth", 250, i * 0.05, 0.1); return; }
+    if (k === "worm" || k === "snail") { tone(900, 0.1, "sine", 300, 0, 0.14); burstNoise(0.35, 0.18, "lowpass", 1500, 300, 0.03); return; }
+    const lo = k === "stag" ? 0.75 : 1;                                       // 딱정벌레·사슴벌레: 딱! 하는 껍질 소리 + 부르르 날개 떨림
+    burstNoise(0.7, 0.05, "bandpass", 3200 * lo, 1800, 0); tone(150 * lo, 0.05, "square", 90, 0, 0.2);
+    for (let i = 0; i < 5; i++) tone((300 + (i % 2) * 70) * lo, 0.05, "sawtooth", 330 * lo, 0.06 + i * 0.045, 0.09);
   }
   function thudSfx() { tone(95, 0.18, "sine", 45); burstNoise(0.4, 0.12, "lowpass", 400, 120); }
   function uiSfx(k) { if (k === "back") tone(420, 0.08, "triangle", 300); else tone(k === "select" ? 720 : 560, 0.07, "triangle", k === "select" ? 900 : 640); }
@@ -462,10 +469,10 @@
     updateBgm();
     layer("wind", "bandpass", 500, 0.8); layer("rain", "highpass", 3200, 0.4); layer("whirl", "bandpass", 700, 2.2); layer("rush", "highpass", 1400, 0.6);
     const hi = clamp((P.y - 20) / 160, 0, 1);
-    setLayer("wind", playing ? 0.05 + hi * 0.1 + Math.abs(windForce) * 0.05 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
+    setLayer("wind", playing ? (mode === "glide" ? 0.16 : 0.05) + hi * 0.1 + Math.abs(windForce) * 0.05 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
     setLayer("rain", playing && mode === "playing" ? weather.rainA * 0.22 : 0);
     setLayer("whirl", mode === "playing" && P.jet > 0 ? 0.22 : 0, 500 + Math.sin(clock * 6) * 260 + 400);
-    const gl = mode === "glide" && G ? 0.07 + (G.sp || 0) * 0.2 + (G.boost > 0 ? 0.05 : 0) : 0;
+    const gl = mode === "glide" && G ? 0.13 + (G.sp || 0) * 0.22 + (G.boost > 0 ? 0.05 : 0) : 0;
     setLayer("rush", gl, 1100 + (G && G.sp ? G.sp * 1800 : 0));
     if (mode === "playing" && P.vy < -11 && clock - (updateAmbience.fT || 0) > 1.6) { updateAmbience.fT = clock; burstNoise(0.18, 1.0, "bandpass", 500, 1600); }   // 빠르게 떨어질 때 바람 가르는 소리
   }
@@ -563,7 +570,7 @@
     P.landT = 0; P.air = true; P.gliding = false; P.glideLeft = GLIDE_TIME;
     P.bonus += 30;
     burst(b.x, top + 0.1, "#c9b6ff", 16, 4, 6);
-    sfx("stomp", 0.9) || tone(700, 0.1, "square", 1000);
+    sfx("stomp", 0.9) || tone(700, 0.1, "square", 1000); bugSfx(b.skin === "worm" || b.skin === "snail" ? b.skin : "beetle");
     floatText(`${WALKERS[b.skin].name} 처치 +30`, "#d9ccff");
     kick(0.08);
   }
@@ -588,6 +595,7 @@
   function hit(reason, dmg = 25) {
     if (mode !== "playing") return;
     if (reason.includes("새똥")) { P.splat = 2.6; sfx("splat", 0.8) || splatSfx(); }                              // 똥이 화면에 튀어 시야를 잠깐 가립니다
+    if (reason.includes("사슴벌레")) bugSfx("stag"); else if (reason.includes("딱정벌레")) bugSfx("beetle"); else if (reason.includes("애벌레")) bugSfx("worm"); else if (reason.includes("달팽이")) bugSfx("snail"); else if (reason.includes("말벌")) bugSfx("wasp");
     P.hp -= dmg;
     P.hurtT = 0;
     if (P.hp > 0) {                       // 에너지가 남았으면 튕겨 나가고 잠깐 무적으로 계속 갑니다
