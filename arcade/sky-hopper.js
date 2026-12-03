@@ -616,8 +616,8 @@
         kick(0.2);
         banner("보호막이 막았습니다");
       } else if (P.inv <= 0) {
-        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, burr: 22, poop: 5, trunkbug: 16, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
-        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "burr" ? "밤송이" : f.kind === "poop" ? "새똥" : f.kind === "trunkbug" ? (f.stag ? "사슴벌레" : "딱정벌레") : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
+        const dmg = isBeetle ? 20 : { drop: 12, spider: 25, cone: 30, icicle: 35, hive: 30, snake: 22, frog: 14, burr: 22, poop: 5, trunkbug: 16, jelly: 20, puffer: 18, crow: f.eagle ? 38 : 25, wasp: 15 }[f.kind] || 22;
+        hit(isBeetle ? `${WALKERS[f.skin].name}에 부딪혔어요!` : `${f.kind === "spider" ? "거미" : f.kind === "cone" ? "솔방울" : f.kind === "burr" ? "밤송이" : f.kind === "poop" ? "새똥" : f.kind === "trunkbug" ? (f.stag ? "사슴벌레" : "딱정벌레") : f.kind === "jelly" ? "해파리" : f.kind === "puffer" ? "복어" : f.kind === "drop" ? "물방울" : f.kind === "icicle" ? "고드름" : f.kind === "hive" ? "벌집" : f.kind === "snake" ? "뱀" : f.kind === "frog" ? "청개구리" : (f.eagle ? "독수리" : FLY[f.kind].name)}에 맞았어요!`, dmg);
         return;
       }
     }
@@ -734,8 +734,16 @@
     }
   }
 
-  let dropT = 2, iceT = 3, burrT = 6, bugT = 4;
+  let dropT = 2, iceT = 3, burrT = 6, bugT = 4, fishT = 3;
   function updateOwls(dt) {
+    if (worldAt(P.maxY).id === "reef" && mode === "playing") {                                          // 바닷속: 복어와 해파리
+      fishT -= dt;
+      if (fishT <= 0) {
+        fishT = rand(3.5, 6.5);
+        if (Math.random() < 0.5) { const d = Math.random() < 0.5 ? -1 : 1; owls.push({ kind: "puffer", x: -d * (HALF_W + 1.2), y: camY + VIEW_H * rand(0.35, 0.95), vx: d * rand(0.9, 1.5), vy: 0, puff: 0, t: rand(0, 6), t2: 0, dy: 0, hx: 0.36, hy: 0.34, alive: true }); }
+        else owls.push({ kind: "jelly", x: rand(-2.2, 2.2), y: camY + VIEW_H + 0.8, vx: 0, vy: -rand(0.35, 0.7), t: rand(0, 6), t2: 0, dy: 0, hx: 0.4, hy: 0.42, alive: true });
+      }
+    }
     if (worldAt(P.maxY).id === "forest" && mode === "playing") { bugT -= dt; if (bugT <= 0) { addTrunkBug(); bugT = rand(6, 11); } }     // 기둥 곤충
     if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "autumn" && mode === "playing") { burrT -= dt; if (burrT <= 0) { addBurr(); burrT = rand(5, 9); } }     // 가을: 밤송이가 떨어집니다
     if (worldAt(P.maxY).id === "forest" && seasonAt(P.y) === "winter" && mode === "playing") { iceT -= dt; if (iceT <= 0) { addIcicle(); iceT = rand(4, 7); } }     // 겨울: 고드름이 떨어집니다
@@ -745,6 +753,8 @@
       o.t2 += dt;
       if (o.kind === "cone") { o.vy -= 7 * dt; o.y += o.vy * dt; }
       else if (o.kind === "trunkbug") { o.y += o.vy * dt; o.t2 += dt; o.x = o.bx + Math.sin(o.t2 * 2.2 + o.t) * 0.1; if (o.t2 > 2.5 && Math.random() < dt * 0.5) { o.vy = -o.vy; o.t2 = 0; } }
+      else if (o.kind === "jelly") { o.t2 += dt; o.y += o.vy * dt; o.x += Math.sin(o.t2 * 0.9 + o.t) * 0.25 * dt; }
+      else if (o.kind === "puffer") { o.t2 += dt; o.x += o.vx * dt; o.y += Math.sin(o.t2 * 1.6 + o.t) * 0.4 * dt; const near = Math.hypot(P.x - o.x, P.y - o.y) < 2.2; o.puff += ((near ? 1 : 0) - o.puff) * Math.min(1, dt * 5); o.hx = 0.36 + o.puff * 0.22; o.hy = 0.34 + o.puff * 0.2; }
       else if (o.kind === "poop") { o.vy -= 9 * dt; o.y += o.vy * dt; o.t2 += dt; }
       else if (o.kind === "burr") { o.vy -= 7.5 * dt; o.y += o.vy * dt; o.x += o.vx * dt; o.t2 += dt; }
       else if (o.kind === "spider") { o.dy = Math.sin(o.t2 * 1.3 + o.t) * 0.75; }
@@ -1171,7 +1181,70 @@
       ctx.beginPath(); ctx.moveTo(x - 10, top + 15); ctx.lineTo(x, top + 7); ctx.lineTo(x + 10, top + 15); ctx.stroke();
     }
   }
+  /* ---- 바닷속 물고기 (그라데이션 몸통, 꼬리와 지느러미가 헤엄치듯 흔들림) ---- */
+  const FISH_KINDS = [
+    { a: "#ffb347", b: "#e8590c", fin: "#ff8a2b", stripe: "#fff6e6" },     // 흰줄 주황 물고기
+    { a: "#4aa8ff", b: "#1f4fbf", fin: "#ffd447", stripe: "#0b2a6f" },     // 파란 블루탱
+    { a: "#ffe45c", b: "#e6b800", fin: "#f4a300", stripe: "#ffffff" },     // 노란 나비고기
+    { a: "#d9f0ff", b: "#7fb6d9", fin: "#a9d4ee", stripe: "#ffffff" },     // 은빛 작은 물고기
+    { a: "#ff7aa8", b: "#c2245f", fin: "#ff9ec0", stripe: "#ffe0ec" },     // 분홍 물고기
+  ];
+  function drawFish(x, y, len, dir, fk, t, alpha) {                         // len: 몸 길이(px), dir: 1이면 오른쪽을 봄
+    const c = FISH_KINDS[fk % FISH_KINDS.length], h = len * 0.34, wag = Math.sin(t * 9) * 0.28, wag2 = Math.sin(t * 9 - 1.2) * 0.35;
+    ctx.save(); ctx.translate(x, y); if (dir < 0) ctx.scale(-1, 1); ctx.globalAlpha = alpha;
+    ctx.fillStyle = c.fin;                                                   // 꼬리지느러미
+    ctx.beginPath(); ctx.moveTo(-len * 0.38, 0); ctx.quadraticCurveTo(-len * 0.62, -h * (0.9 + wag), -len * 0.7, -h * (1.05 + wag2));
+    ctx.quadraticCurveTo(-len * 0.58, wag2 * h * 0.3, -len * 0.7, h * (1.05 - wag2)); ctx.quadraticCurveTo(-len * 0.62, h * (0.9 - wag), -len * 0.38, 0); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-len * 0.05, -h * 0.5); ctx.quadraticCurveTo(-len * 0.12, -h * 1.15, -len * 0.3, -h * (0.95 + wag * 0.3)); ctx.lineTo(-len * 0.3, -h * 0.35); ctx.fill();   // 등지느러미
+    const g = ctx.createLinearGradient(0, -h, 0, h); g.addColorStop(0, c.a); g.addColorStop(1, c.b);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(len * 0.5, 0);                                            // 몸통
+    ctx.bezierCurveTo(len * 0.38, -h * 0.95, -len * 0.12, -h * 1.05, -len * 0.4, -h * 0.12);
+    ctx.lineTo(-len * 0.4, h * 0.12); ctx.bezierCurveTo(-len * 0.12, h * 1.0, len * 0.38, h * 0.9, len * 0.5, 0); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = c.stripe; ctx.globalAlpha = alpha * 0.8;                        // 줄무늬(몸통 안쪽만)
+    ctx.fillRect(len * 0.14, -h, len * 0.07, h * 2); ctx.fillRect(-len * 0.12, -h, len * 0.05, h * 2); ctx.restore();
+    ctx.globalAlpha = alpha * 0.35; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(len * 0.06, -h * 0.42, len * 0.26, h * 0.2, -0.08, 0, 7); ctx.fill();   // 윗면 반짝임
+    ctx.globalAlpha = alpha; ctx.fillStyle = c.fin; ctx.beginPath(); ctx.moveTo(len * 0.05, h * 0.1); ctx.quadraticCurveTo(-len * 0.08, h * (0.6 + wag * 0.6), -len * 0.2, h * 0.5); ctx.lineTo(-len * 0.05, h * 0.05); ctx.fill();   // 가슴지느러미
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(len * 0.33, -h * 0.16, h * 0.2, 0, 7); ctx.fill();    // 눈
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(len * 0.35, -h * 0.16, h * 0.11, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  const SCHOOLS = Array.from({ length: 9 }, (_, i) => ({ y: 0.08 + hsh(i * 3.7) * 0.84, dep: 0.15 + hsh(i * 5.1) * 0.5, sp: 18 + hsh(i * 2.3) * 40, dir: hsh(i * 9.9) < 0.5 ? -1 : 1, fk: i % 5, n: i < 5 ? 5 + (i % 3) * 2 : 1, size: i < 5 ? 15 + hsh(i) * 9 : 46 + hsh(i * 1.7) * 34, ph: hsh(i * 7.7) * 600 }));
+  function drawReefFish() {                                                 // 물고기 떼(작게)와 혼자 다니는 큰 물고기
+    for (const sc of SCHOOLS) {
+      const span = W + 260, base = ((sc.ph + clock * sc.sp * sc.dir) % span + span) % span - 130;
+      const yy = ((sc.y * H + camY * PPU * sc.dep) % H + H) % H, big = sc.n === 1;
+      for (let k = 0; k < sc.n; k++) {
+        const ox = (hsh(k * 4.1 + sc.fk) - 0.5) * 90 - k * 8 * sc.dir, oy = (hsh(k * 8.3 + sc.fk) - 0.5) * 60 + Math.sin(clock * 1.6 + k) * 6;
+        drawFish(base + ox, yy + oy + Math.sin(clock * 0.8 + sc.ph) * (big ? 14 : 4), sc.size * (0.85 + hsh(k * 2.2) * 0.3), sc.dir, sc.fk + (big ? 0 : 0), clock + k * 0.7, big ? 0.88 : 0.7);
+      }
+    }
+  }
+  function drawJelly(o, yy) {
+    const cx = sx(o.x), cy = sy(yy), r = 0.42 * PPU, pul = Math.sin(o.t2 * 3.2), bw = r * (1 + pul * 0.1), bh = r * (0.85 - pul * 0.12);
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.strokeStyle = "rgba(255,170,230,0.75)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * bw * 0.28, bh * 0.2); for (let j = 1; j <= 6; j++) ctx.lineTo(i * bw * 0.28 + Math.sin(o.t2 * 3 + j * 0.8 + i) * 6, bh * 0.2 + j * r * 0.28); ctx.stroke(); }
+    const g = ctx.createRadialGradient(0, -bh * 0.4, 2, 0, 0, bw * 1.1); g.addColorStop(0, "rgba(255,230,250,0.95)"); g.addColorStop(1, "rgba(220,110,220,0.55)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-bw, bh * 0.2); ctx.bezierCurveTo(-bw, -bh * 1.5, bw, -bh * 1.5, bw, bh * 0.2); ctx.quadraticCurveTo(bw * 0.5, bh * 0.45, 0, bh * 0.2); ctx.quadraticCurveTo(-bw * 0.5, bh * 0.45, -bw, bh * 0.2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
+  function drawPuffer(o, yy) {                                              // 가까이 가면 빵빵하게 부푸는 복어
+    const cx = sx(o.x), cy = sy(yy), r = 0.4 * PPU * (1 + o.puff * 0.55);
+    ctx.save(); ctx.translate(cx, cy); if (o.vx > 0) ctx.scale(-1, 1);
+    const wag = Math.sin(o.t2 * 8) * 0.25;
+    ctx.fillStyle = "#e3a842"; ctx.beginPath(); ctx.moveTo(r * 0.85, 0); ctx.lineTo(r * 1.35, -r * (0.45 + wag)); ctx.lineTo(r * 1.35, r * (0.45 - wag)); ctx.closePath(); ctx.fill();
+    const g = ctx.createRadialGradient(-r * 0.2, -r * 0.35, 2, 0, 0, r * 1.05); g.addColorStop(0, "#fff2b8"); g.addColorStop(0.6, "#e8b84a"); g.addColorStop(1, "#b97a22");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.88, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff4cf"; ctx.beginPath(); ctx.ellipse(0, r * 0.4, r * 0.75, r * 0.4, 0, 0, 3.14); ctx.fill();
+    if (o.puff > 0.2) { ctx.strokeStyle = "#7a4a12"; ctx.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, rr = r * 0.95; ctx.beginPath(); ctx.moveTo(Math.cos(a) * rr * 0.9, Math.sin(a) * rr * 0.8); ctx.lineTo(Math.cos(a) * (rr + 9 * o.puff), Math.sin(a) * (rr * 0.88 + 9 * o.puff)); ctx.stroke(); } }
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-r * 0.45, -r * 0.2, r * 0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(-r * 0.5, -r * 0.2, r * 0.1, 0, 7); ctx.fill();
+    ctx.fillStyle = "#5a3410"; ctx.beginPath(); ctx.ellipse(-r * 0.9, r * 0.12, r * 0.1, r * 0.07, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
   function drawWorldAir(id) {
+    if (id === "reef") drawReefFish();
     ctx.save();
     const bubble = id === "reef", sand = id === "dunes";
     ctx.strokeStyle = bubble ? "#bcfff3" : sand ? "#ffe6bc" : "#e4efff"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.5;
@@ -1483,6 +1556,8 @@
       ctx.save(); ctx.globalAlpha = pul; ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex + 17, ey + 12); ctx.lineTo(ex - 17, ey + 12); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", ex, ey + 10); ctx.restore();
     }
+    if (o.kind === "jelly") { drawJelly(o, yy); return; }
+    if (o.kind === "puffer") { drawPuffer(o, yy); return; }
     if (o.kind === "trunkbug") {                                          // 기둥에 붙어 다리를 움직이며 기어감(머리가 가는 쪽)
       const wf = SPR.walk.beetle; if (!wf || !wf[0].naturalWidth) return;
       const w = (o.stag ? 1.25 : 0.95) * PPU;
