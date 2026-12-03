@@ -2532,6 +2532,22 @@
           const dx = -c * (A * 0.35) * (1 - ac);                              // 휘어진 가운데는 폭이 좁아져 보임(원근)
           ctx.drawImage(veh, i * iw, 0, iw + 0.6, veh.naturalHeight, -lw / 2 + i * dw + dx, -lh * 0.75 + wob + dy, dw + 1.2, lh);
         }
+      } else if (V === "hang" && !chute) {                                 // 행글라이더: 뒤쪽 위에서 본 날개 윗면(천 패널, 앞날개 파이프, 용골)
+        const hw = wv / 2, ny = -hv * 0.98 + wob, ty = -hv * 0.2 + wob, tc = -hv * 0.36 + wob, bk = bank * 22, fl2 = flut * 3 + 0.5;
+        const tipY = sd => ty + (sd > 0 ? -bk : bk) + Math.sin(clock * (9 + br * 5) * fast + (sd > 0 ? 0 : 1.7)) * fl2;            // 선회하면 안쪽 끝이 처지고 바깥 끝이 들림
+        const KS = [0, 0.26, 0.52, 0.78, 1], COL = ["#e98a3c", "#2f74da", "#58b04f", "#2f74da"];
+        const edge = (sd, k) => { const tyk = tipY(sd); return [sd * hw * k, tc + (tyk - tc) * Math.pow(k, 1.15) + Math.sin(clock * 6 + k * 5 + sd) * 1.2 * k]; };
+        for (const sd of [-1, 1]) for (let j = 0; j < 4; j++) {
+          const [x1, y1] = edge(sd, KS[j]), [x2, y2] = edge(sd, KS[j + 1]);
+          const gr = ctx.createLinearGradient(0, ny, 0, ty); gr.addColorStop(0, "rgba(255,255,255,0.30)"); gr.addColorStop(0.55, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(0,0,0,0.16)");
+          ctx.fillStyle = COL[j]; ctx.beginPath(); ctx.moveTo(0, ny); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = gr; ctx.fill();
+          ctx.strokeStyle = "rgba(20,25,40,0.35)"; ctx.lineWidth = 1.4; ctx.stroke();          // 천 패널 이음선(살대 자리)
+        }
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        for (const sd of [-1, 1]) { const [tx2, ty2] = edge(sd, 1); ctx.strokeStyle = "#2c3038"; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.moveTo(0, ny); ctx.lineTo(tx2, ty2); ctx.stroke(); ctx.strokeStyle = "#dfe4ea"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(0, ny + 1); ctx.lineTo(tx2, ty2); ctx.stroke(); }   // 앞날개 파이프
+        ctx.strokeStyle = "rgba(35,38,48,0.85)"; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(0, ny); ctx.lineTo(0, tc + 4); ctx.stroke();    // 가운데 용골
+        ctx.fillStyle = "#2c3038"; ctx.beginPath(); ctx.arc(0, ny + 2, 4.5, 0, 7); ctx.fill();    // 코 부분 장식
       } else ctx.drawImage(veh, -wv / 2, -hv + (V === "balloon" ? 56 : 0) + wob, wv, hv);
       ctx.restore();
     }
