@@ -1075,13 +1075,20 @@
   }
   // 가지가 눌렸다가 다람쥐를 튕겨 올리는 움직임(눌림 → 되튐 → 잔잔하게 멈춤)
   const pressOff = pl => pl.pressT === undefined ? 0 : -pl.pressAmp * Math.exp(-6 * pl.pressT) * Math.cos(17 * pl.pressT);
-  function drawBranch(pl) {
+  function drawBranch(pl) {                                               // 눌릴 때 가지가 기둥 쪽은 고정된 채 끝이 휘어 내려갔다가 되튑니다
+    const off = pressOff(pl);
+    if (!off || pl.world !== "forest" || !pl.free.length) { drawBranchBody(pl); return; }
+    const [x1, x2] = plX(pl), root = pl.free[0] === pl.bx2 ? sx(x1) : sx(x2), tipDir = pl.free[0] === pl.bx2 ? 1 : -1, len = Math.abs(sx(x2) - sx(x1)) || 1;
+    ctx.save(); ctx.translate(root, sy(pl.y + pl.drop)); ctx.transform(1, -off * 0.5 * PPU / len * tipDir, 0, 1, 0, 0); ctx.translate(-root, -sy(pl.y + pl.drop));
+    drawBranchBody(pl); ctx.restore();
+  }
+  function drawBranchBody(pl) {
     if (pl.world !== "forest") { const [wx1, wx2] = plX(pl); drawWorldPlatform(pl, Math.min(sx(wx1), sx(wx2)), sy(pl.y + pl.drop), Math.abs(sx(wx2) - sx(wx1))); return; }
     const [x1, x2] = plX(pl);
     const jig = pl.fuse > 0 ? Math.sin(clock * 60) * 2 : 0;   // 부러지기 전 떨림
     const a1 = sx(x1) + jig, a2 = sx(x2) + jig;
     const left = Math.min(a1, a2), len = Math.abs(a2 - a1);
-    const top = sy(pl.y + pl.drop + pressOff(pl)), th = 0.26 * PPU;
+    const top = sy(pl.y + pl.drop), th = 0.26 * PPU;
     const kind = pl.kind;
     if (kind === "crumble" && !pl.broken && pl.hp > 0) {                    // 남은 횟수 표시(작은 점)와 금 간 가지 떨림
       const cx0 = (a1 + a2) / 2 - (pl.hp - 1) * 7;
@@ -1093,11 +1100,11 @@
       const sk = kind === "swing" ? "normal" : kind === "normal" && bgTo === "winter" ? "ice" : kind;
       const an = pl.free.length ? branchAnim(pl, sk) : null;
       if (an && an[0] && an[0].naturalWidth) {
-        drawBranchSprite(sk, a1, a2, pl.free[0] === pl.bx2, sy(pl.y + pl.drop + pressOff(pl)), 0, an);
+        drawBranchSprite(sk, a1, a2, pl.free[0] === pl.bx2, sy(pl.y + pl.drop), 0, an);
         return;
       }
       if (SPR.branch[sk] && SPR.branch[sk].naturalWidth) {
-        const sTop = sy(pl.y + pl.drop + pressOff(pl));
+        const sTop = sy(pl.y + pl.drop);
         if (!pl.free.length) {   // 시작 가지: 양쪽 기둥에서 가운데로 뻗은 두 가지
           const mid = (a1 + a2) / 2;
           drawBranchSprite(sk, a1, mid, true, sTop, 0);
