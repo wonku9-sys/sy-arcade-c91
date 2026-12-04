@@ -160,3 +160,10 @@ B안. DXGI + Media Foundation H.264 인코더를 C#에서 직접 사용, 데이�
  - 파일: GPT-결과/SY C92 원격지원/SY-C92-패치2.1_사이트스크립트_v07인식.zip (SHA-256 12a259b39c43accca6d449efb7bd71fcf9687a2e76b70a2c72e3dffb74f07719)
  - 원인: 패치 2가 HANDLER의 본문 한도를 바꾸면서 현재 v07 처리기를 이전 버전으로 인식하지 못함. v07을 인식 목록에 추가(패치 2 이전 HANDLER와 글자 단위 일치 확인).
  - relay/patch_site.py와 tests/patch_site_upgrade_test.py 두 파일만 교체. 브랜치 claude/c92-patch2-video 1c69ab0, Windows Actions 통과.
+
+[추가 2026-12-04 19:50] 패치 2.2 — Chromium 영상 SDP 400 해결 (GPT가 NAS에 못 올린 보완을 Claude가 같은 내용으로 만들어 올림)
+ - 파일: GPT-결과/SY C92 원격지원/SY-C92-패치2.2_Chromium영상SDP허용.zip (SHA-256 96ee2f9a3b0e21690ef3eb1ee9459a2c185a536e96197e1e5dfdd6a9b2cdf41f)
+ - 원인 속성: a=rtcp-xr:rcvr-rtt=all (실제 Chromium 158 offer에서 확인). 허용 목록에 추가.
+ - 실제 Chromium offer/answer 픽스처 테스트 추가: 새 relay 통과, 이전 relay 실패(400 재현).
+ - sy-erp claude/c92-patch2-video 61e8d5b, Windows Actions run 47317591834 성공.
+ - GPT 쪽 보완본과 다르면 알려 주세요. 맞춰서 합치겠습니다.
