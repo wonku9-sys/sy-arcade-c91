@@ -1273,7 +1273,7 @@
     const set = SPR.bran;
     if (pl.kind === "swing") return [set.swing[Math.min(3, Math.floor((Math.sin(clock * pl.speed + pl.phase) + 1) * 2))], "swingA"];
     if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : pl.hp === 1 || pl.crack > 0 ? 1 : 0], "crumbleA"];
-    if (pl.kind === "spring") return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 2 : 1) : 0], "springA"];
+    if (pl.kind === "spring") return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 0 : 1) : 2], "springA"];
     if (sk === "ice") return [set.ice[Math.floor(clock * 2.5 + pl.phase) % 4], "iceA"];
     return null;
   }
