@@ -1,0 +1,6 @@
+{"_설명":"C92 원격지원 시험판 241eecd NAS 업로드","mkcol":["004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd"],"put":[
+{"local":"coop/c92/pilot-241eecd/00-먼저-읽어주세요.txt","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/00-먼저-읽어주세요.txt"},
+{"local":"coop/c92/pilot-241eecd/SHA256SUMS.txt","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/SHA256SUMS.txt"},
+{"local":"coop/c92/pilot-241eecd/README-KO.md","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/README-KO.md"},
+{"local":"coop/c92/pilot-241eecd/SYBiz-C92-Trial-RemoteAgent-x64.zip","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/SYBiz-C92-Trial-RemoteAgent-x64.zip"},
+{"local":"coop/c92/pilot-241eecd/SYBiz-C92-Trial-Operator-x64.zip","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/SYBiz-C92-Trial-Operator-x64.zip"}]}

@@ -1,0 +1,2 @@
+0fc3635a18da4a76388112b359233ab91346d4e2b02ba9603f5c6daff3e819db  SYBiz-C92-Trial-Operator-x64.zip
+8dee0e190fc498d31c876755b7960c464e31795db7dcfed83de03fc2fcc5807e  SYBiz-C92-Trial-RemoteAgent-x64.zip

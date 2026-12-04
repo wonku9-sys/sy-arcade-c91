@@ -1,0 +1,4 @@
+{"_설명":"시험판 241eecd 재다운로드 해시 대조","export":[
+{"from":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/SYBiz-C92-Trial-Operator-x64.zip","to":"pilot241/op.zip"},
+{"from":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/SYBiz-C92-Trial-RemoteAgent-x64.zip","to":"pilot241/agent.zip"},
+{"from":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_241eecd/00-먼저-읽어주세요.txt","to":"pilot241/readme.txt"}]}
