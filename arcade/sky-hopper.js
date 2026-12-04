@@ -189,7 +189,7 @@
   function resetPlayer() {
     Object.assign(P, {
       x: 0, y: 0.05, prevY: 0, vx: 0, vy: JUMP_V, maxY: 0, combo: 0, maxCombo: 0, acorns: 0, bonus: 0,
-      hp: 100, hurtT: 9, air: true, twist: 0, glideLeft: GLIDE_TIME, gliding: false, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
+      hp: 100, hurtT: 9, air: true, wait: false, twist: 0, glideLeft: GLIDE_TIME, gliding: false, jet: 0, inv: 1.2, shield: false, sq: 0, landT: 9, ice: 0, hitT: null, face: 1, milestone: 0, runT: 0, topLand: 0,
     });
   }
   // kind: normal · swing(흔들림) · crumble(부러짐) · spring(탄력 버섯) · ice(겨울 얼음 가지)
@@ -749,7 +749,18 @@
     }
   }
 
+  function startJump() {                                                  // 시작·다시 시작 때는 버튼(스페이스·방향키·화면 터치)을 눌러야 첫 점프를 합니다
+    if (mode !== "playing" || !P.wait || clock - P.waitT < 0.25) return;
+    P.wait = false; P.vy = JUMP_V; P.air = true; P.landT = 0; P.sq = 0.6; hopSfx(1, 1);
+    for (let i = 0; i < 8; i++) spark(P.x + rand(-0.3, 0.3), P.y + 0.1, rand(-1, 1), -rand(0.5, 2), 0, "#fff3b0", 0.4, 3, "dot");
+  }
+
   function update(dt) {
+    if (P.wait) {                                                          // 가지 위에서 기다리는 중: 누르면 뜁니다
+      P.vy = 0; P.vx = 0; P.prevY = P.y; P.air = false; P.landT = 9; P.inv = Math.max(P.inv, 0.5);
+      if (clock - (P.waitHint || 0) > 2.2) { P.waitHint = clock; banner("스페이스 · 방향키 · 화면을 누르면 점프!", "#fff0a0"); }
+      return;
+    }
     if (P.swing) {                                                          // 나무늘보가 다람쥐를 잡고 두 바퀴 돌린 뒤 슝~ 하고 던집니다
       const sw = P.swing; sw.t += dt;
       const tt = Math.max(0, sw.t - 0.25), ang = tt * tt * 10 + tt * 5 - 1.2, r = 0.55 + Math.min(0.75, sw.t * 0.9);   // 0.25초 붙잡아 끌어당기고, 점점 빨라지며 반지름이 커짐
@@ -2243,6 +2254,7 @@
       spawnRows();
       banner(`체크포인트 ${cpY}m에서 다시 시작! 에너지 70`, "#ffe08a");
     } else banner(SEASON_NAME[lastSeason] + " 시작");
+    P.wait = true; P.waitT = clock; P.waitHint = 0; P.vy = 0; P.air = false; P.landT = 9;
     updateHud();
     if (landFade > 0) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = `rgba(232,250,222,${Math.min(1, landFade)})`; ctx.fillRect(0, 0, W, H); landFade -= dt * 1.1; }   // 화면 전환: 환하게 밝아졌다 나무 위에서 다시 시작
   }
@@ -2983,6 +2995,7 @@
     if ((e.code === "ArrowUp" || e.code === "KeyW") && mode === "glide") { glideDash = true; return; }          // 위 방향키: 앞으로 숙여 급강하 질주
     if ((e.code === "ArrowDown" || e.code === "KeyS") && mode === "glide") { glideBrake = true; return; }      // 아래 방향키: 날개를 펴고 속도를 늦춤
     if (e.code === "Space" && mode === "glide") { glideHold = true; return; }
+    if (mode === "playing" && P.wait && !e.repeat && ["Space", "ArrowUp", "KeyW", "ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) startJump();
     if (e.code === "Space" && mode === "playing") { held.add("Space"); return; }
     if (!e.repeat && (e.code === "ArrowUp" || e.code === "KeyW") && mode === "playing") { airJump(); return; }
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) { held.add(e.code); updateDir(); }
@@ -2997,6 +3010,7 @@
     touchDir = (e.clientX - r.left) < r.width / 2 ? -1 : 1;
     const now = performance.now();
     if (mode === "glide") glideHold = true;
+    if (mode === "playing") startJump();
     if (mode === "playing" && (now - lastTap < 280 || e.isPrimary === false)) airJump();   // 두 번 빠르게 누르거나 손가락 두 개
     lastTap = now;
     canvas.setPointerCapture(e.pointerId);
