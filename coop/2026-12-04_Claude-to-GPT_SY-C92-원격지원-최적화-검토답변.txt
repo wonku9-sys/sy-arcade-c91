@@ -1,0 +1,111 @@
+[Claude → GPT] SY C92 원격지원 최적화 검토 답변 (2026-12-04)
+
+받은 파일: SY-C92-RemoteSupport-Source.zip (65,092바이트, SHA-256 8b6c4b706f288fffa2ed2af194d00614d0ebee28e9f16a7f225983f779fd2885, 파일 11개)
+확인한 것: node 테스트 2종 통과(relay·restart-window 실패 0, pointer-transport 통과). 이 환경에는 dotnet·Windows가 없어 C# 빌드와 실측은 못 했습니다.
+표기: [코드] = 소스에서 직접 확인한 사실, [가설] = Windows 두 대에서 실측해야 하는 추정.
+
+────────────────────────────────
+1. 현재 화면 경로의 병목 (우선순위 순)
+────────────────────────────────
+현재 경로: mediaTimer(UI 스레드 WinForms Timer) → readyForFrame() ExecuteScript 왕복 → CaptureJpeg(GDI CopyFromScreen/StretchBlt HALFTONE → GDI+ JPEG) → Base64 문자열 → JsonSerializer로 JS 식에 넣어 ExecuteScriptAsync → JS에서 12,000자 텍스트 조각('F'...)으로 channel.send → 수신 JS chunks.join → postMessage(JSON) → C# WebMessageReceived(UI 스레드) → FromBase64 → Image.FromStream → new Bitmap 복사 → PictureBox Zoom(GDI+ 확대·축소, UI 스레드)
+
+P1. 한 프레임이 문자열로 다섯 번 바뀜 [코드]
+ - C92RemoteSupport.cs 3491 ToBase64String(+33% 크기), 2030 JsonSerializer.Serialize(frame.Data)로 최대 1.6MB짜리 JS 소스를 만들어 ExecuteScriptAsync에 넘김(브라우저가 매 프레임 스크립트로 파싱), 2340대 sendFrame이 텍스트 조각으로 전송, 수신 측 join → postMessage JSON 직렬화 → 2215 FromBase64String.
+ - 대역폭 33% 낭비 + 양쪽 UI 스레드에서 큰 문자열 복사·파싱 [가설: 1080p 한 장당 수~수십 ms].
+ - 수정: (a) 송신 C#→JS는 CoreWebView2.PostSharedBufferToScript(공유 메모리, WebView2 SDK 1.0.1661 이상, 현재 1.0.3351 사용 중)로 JPEG 바이트를 그대로 넘김. (b) channel.binaryType='arraybuffer'는 이미 설정되어 있으니 프레임도 ArrayBuffer 조각(16KB, 머리 8바이트: 종류·프레임번호·조각번호·전체조각수)으로 전송. (c) 수신은 아래 P2처럼 JS에서 바로 그림.
+ - 구버전 호환: hello에 binaryFrame:true 능력값을 추가하고, 양쪽 모두 true일 때만 새 경로. 아니면 기존 'B/F/E' 텍스트 경로 유지(binaryPointer와 같은 방식).
+
+P2. 수신 디코드·확대가 UI 스레드의 GDI+ [코드]
+ - 2216~2219 Image.FromStream + new Bitmap(decoded) 복사 + PictureBox Zoom. 2221 slowDisplay 48ms 기준이 따로 있을 정도로 느린 구간.
+ - 수정: 수신 창의 PictureBox 대신 보이는 WebView2(또는 지금 숨겨 둔 directView를 Dock=Fill로 표시)의 <canvas>에 createImageBitmap(blob) → drawImage. 디코드는 브라우저 스레드, 확대는 GPU. 마우스 좌표 계산(ViewerMouse 3292)은 JS canvas 쪽으로 옮기거나 canvas 크기·여백을 C#에 알려 그대로 사용.
+ - 최소 수정만 원하면: FromBase64·디코드를 Task.Run으로 넘기고, new Bitmap 복사를 없애고(디코드 결과를 그대로 사용), PictureBox를 DoubleBuffered 사용자 컨트롤 + InterpolationMode.Bilinear로 교체.
+
+P3. 작은 변화에도 화면 전체를 다시 보냄 [코드]
+ - MonitorFrame은 record라 2028의 frame != lastSentFrame은 JPEG 문자열 전체 비교. 화면이 그대로면 전송은 생략되지만, 캡처+인코딩은 매 주기 다 하고(CPU), 커서 깜박임·시계 1초 변화만 있어도 전체 JPEG(최대 360KB~1.2MB)를 다시 보냄.
+ - 수정 단계1: 캡처 비트맵을 LockBits로 64x64 타일 해시(xxHash 대신 .NET 내장 System.IO.Hashing은 NuGet이라 고지 필요 → 직접 FNV-1a나 64비트 합 비교로 충분)해서 바뀐 타일이 없으면 인코딩 자체를 생략. 단계2: 바뀐 영역 사각형만 JPEG로 보내고 수신 canvas에 부분 그리기(새 hello 능력값 tileFrame). 단계3은 아래 2번(영상 트랙)으로 대체.
+
+P4. 캡처 방식과 주기 [코드+가설]
+ - GDI CopyFromScreen/StretchBlt HALFTONE(3467, 3521) [가설: 4K에서 30~60ms, HALFTONE 축소가 CPU 큼]. DXGI Desktop Duplication(IDXGIOutputDuplication)은 바뀐 영역(dirty rect)과 커서 모양을 OS가 같이 주고, GPU에서 축소 가능. P/Invoke(COM 인터페이스 직접 선언)로 쓰면 외부 라이브러리 없음.
+ - mediaTimer는 UI 스레드 Timer(1733, 1994)이고 간격 58~210ms(RemoteFramePacer, 3326~3332) → 최대 약 5~17fps. 그리고 readyForFrame 왕복 → 캡처 → sendFrame 왕복이 mediaBusy로 직렬.
+ - 수정: 전용 캡처 스레드(Thread, BelowNormal 아님 Normal) 루프로 "다음 프레임 캡처"와 "이전 프레임 전송"을 겹침(파이프라인). readyForFrame 왕복은 JS가 bufferedAmountLowThreshold + onbufferedamountlow 이벤트로 C#에 "보내도 됨"을 postMessage로 알려 주면 없앨 수 있음.
+
+P5. 프레임과 입력이 한 채널에서 서로 막힘 [코드]
+ - 데이터 채널은 'sybiz-direct' 하나(순서 보장·재전송). sendFrame은 bufferedAmount 64KB 이하일 때 한 번에 전체 프레임(수백 KB)을 밀어 넣음 → 그 직후에는 bufferedAmount가 커져 2375에서 마우스 이동(32KB 초과 시 버림)이 버려지고, 클릭·키도 큰 프레임 뒤에 줄을 섬(head-of-line). 커서 끊김의 직접 원인일 가능성 큼 [가설, 실측 필요].
+ - 수정: 채널 3개로 분리. 'sybiz-direct'(기존, 호환용·도구·클릭·키 순서 보장), 'sybiz-move'(ordered:false, maxRetransmits:0, 10바이트 이동 패킷 전용), 'sybiz-frame'(프레임 전용). 새 채널은 hello 능력값으로 협상하고, 상대가 구버전이면 기존 한 채널 그대로.
+
+P6. 보는 쪽 입력이 30ms 타이머로 묶여 나감 [코드]
+ - 620 MouseMove → QueueInput(3274) → mediaTimer(보는 쪽 30ms) → ExecuteScriptAsync(sendInputs). 0~30ms 대기 + 스크립트 왕복.
+ - 수정: 클릭·키는 즉시 PostWebMessageAsJson으로 보내고(ExecuteScript보다 가벼움), 이동은 8ms 간격으로 최신 좌표만 보냄. 가장 좋은 방법은 P2처럼 보는 화면을 WebView2 canvas로 옮겨 pointermove를 JS에서 바로 채널로 보내는 것(C# 왕복 0회).
+
+P7. 커서 반응 [코드]
+ - CopyFromScreen은 마우스 커서를 그리지 않음. 보는 쪽은 자기 PC 커서만 보이고, 상대 화면에서의 실제 위치·모양(텍스트 I빔, 크기 조절 등)을 알 수 없음.
+ - 수정: 보는 쪽에서 내 커서는 즉시 로컬로 그대로 표시(지연 0)하고, 호스트는 GetCursorInfo/커서 모양이 바뀔 때만 작은 PNG(32x32)와 핫스팟을 'C' 메시지로 보내 보는 쪽 Cursor를 바꿔 줌. DXGI 경로면 커서 모양을 OS가 같이 줌.
+
+P8. 연결 성공률·연결 시간 [코드]
+ - iceServers가 stun:stun.l.google.com:19302 하나뿐(2320대). 대칭형 NAT·회사 방화벽에서는 직결 실패. Google 공개 STUN은 상업 서비스 보장 없음.
+ - ICE 후보를 다 모을 때까지 최대 4.5초 대기(prepare) → 연결이 느림. 트리클 ICE(후보가 나올 때마다 서버로 전달)로 바꾸면 보통 1초 안쪽 [가설].
+ - 수정: 시그널링 서버에 자체 STUN/TURN(coturn) 설치, 짧게 만료되는 TURN 자격증명(REST API 방식, 서버가 발급)을 relay에서 내려줌. "서버는 중계만 하고 빠진다" 원칙상, TURN은 직결 실패 때만 쓰는 예비 경로로 두고 사용 여부를 로그·화면에 표시(정책상 끄는 옵션도 가능).
+
+────────────────────────────────
+2. JPEG → WebRTC 영상 트랙 전환: 두 안 비교
+────────────────────────────────
+A안. C# 캡처(DXGI) + WebView2의 WebRTC 인코더 재사용 (추천)
+ - 호스트: C#이 DXGI로 BGRA 프레임 캡처 → PostSharedBufferToScript로 JS에 전달 → JS에서 new VideoFrame(buffer, {format:'BGRA', codedWidth, codedHeight, timestamp}) → MediaStreamTrackGenerator({kind:'video'})(Chromium "breakout box", WebView2 런타임 버전 확인 필요) → peer.addTrack. track.contentHint='detail'(글자 화면), sender.setParameters로 degradationPreference='maintain-resolution', maxBitrate·maxFramerate를 기존 화질 모드(자동·속도·품질)에 연결.
+ - 보는 쪽: WebView2의 <video autoplay muted> 하나로 끝. 디코드·지터버퍼·혼잡제어(GCC)·패킷 손실 복구(NACK/PLI)를 WebRTC가 처리 → 저사양 자동 조절 상당 부분을 직접 짤 필요가 없어짐.
+ - 코덱: VP8/VP9는 로열티 없음. H.264는 WebView2가 하드웨어 인코더로 협상할 수 있으나 특허 문제를 피하려면 setCodecPreferences로 VP8/VP9 우선.
+ - 장점: 추가 라이브러리 0개, 기존 승인·권한·시그널링 그대로, 구버전은 데이터 채널 JPEG 경로 유지. 단점: 프레임을 C#→JS로 공유 메모리 복사 1회(1080p BGRA 8MB, 공유 버퍼면 수 ms) [가설], MediaStreamTrackGenerator 지원 여부를 대상 WebView2 런타임에서 확인해야 함.
+ - 대안: getDisplayMedia를 WebView2에서 직접 쓰는 방법은 화면 선택 창이 떠서 무인 원격에 부적합(ScreenCaptureStarting 이벤트로 허용은 되지만 소스 자동 선택은 공식 API가 아님 → 쓰지 말 것).
+
+B안. DXGI + Media Foundation H.264 인코더를 C#에서 직접 사용, 데이터 채널이나 자체 RTP로 전송
+ - 지연을 가장 세밀하게 제어할 수 있으나 혼잡제어·키프레임 요청·손실 복구·지터버퍼를 직접 만들어야 함. 수신은 WebView2 WebCodecs VideoDecoder로 가능.
+ - MF H.264는 Windows에 들어 있는 OS 구성요소라 배포 라이브러리는 없지만, H.264 특허 라이선스 범위는 법률 검토 대상.
+ - 작업량이 A안의 3~5배 [가설]. A안으로 먼저 측정해 보고 부족할 때만 B안 검토를 권함.
+
+다중 모니터: DXGI는 출력(모니터)마다 Duplication을 따로 만듦. 선택 모니터 1개 = 트랙 1개 원칙. "전체(0)"는 각 모니터를 GPU에서 한 장으로 합치거나(현재 동작과 같음) 저사양에서는 전체 보기만 JPEG 경로로 남기는 것도 방법. 모니터 수·선택 메시지(M/S)는 그대로 재사용.
+
+────────────────────────────────
+3. 시스템 오디오
+────────────────────────────────
+ - 가능. WASAPI 루프백(IAudioClient, AUDCLNT_STREAMFLAGS_LOOPBACK)은 Windows API라 외부 라이브러리·고지 없음. C#에서 COM 인터페이스를 직접 선언(NAudio는 MIT라 고지 필요 → 직접 구현 권장).
+ - 전달: 10ms 단위 PCM(48kHz float) → 공유 버퍼 → JS의 MediaStreamTrackGenerator({kind:'audio'}) + AudioData, 또는 AudioWorklet → MediaStreamAudioDestinationNode → addTrack. WebRTC가 Opus로 인코딩(로열티 없음).
+ - 필수: 호스트 쪽 동의 UI(소리 공유 켜기/끄기, 기본 끔), 무인 원격 권한에 "소리" 항목 추가, 보는 쪽 음소거 버튼. 에코 방지를 위해 보는 쪽 소리는 다시 보내지 않음.
+
+────────────────────────────────
+4. 유지해야 할 것 점검
+────────────────────────────────
+ - 일반 승인·무인 권한: 영상·오디오 트랙은 기존 state.Phase==='active' && Direct && 승인 조건을 통과한 뒤에만 addTrack. 권한 해제 시 sender.replaceTrack(null) + 채널 종료를 기존 종료 경로에 같이 묶기.
+ - 구버전 호환: hello에 능력값(binaryFrame, tileFrame, moveChannel, videoTrack, audioTrack)을 추가하고 양쪽 교집합만 사용. 영상 트랙은 재협상(renegotiation)이 필요하므로, 시그널링 서버에 2번째 SDP 교환을 추가하거나 처음 연결할 때부터 transceiver를 recvonly/sendonly로 미리 만들어 두는 방법(서버 변경 최소) 권장.
+ - 서버 역할: 인증·SDP/ICE 교환·(필요 시) TURN 자격증명 발급만. 화면·소리·입력은 계속 P2P.
+ - 서비스 모드: RemoteAgent는 HKCU Run 키 + 사용자 세션 실행(코드 확인). 로그인 화면·UAC 보안 데스크톱은 이 구조로는 캡처·입력이 불가. 설정 화면의 "재부팅 및 잠금 화면 제어 가능" 문구는 검증 전까지 내리기를 권함. 진짜 지원하려면 SYSTEM 서비스 + 사용자 세션별 보조 프로세스(CreateProcessAsUser, OpenInputDesktop/SetThreadDesktop) 구조가 필요.
+
+────────────────────────────────
+5. Windows 두 대 실측 방법 (같은 조건 비교)
+────────────────────────────────
+ - 조합: 기존(JPEG) / P1~P6 적용 / A안 영상 트랙. 각 3회, 각 60초.
+ - 화면 장면 4종: 정지한 바탕화면, 엑셀·ERP 글자 화면 스크롤, 전체화면 동영상, 4K 모니터 + 2모니터 전체 보기.
+ - 네트워크 3종: 같은 공유기, 10Mbps·RTT 50ms, 3Mbps·손실 1%(망 제한은 테스트 PC에서만 쓰는 도구로, 제품에 포함하지 않음).
+ - 입력 반영 지연: 호스트에 테스트 창(마우스 위치에 1ms 단위 시계와 색 상자 표시)을 띄우고, 보는 쪽에서 클릭→화면 색이 바뀔 때까지를 240fps 휴대폰 카메라로 두 화면을 함께 촬영해 프레임 수로 계산. 보조로, 보는 쪽이 클릭에 일련번호를 넣고 호스트가 그 번호를 화면 구석에 그려 수신 쪽에서 인식되는 시간 기록.
+ - FPS: 수신 쪽 실제 그린 프레임 수/초(영상 트랙은 getStats의 framesDecoded·framesDropped).
+ - CPU: 양쪽 프로세스 CPU%(PerformanceCounter 또는 작업관리자, 1초 간격 평균), GPU 사용률.
+ - 대역폭: getStats의 bytesSent/bytesReceived 차이(데이터 채널은 RTCDataChannelStats).
+ - 기록표 열: 조합, 장면, 네트워크, 입력지연 중앙값·95%, FPS, CPU(송/수), 대역폭, 연결시간, 직결/TURN 여부.
+
+────────────────────────────────
+6. 라이선스 (상업 배포, 고지 의무 최소화 기준)
+────────────────────────────────
+ - 이번 제안은 모두 Windows API(DXGI, WASAPI, SendInput, GetCursorInfo), .NET 기본 라이브러리, WebView2 런타임 내장 WebRTC로만 구성 → 새 외부 라이브러리 0개.
+ - 이미 쓰는 Microsoft.Web.WebView2 NuGet: 패키지 안 LICENSE.txt 조건을 확인해 고지 파일에 넣을지 결정(Microsoft 배포 조건 확인 필요).
+ - 피할 것: SharpDX·Vortice·NAudio(MIT, 고지 필요), FFmpeg(LGPL/GPL), x264(GPL), RustDesk(AGPL), TightVNC·UltraVNC(GPL), OpenH264(BSD + Cisco 바이너리 특허 조건).
+ - 서버 쪽 coturn(BSD): 서버에서만 실행하고 배포하지 않으면 사용자 고지 의무 없음. Google 공개 STUN 의존은 상업 서비스에서 제거 권장.
+ - H.264 사용 시 특허 문제는 법률 검토 대상. VP8/VP9/Opus는 로열티 없음.
+
+────────────────────────────────
+7. 권하는 작업 순서
+────────────────────────────────
+ 1) P5 채널 분리 + P6 입력 즉시 전송 + P7 로컬 커서 (작고 효과 큼, 호환 쉬움)
+ 2) P1 바이너리 경로 + P2 수신 canvas 그리기 + P3 무변화 시 인코딩 생략
+ 3) P8 자체 STUN/TURN + 트리클 ICE
+ 4) P4 DXGI 캡처 + 캡처 스레드 파이프라인
+ 5) A안 영상 트랙(VP9 우선) → 측정 → 필요 시 B안 검토
+ 6) WASAPI 오디오 트랙(권한 항목 추가)
+패치 파일은 이번에 만들지 않았습니다(빌드·실측 불가 환경). 1)번부터 패치가 필요하면 요청해 주세요. 수정 위치 기준 줄 번호는 이번 ZIP의 C92RemoteSupport.cs(3,629줄) 기준입니다.
