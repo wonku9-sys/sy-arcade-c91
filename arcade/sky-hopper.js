@@ -122,7 +122,7 @@
     acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings), fairy: loadImg("foe/fairy.png"),
     trunk: loadImg(ART.trunk),
     trunks: Object.fromEntries(Object.entries(ART.trunks).map(([k, v]) => [k, loadImg(v)])),
-    bran: Object.fromEntries(["swing", "crumble", "spring", "spring2", "spring3", "spring4", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
+    bran: Object.fromEntries(["swing", "crumble", "spring", "spring2", "spring3", "spring4", "spring5", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
     season: Object.fromEntries(ART.season.map(n => [n, loadImg(`season/${n}.png`)])),
     branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
@@ -583,8 +583,8 @@
     kick(0.08);
   }
 
-  const MUSH_POWER = [1.12, 1.45, 0.88, 1.28];                                                // 0 붉은 광대버섯 · 1 젤리버섯 · 2 영지버섯
-  const mushType = (pl) => Math.floor(Math.abs(pl.phase) * 977) % 4;
+  const MUSH_POWER = [1.12, 1.45, 0.88, 1.28, 1.0];                                                // 0 붉은 광대버섯 · 1 젤리버섯 · 2 영지버섯
+  const mushType = (pl) => Math.floor(Math.abs(pl.phase) * 977) % 5;
   const HP_MAX = 100, AIR_COST = 12;
   // 공중 도약: 한 번 뛴 뒤 공중에서 한 번 더 박차고 오릅니다. 에너지를 씁니다 (위기 탈출용)
   function airJump() {
@@ -1276,8 +1276,9 @@
     if (pl.kind === "swing") return [set.swing[Math.min(3, Math.floor((Math.sin(clock * pl.speed + pl.phase) + 1) * 2))], "swingA"];
     if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : pl.hp === 1 || pl.crack > 0 ? 1 : 0], "crumbleA"];
     if (pl.kind === "spring") {                                                          // 점프 버섯: 붉은 광대버섯과 영지버섯(통나무에 붙어 자라는 버섯)을 섞어 씀
-      const mix = mushType(pl);                                                           // 0 광대 · 1 젤리 · 2 영지 · 3 발광
+      const mix = mushType(pl);                                                           // 0 광대 · 1 젤리 · 2 영지 · 3 발광 · 4 갈색
       const fr = pl.boing > 0.2 ? 2 : pl.boing > 0 ? 1 : 0;
+      if (mix === 4) return [set.spring5[fr], "springA"];                                  // 갈색 통나무 버섯 (GPT 제작)
       if (mix === 3) return [set.spring4[fr], "springC"];                                  // 푸른 발광버섯
       if (mix < 2) return [(mix === 0 ? set.spring2 : set.spring3)[fr], "springB"];
       return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 2 : 1) : 0], "springA"];
@@ -2078,7 +2079,8 @@
       const lean = Math.sin(base) * 0.16 * Math.min(1, tt * 3), bob = Math.sin(sw.t * 22) * 0.04 * PPU;
       ctx.save(); ctx.translate(ax, ay + 0.1 * PPU + bob); ctx.rotate(lean); ctx.scale(1 + Math.cos(base) * 0.05, 1 - Math.abs(Math.sin(base)) * 0.05);
       ctx.font = `${Math.round((mk ? 1.1 : 1.18) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
-      ctx.fillText(mk ? "🐒" : "🦥", 0, 0.1 * PPU); ctx.restore();
+      if (!mk && ANIM.sloth.naturalWidth) { ctx.restore(); ctx.save(); animFrame(ANIM.sloth, 13, 7 + Math.floor(sw.t * 6) % 3, ax, ay + 0.35 * PPU, 1.9 * PPU, false); ctx.restore(); }   // GPT 나무늘보 그림
+      else { ctx.fillText(mk ? "🐒" : "🦥", 0, 0.1 * PPU); ctx.restore(); }
       const sx0 = ax + Math.cos(base + 0.35) * 0.1 * PPU, sy0 = ay + 0.02 * PPU;                 // 어깨
       const cxp = (sx0 + px) / 2 + Math.cos(base - 1.9) * 0.5 * PPU * Math.min(1, tt * 2.5), cyp = (sy0 + py) / 2 + Math.sin(base - 1.9) * 0.4 * PPU * Math.min(1, tt * 2.5);
       ctx.save(); ctx.lineCap = "round";
