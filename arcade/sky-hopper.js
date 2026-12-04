@@ -2607,6 +2607,8 @@
   // 활강 그림: Gemini가 만든 소재 (art/towers/glide)
   const GL = {};
   for (const k of ["sq_straight", "sq_bank", "hang", "balloon", "leaf", "kite", "chute", "crow", "eagle", "storm", "balloon2", "spire", "rune", "ring", "acorn", "apple", "wingleaf", "hang_rear"]) GL[k] = loadImg(`glide/${k}.png`);
+  const CLOUD_POOLS = { day: ["cumulus_1", "cumulus_2", "cumulus_3", "cumulus_4", "cumulus_5", "cumulus_6", "altocumulus_1", "altocumulus_2", "stratus_1", "stratus_2", "stratus_3"], dusk: ["sunset_1", "sunset_2", "sunset_3", "stratus_1", "cumulus_5"], storm: ["storm_1", "storm_2", "storm_3"] };
+  for (const k of new Set(Object.values(CLOUD_POOLS).flat())) GL["cloud_" + k] = loadImg(`glide/cloud_${k}.png`);
   for (const k of ["start_branch", "sky_spring", "sky_noon", "sky_dusk", "sky_storm", "t_forest", "t_lake", "t_mount", "t_coast", "t_farm", "t_cliff"]) GL[k] = loadImg(`glide/${k}.jpg`);
   const GL_TW = 256, GL_TEXEL = 3.2;                       // 땅 무늬 한 칸의 폭(픽셀)과 한 픽셀이 나타내는 거리
   let glGround = null;
@@ -2766,6 +2768,13 @@
         }
       } else if (o.type === "cloud") {                                          // 부드럽게 뭉게뭉게: 여러 겹 둥근 덩이 + 아래쪽 그늘 + 윗면 햇빛
         const p0 = glProj(o.x, o.y, z), w = o.w * p0.s, sd = (o.x * 7.13 + o.w) % 1;
+        {                                                                          // GPT가 그린 실사 구름 (상황에 맞게: 낮·노을)
+          const pool = CLOUD_POOLS[dusk > 0.5 ? "dusk" : "day"], img = GL["cloud_" + pool[Math.floor(Math.abs(sd) * 997) % pool.length]];
+          if (glOK(img)) {
+            ctx.save(); ctx.globalAlpha *= (z > 0 ? 0.1 + 0.9 * Math.pow(clamp((z - 120) / 900, 0, 1), 0.8) : 0.1 * clamp(1 + z / 60, 0, 1));
+            glImg(img, p0.x, p0.y, w * 2.3, sd > 0.5); ctx.restore(); ctx.restore(); continue;
+          }
+        }
         const puffs = [[0, 0, 0.5], [-0.42, 0.07, 0.38], [0.44, 0.06, 0.4], [-0.15, -0.2, 0.36], [0.2, -0.18, 0.34], [0.7, 0.1, 0.26], [-0.72, 0.1, 0.24], [0.05, 0.1, 0.46]];
         ctx.save(); ctx.translate(p0.x, p0.y); ctx.globalAlpha *= (z > 0 ? 0.1 + 0.9 * Math.pow(clamp((z - 120) / 900, 0, 1), 0.8) : 0.1 * clamp(1 + z / 60, 0, 1));   // 멀리서는 진한 구름, 다가올수록 옅은 안개가 됨
         for (let pass = 0; pass < 2; pass++) for (let q = 0; q < puffs.length; q++) {
