@@ -122,7 +122,7 @@
     acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings), fairy: loadImg("foe/fairy.png"),
     trunk: loadImg(ART.trunk),
     trunks: Object.fromEntries(Object.entries(ART.trunks).map(([k, v]) => [k, loadImg(v)])),
-    bran: Object.fromEntries(["swing", "crumble", "spring", "spring2", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
+    bran: Object.fromEntries(["swing", "crumble", "spring", "spring2", "spring3", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
     season: Object.fromEntries(ART.season.map(n => [n, loadImg(`season/${n}.png`)])),
     branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
@@ -516,11 +516,11 @@
     const center = (x1 + x2) / 2, half = Math.max(0.2, (x2 - x1) / 2);
     const impact = -P.vy;
     if (pl.jv === undefined) pl.jv = rand(0.95, 1.12);                           // 가지마다 튀어오르는 힘이 조금씩 다릅니다
-    if (pl.kind === "spring" && pl.power === undefined) pl.power = Math.random() < 0.2 ? 1.4 : Math.random() < 0.5 ? 1.0 : 1.18;   // 버섯도 보통·튼튼·슈퍼
+    if (pl.kind === "spring" && pl.power === undefined) pl.power = MUSH_POWER[mushType(pl)];                 // 버섯 종류마다 튀는 높이가 다름: 광대 보통 · 젤리 슈퍼 · 영지 낮게
     const cen = 1 + 0.07 * (1 - Math.min(1, Math.abs(P.x - center) / half));      // 가운데에 닿을수록 조금 더 높이
     P.vy = pl.kind === "spring" ? SPRING_V * pl.power : JUMP_V * pl.jv * cen;
     hopSfx(pl.kind === "spring" ? 1.6 : 1, pl.kind === "spring" ? 1.5 : 1);
-    if (pl.kind === "spring" && pl.power > 1.3) floatText("슈퍼 버섯!", "#ffb07a");
+    if (pl.kind === "spring" && pl.power > 1.3) floatText("젤리 버섯! 슈퍼 점프!", "#ffb07a");
     pl.pressT = 0; pl.pressAmp = pl.kind === "spring" ? 0.3 : clamp(0.08 + impact / 120, 0.08, 0.2);
     P.y = pl.y;
     P.air = true;
@@ -583,6 +583,8 @@
     kick(0.08);
   }
 
+  const MUSH_POWER = [1.12, 1.45, 0.88];                                                // 0 붉은 광대버섯 · 1 젤리버섯 · 2 영지버섯
+  const mushType = (pl) => Math.floor(Math.abs(pl.phase) * 977) % 3;
   const HP_MAX = 100, AIR_COST = 12;
   // 공중 도약: 한 번 뛴 뒤 공중에서 한 번 더 박차고 오릅니다. 에너지를 씁니다 (위기 탈출용)
   function airJump() {
@@ -1274,7 +1276,8 @@
     if (pl.kind === "swing") return [set.swing[Math.min(3, Math.floor((Math.sin(clock * pl.speed + pl.phase) + 1) * 2))], "swingA"];
     if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : pl.hp === 1 || pl.crack > 0 ? 1 : 0], "crumbleA"];
     if (pl.kind === "spring") {                                                          // 점프 버섯: 붉은 광대버섯과 영지버섯(통나무에 붙어 자라는 버섯)을 섞어 씀
-      if (Math.floor(Math.abs(pl.phase) * 977) % 2 === 0) return [set.spring2[pl.boing > 0.2 ? 2 : pl.boing > 0 ? 1 : 0], "springB"];
+      const mix = mushType(pl);                                                           // 0 광대버섯 · 1 젤리버섯 · 2 영지버섯
+      if (mix < 2) return [(mix === 0 ? set.spring2 : set.spring3)[pl.boing > 0.2 ? 2 : pl.boing > 0 ? 1 : 0], "springB"];
       return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 2 : 1) : 0], "springA"];
     }
     if (sk === "ice") return [set.ice[Math.floor(clock * 2.5 + pl.phase) % 4], "iceA"];
