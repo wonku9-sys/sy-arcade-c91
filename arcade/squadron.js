@@ -1,15 +1,15 @@
 "use strict";
 
-// 중력 슬링샷 (Gravity Slingshot).
+// 토리의 슈팅 샷 (Tori's Shooting Shot).
 // Pull back on the screen to launch one comet at a time. Gravity wells bend its path,
 // asteroids bounce it, and black holes swallow it. Each comet explosion clears every ship
 // in its blast radius, so one good shot can take down a whole formation.
 
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
-    "중력 슬링샷",
+    "토리의 슈팅 샷",
     "중력이 휘는 우주에서 혜성을 쏘아 적 편대를 무너뜨리세요. 화면을 누른 채 아래로 당겼다 놓으면 발사되며, 스페이스로 키보드 조준 발사도 됩니다. 행성과 블랙홀이 궤적을 휘게 합니다. 편대가 붉은 선을 넘으면 기회를 잃습니다.",
-    "Gravity Slingshot"
+    "Tori's Shooting Shot"
   );
   const { ctx, keys, W, H, clamp, tone, score, metric, lose, advance } = game;
   const TAU = Math.PI * 2, MAXV = 780, PULL = 170;

@@ -10,7 +10,7 @@
 | 궤도 폭풍 | `arcade/galaxy-eagle.html` |
 | 프리즘 벽돌깨기 | `arcade/brick.html` |
 | 오목 | `arcade/omok.html` |
-| 중력 슬링샷 | `arcade/squadron.html` |
+| 토리의 슈팅 샷 | `arcade/squadron.html` |
 | 토리의 점프 러시 | `arcade/sky-hopper.html` |
 
 시작 화면은 `arcade/index.html`입니다.
