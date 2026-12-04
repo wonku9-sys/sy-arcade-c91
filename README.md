@@ -7,7 +7,7 @@
 | 게임 | 파일 |
 | --- | --- |
 | 다람쥐 탑 등반 | `arcade/towers.html` |
-| 궤도 폭풍 | `arcade/galaxy-eagle.html` |
+| 토리의 우주여행 | `arcade/galaxy-eagle.html` |
 | 프리즘 벽돌깨기 | `arcade/brick.html` |
 | 오목 | `arcade/omok.html` |
 | 토리의 슈팅 샷 | `arcade/squadron.html` |

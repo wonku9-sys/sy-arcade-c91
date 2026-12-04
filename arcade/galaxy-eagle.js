@@ -1,15 +1,15 @@
 "use strict";
 
-// 궤도 폭풍 (Orbit Tempest).
+// 토리의 우주여행 (Tori's Space Trip).
 // The eagle circles a planet on a ring. Invaders fall toward the planet along the rim.
 // Beams fire straight at the centre; a full charge releases an orbit-wide burst that
 // clears every invader inside the eagle's current orbit band.
 
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
-    "궤도 폭풍",
+    "토리의 우주여행",
     "행성 둘레를 도는 기체로 침입 함대를 막으세요. ←→ 궤도 이동, ↑↓ 반경 조절, 스페이스는 바깥에서 다가오는 적을 쏘는 빔입니다. 처치로 충전 게이지를 채운 뒤 X를 누르면 현재 궤도 띠의 적을 모두 날려 버립니다. 행성에 닿거나 기체와 부딪히면 기체를 잃습니다.",
-    "Orbit Tempest"
+    "Tori's Space Trip"
   );
   const { ctx, keys, W, H, clamp, tone, score, metric, lose, advance } = game;
 
@@ -337,18 +337,22 @@ if (typeof window !== "undefined") (() => {
     ctx.restore();
   }
 
+  const toriImg = (() => { const i = new Image(); i.src = "art/towers/squirrel/jump_up.png"; return i; })();
   function drawEagle() {
     if (player.immune > 0 && Math.floor(time * 12) % 2) return;
     const [x, y] = polar(player.a, player.r);
     const heading = player.wa >= 0 ? player.a + Math.PI : player.a;
     ctx.save();
-    ctx.translate(x, y); ctx.rotate(heading);
+    ctx.translate(x, y); ctx.rotate(heading); ctx.scale(1.4, 1.4);
     const flame = 5 + Math.abs(player.wa) * 4 + Math.random() * 3;
     ctx.fillStyle = "#ffb15c"; ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(0, 8 + flame); ctx.lineTo(3, 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#e7c27a"; ctx.beginPath();
-    ctx.moveTo(0, -12); ctx.lineTo(-17, 8); ctx.lineTo(-7, 4); ctx.lineTo(0, 9); ctx.lineTo(7, 4); ctx.lineTo(17, 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#3a4c6b"; ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 12, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#9ef7ff"; ctx.beginPath(); ctx.arc(0, -4, 2.4, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#c9d6e8"; ctx.beginPath(); ctx.ellipse(0, 2, 13, 17, 0, 0, TAU); ctx.fill();                       // 둥근 우주 캡슐
+    ctx.fillStyle = "#e7c27a"; ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(-20, 18); ctx.lineTo(-8, 14); ctx.closePath(); ctx.moveTo(12, 8); ctx.lineTo(20, 18); ctx.lineTo(8, 14); ctx.closePath(); ctx.fill();   // 꼬리 날개
+    ctx.fillStyle = "#9ef7ff"; ctx.beginPath(); ctx.ellipse(0, -2, 9.5, 11, 0, 0, TAU); ctx.fill();                      // 유리 창
+    if (toriImg.complete && toriImg.naturalWidth > 0) {                                                                // 토리가 타고 있음
+      ctx.save(); ctx.rotate(-heading + Math.PI * 1.5 * 0); const h = 22, w = h * toriImg.naturalWidth / toriImg.naturalHeight; ctx.rotate(0); ctx.drawImage(toriImg, -w / 2, -h / 2 - 3, w, h); ctx.restore();
+    }
+    ctx.strokeStyle = "#ffffff99"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, -2, 9.5, 11, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
     ctx.restore();
   }
 

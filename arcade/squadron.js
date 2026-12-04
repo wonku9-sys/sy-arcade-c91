@@ -8,13 +8,20 @@
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
     "토리의 슈팅 샷",
-    "중력이 휘는 우주에서 혜성을 쏘아 적 편대를 무너뜨리세요. 화면을 누른 채 아래로 당겼다 놓으면 발사되며, 스페이스로 키보드 조준 발사도 됩니다. 행성과 블랙홀이 궤적을 휘게 합니다. 편대가 붉은 선을 넘으면 기회를 잃습니다.",
+    "바람이 휘는 숲속에서 토리가 별빛 도토리를 쏘아 적 편대를 무너뜨리세요. 화면을 누른 채 아래로 당겼다 놓으면 발사되며, 스페이스로 키보드 조준 발사도 됩니다. 바람 소용돌이와 나무 구멍이 궤적을 휘게 합니다. 편대가 붉은 선을 넘으면 기회를 잃습니다.",
     "Tori's Shooting Shot"
   );
   const { ctx, keys, W, H, clamp, tone, score, metric, lose, advance } = game;
   const TAU = Math.PI * 2, MAXV = 780, PULL = 170;
   const L = { x: W / 2, y: H - 38 }, DANGER_Y = H - 120;
 
+  const art = (path) => { const img = new Image(); img.src = "art/towers/" + path; return img; };
+  const toriIdle = art("squirrel/idle.png"), toriAttack = art("squirrel/attack.png"), acornImg = art("season/acorn.png");
+  const imgOk = (img) => img.complete && img.naturalWidth > 0;
+  let recoil = 0;
+  const bgFiles = ["stage1", "stage2", "stage3", "stage4_clean", "stage5", "stage8"], bgImgs = bgFiles.map(n => art(`bg/${n}.jpg`));
+  const foeNames = ["beetle", "wasp", "bat", "crow", "spider", "worm", "snail", "hive"], foeImgs = Object.fromEntries(foeNames.map(n => [n, art(`foe/${n}.png`)])), bossImg = art("foe/owl.png");
+  const SKINS = [["beetle", "worm"], ["wasp", "beetle"], ["spider", "bat"], ["crow", "wasp"], ["bat", "spider", "beetle"], ["wasp", "crow", "bat"]];
   const STARS = Array.from({ length: 90 }, (_, i) => ({ x: (i * 53.7) % W, y: (i * 89.3) % H, r: .4 + (i % 3) * .4, p: i * 2.3 }));
   const PLANETS = [
     ["#ffe4b0", "#c8703a", "#4a2414"],
@@ -52,12 +59,12 @@ if (typeof window !== "undefined") (() => {
 
   // Each sector: wells (gravity), holes (absorb comets), rocks (bounce comets), formation, comet budget.
   const SECTORS = [
-    { name: "첫 편대", ammo: 9, layout: "grid", anchorY: 96, wells: [[220, 300, 1.9e6]], holes: [], rocks: [] },
-    { name: "V 대형", ammo: 9, layout: "vee", anchorY: 92, wells: [[104, 330, 1.5e6], [336, 330, 1.5e6]], holes: [], rocks: [[220, 372, 14]] },
-    { name: "블랙홀 링", ammo: 10, layout: "ring", anchorY: 170, wells: [[62, 420, 1.2e6]], holes: [[220, 170, 2.4e6]], rocks: [[104, 330, 12], [336, 330, 12]] },
-    { name: "쌍둥이 전선", ammo: 10, layout: "twin", anchorY: 96, wells: [[108, 430, 1.6e6], [332, 430, 1.6e6]], holes: [], rocks: [[150, 300, 14], [290, 300, 14]] },
-    { name: "나선 편대", ammo: 11, layout: "spiral", anchorY: 120, wells: [[78, 300, 1.4e6], [220, 428, 1.8e6], [362, 300, 1.4e6]], holes: [], rocks: [[220, 250, 12]] },
-    { name: "모선 격돌", ammo: 12, layout: "mothership", anchorY: 84, boss: true, bossHp: 7, wells: [[90, 260, 1.3e6], [350, 260, 1.3e6], [220, 432, 1.5e6]], holes: [], rocks: [[160, 364, 13], [280, 364, 13], [220, 300, 12]] }
+    { name: "숲속 곤충 떼", ammo: 9, layout: "grid", anchorY: 96, wells: [[220, 300, 1.9e6]], holes: [], rocks: [] },
+    { name: "벌 떼 V 대형", ammo: 9, layout: "vee", anchorY: 92, wells: [[104, 330, 1.5e6], [336, 330, 1.5e6]], holes: [], rocks: [[220, 372, 14]] },
+    { name: "나무 구멍 링", ammo: 10, layout: "ring", anchorY: 170, wells: [[62, 420, 1.2e6]], holes: [[220, 170, 2.4e6]], rocks: [[104, 330, 12], [336, 330, 12]] },
+    { name: "쌍둥이 둥지", ammo: 10, layout: "twin", anchorY: 96, wells: [[108, 430, 1.6e6], [332, 430, 1.6e6]], holes: [], rocks: [[150, 300, 14], [290, 300, 14]] },
+    { name: "낙엽 소용돌이", ammo: 11, layout: "spiral", anchorY: 120, wells: [[78, 300, 1.4e6], [220, 428, 1.8e6], [362, 300, 1.4e6]], holes: [], rocks: [[220, 250, 12]] },
+    { name: "큰 부엉이 대결", ammo: 12, layout: "mothership", anchorY: 84, boss: true, bossHp: 7, wells: [[90, 260, 1.3e6], [350, 260, 1.3e6], [220, 432, 1.5e6]], holes: [], rocks: [[160, 364, 13], [280, 364, 13], [220, 300, 12]] }
   ];
 
   let time = 0, sector = SECTORS[0], ammo = 9, ships = [], comets = [], particles = [];
@@ -99,6 +106,7 @@ if (typeof window !== "undefined") (() => {
     if (sector.boss) ships.push({ ox: 0, oy: 0, hp: sector.bossHp, size: 34, x: W / 2, y: 108, boss: true, fixed: true });
     anchorY = sector.anchorY; descendT = 11; time = 0; clearing = false;
     comets = []; particles = []; drag = null; aimAngle = 0; aimPower = .72;
+    { const set = SKINS[Math.max(0, SECTORS.indexOf(sector))] || SKINS[0]; ships.forEach((sh, i) => { sh.skin = set[i % set.length]; sh.ph = i * 1.7; }); }
     placeShips();
     refresh();
   }
@@ -129,7 +137,7 @@ if (typeof window !== "undefined") (() => {
   function launch(vx, vy) {
     if (comets.length || ammo <= 0 || clearing || game.mode !== "playing") return false;
     ammo -= 1;
-    comets.push({ x: L.x, y: L.y - 18, vx, vy, t: 0, trail: [], bounces: 0 });
+    recoil = 1; comets.push({ x: L.x, y: L.y - 18, vx, vy, t: 0, trail: [], bounces: 0 });
     tone(360, .14, "sawtooth", 740);
     refresh();
     return true;
@@ -260,37 +268,46 @@ if (typeof window !== "undefined") (() => {
   }
 
   function drawStars() {
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#0c1b33"); sky.addColorStop(1, "#03060d");
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    for (const star of STARS) {
-      ctx.globalAlpha = .35 + .5 * Math.abs(Math.sin(time * 1.4 + star.p));
-      ctx.fillStyle = "#dff3ff"; ctx.beginPath(); ctx.arc(star.x, star.y, star.r, 0, TAU); ctx.fill();
+    const img = bgImgs[Math.max(0, SECTORS.indexOf(sector))];
+    if (imgOk(img)) {
+      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      ctx.drawImage(img, (W - w) / 2 + Math.sin(time * .15) * 6, (H - h) / 2, w, h);                       // 숲 풍경 배경 (구역마다 다름)
+      const shade = ctx.createLinearGradient(0, 0, 0, H); shade.addColorStop(0, "rgba(6,14,22,.25)"); shade.addColorStop(1, "rgba(4,10,16,.55)");
+      ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#1b3a2e"); sky.addColorStop(1, "#07140f"); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    }
+    for (const star of STARS) {                                                                         // 반딧불이
+      const a = .25 + .6 * Math.abs(Math.sin(time * 1.1 + star.p));
+      ctx.globalAlpha = a; ctx.fillStyle = "#fff6b0"; ctx.beginPath(); ctx.arc(star.x + Math.sin(time * .5 + star.p) * 4, star.y + Math.cos(time * .4 + star.p) * 3, star.r + .4, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
-  function drawRock(r) {
-    ctx.fillStyle = "#7c7a86"; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#5d5b66";
-    for (const [dx, dy, s] of [[-4, -3, 3], [5, 2, 2.4], [-2, 6, 2]]) {
-      ctx.beginPath(); ctx.arc(r.x + dx * r.r / 14, r.y + dy * r.r / 14, s * r.r / 14, 0, TAU); ctx.fill();
-    }
-    ctx.strokeStyle = "#a9a7b3"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(r.x, r.y, r.r - 1, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+  function drawRock(r) {                                                                                // 이끼 낀 바위
+    const g = ctx.createRadialGradient(r.x - r.r * .3, r.y - r.r * .35, r.r * .1, r.x, r.y, r.r);
+    g.addColorStop(0, "#b5b1a0"); g.addColorStop(1, "#5d584c");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#6fa44a"; ctx.beginPath(); ctx.ellipse(r.x - r.r * .1, r.y - r.r * .7, r.r * .75, r.r * .35, -.2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "#3d3a30"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
   }
 
-  function drawWell(w) {
-    const r = 12 + Math.sqrt(w.m) / 180;
-    const [light, mid, dark] = w.palette;
-    const halo = ctx.createRadialGradient(w.x, w.y, r * .8, w.x, w.y, r * 2.2);
-    halo.addColorStop(0, light + "55"); halo.addColorStop(1, light + "00");
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(w.x, w.y, r * 2.2, 0, TAU); ctx.fill();
-    const body = ctx.createRadialGradient(w.x - r * .35, w.y - r * .35, r * .15, w.x, w.y, r);
-    body.addColorStop(0, light); body.addColorStop(.6, mid); body.addColorStop(1, dark);
-    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, TAU); ctx.fill();
-    ctx.strokeStyle = light + "aa"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(w.x, w.y, r * 1.7, r * .42, -.3, 0, TAU); ctx.stroke();
+  function drawWell(w) {                                                                                // 바람 소용돌이: 낙엽이 휘감겨 도는 중력 지점
+    const r = 12 + Math.sqrt(w.m) / 180, [light] = w.palette;
+    const halo = ctx.createRadialGradient(w.x, w.y, r * .5, w.x, w.y, r * 2.6);
+    halo.addColorStop(0, "rgba(210,240,255,.32)"); halo.addColorStop(1, "rgba(210,240,255,0)");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(w.x, w.y, r * 2.6, 0, TAU); ctx.fill();
+    ctx.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const a0 = time * 2.2 + i * (TAU / 4);
+      ctx.strokeStyle = `rgba(235,248,255,${.55 - i * .08})`; ctx.lineWidth = 2.4 - i * .3;
+      ctx.beginPath(); ctx.ellipse(w.x, w.y, r * (1.0 + i * .38), r * (.55 + i * .2), a0 * .25, a0, a0 + 2.1); ctx.stroke();
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = time * 3 + i * 0.9, rr = r * (.7 + (i % 4) * .4), x = w.x + Math.cos(a) * rr * 1.5, y = w.y + Math.sin(a) * rr * .7;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a * 2); ctx.fillStyle = i % 2 ? "#e08a2c" : "#8fbf3a"; ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    ctx.lineCap = "butt";
   }
 
   function drawHole(h) {
@@ -308,24 +325,20 @@ if (typeof window !== "undefined") (() => {
     ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 2, 0, TAU); ctx.stroke();
   }
 
-  function drawShip(s) {
+  function drawShip(s) {                                                                                // 적: 숲 곤충들이 둥실둥실 떠 있음, 보스는 큰 부엉이
     ctx.save();
-    ctx.translate(s.x, s.y);
+    ctx.translate(s.x, s.y + Math.sin(time * 2.2 + (s.ph || 0)) * 2.5);
     if (s.boss) {
-      ctx.fillStyle = "#4b2f8f"; ctx.strokeStyle = "#cbb4ff"; ctx.lineWidth = 2.5; ctx.beginPath();
-      ctx.moveTo(0, 30); ctx.lineTo(-34, -6); ctx.lineTo(-20, -26); ctx.lineTo(20, -26); ctx.lineTo(34, -6);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ffd3ff"; ctx.beginPath(); ctx.arc(0, -4, 7, 0, TAU); ctx.fill();
+      if (imgOk(bossImg)) { const w = 96, h = w * bossImg.naturalHeight / bossImg.naturalWidth; ctx.drawImage(bossImg, -w / 2, -h / 2 - 6, w, h); }
+      else { ctx.fillStyle = "#5b3b1c"; ctx.beginPath(); ctx.arc(0, 0, 32, 0, TAU); ctx.fill(); }
       const frac = clamp(s.hp / sector.bossHp, 0, 1);
-      ctx.fillStyle = "#120a22"; ctx.fillRect(-34, -40, 68, 6);
-      ctx.fillStyle = "#e4b8ff"; ctx.fillRect(-34, -40, 68 * frac, 6);
+      ctx.fillStyle = "#120a08"; ctx.fillRect(-34, -58, 68, 7); ctx.fillStyle = "#ff9a5a"; ctx.fillRect(-34, -58, 68 * frac, 7);
     } else {
-      ctx.fillStyle = "#7fe9ff"; ctx.beginPath();
-      ctx.moveTo(0, 12); ctx.lineTo(-12, -7); ctx.lineTo(0, -2); ctx.lineTo(12, -7); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#ff7d9b"; ctx.beginPath(); ctx.arc(0, 1, 3, 0, TAU); ctx.fill();
-      if (Math.sin(time * 9 + s.x) > 0) {
-        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(-9, -6, 1.6, 0, TAU); ctx.arc(9, -6, 1.6, 0, TAU); ctx.fill();
-      }
+      const img = foeImgs[s.skin];
+      if (img && imgOk(img)) {
+        const w = 30, h = w * img.naturalHeight / img.naturalWidth, flap = 1 + Math.sin(time * 14 + (s.ph || 0)) * .06;
+        ctx.scale(Math.sin(time * .6 + (s.ph || 0)) > 0 ? 1 : -1, flap); ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } else { ctx.fillStyle = "#7fe9ff"; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.fill(); }
     }
     ctx.restore();
   }
@@ -341,6 +354,7 @@ if (typeof window !== "undefined") (() => {
     const glow = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 10);
     glow.addColorStop(0, "#ffffff"); glow.addColorStop(.35, "#bfe9ff"); glow.addColorStop(1, "rgba(45,127,208,0)");
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(c.x, c.y, 10, 0, TAU); ctx.fill();
+    if (imgOk(acornImg)) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.t * 9); ctx.drawImage(acornImg, -8, -9, 16, 18); ctx.restore(); }   // 날아가는 별빛 도토리
   }
 
   // The predicted path is shown only while a launch is possible.
@@ -367,14 +381,27 @@ if (typeof window !== "undefined") (() => {
     const aim = currentAim() ?? keyboardVelocity();
     const angle = Math.atan2(aim.y, aim.x);
     const power = clamp(Math.hypot(aim.x, aim.y) / MAXV, 0, 1);
+    const charging = Boolean(currentAim());
+    recoil = Math.max(0, recoil - 0.08);
     ctx.save();
     ctx.translate(L.x, L.y);
-    ctx.fillStyle = "#1c3350"; ctx.beginPath(); ctx.arc(0, 8, 22, Math.PI, 0); ctx.fill();
-    ctx.rotate(angle + Math.PI / 2);
-    ctx.fillStyle = "#8fd9ff"; ctx.fillRect(-5, -28, 10, 32);
+    ctx.fillStyle = "#1c3350"; ctx.beginPath(); ctx.arc(0, 8, 24, Math.PI, 0); ctx.fill();          // 받침 (토리가 올라서 있는 둥근 바위)
+    const img = charging ? toriAttack : toriIdle;
+    if (imgOk(img)) {                                                                                  // 토리: 조준 방향을 바라보며 서 있음
+      const h = 66, w = h * img.naturalWidth / img.naturalHeight;
+      ctx.save(); ctx.translate(0, -18 + recoil * 3); if (aim.x < 0) ctx.scale(-1, 1);
+      ctx.drawImage(img, -w / 2, -h + 22, w, h); ctx.restore();
+    }
+    ctx.save(); ctx.translate(0, -26); ctx.rotate(angle + Math.PI / 2);
+    ctx.strokeStyle = "#7a4e2a"; ctx.lineWidth = 4; ctx.lineCap = "round";                            // 나무 새총
+    ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -8); ctx.moveTo(0, -8); ctx.lineTo(-7, -20); ctx.moveTo(0, -8); ctx.lineTo(7, -20); ctx.stroke();
+    ctx.strokeStyle = "#e8d3ac"; ctx.lineWidth = 1.6; const pull = 4 + power * 12;                    // 고무줄: 당길수록 도토리가 뒤로
+    ctx.beginPath(); ctx.moveTo(-7, -20); ctx.lineTo(0, -20 + pull); ctx.lineTo(7, -20); ctx.stroke();
+    if (ammo > 0 && !comets.length && imgOk(acornImg)) ctx.drawImage(acornImg, -7, -27 + pull, 14, 16);   // 장전된 별빛 도토리
+    ctx.restore();
     ctx.restore();
     ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 4; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.arc(L.x, L.y + 8, 32, -Math.PI, -Math.PI + Math.PI * power); ctx.stroke();
+    ctx.beginPath(); ctx.arc(L.x, L.y + 8, 36, -Math.PI, -Math.PI + Math.PI * power); ctx.stroke();
     ctx.lineCap = "butt";
   }
 
