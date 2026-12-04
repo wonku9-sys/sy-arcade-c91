@@ -1522,7 +1522,7 @@
   }
   const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
   function drawToucanCarry() {                                               // 큰부리새가 두 발로 다람쥐 어깨를 움켜쥐고 날갯짓하며 함께 올라감 (GPT 그림이 오면 교체)
-    const KS = 0.5, bx = sx(P.x), by = sy(P.y) - 1.4 * PPU, fl = Math.sin(clock * 16), fl2 = Math.sin(clock * 16 - 0.6);
+    const KS = 0.4, bx = sx(P.x), by = sy(P.y) - 1.15 * PPU, fl = Math.sin(clock * 16), fl2 = Math.sin(clock * 16 - 0.6);
     const fade = Math.min(1, P.helper * 2), bob = Math.sin(clock * 8) * 0.05 * PPU;
     ctx.save(); ctx.globalAlpha = fade; ctx.translate(bx, by + bob); ctx.rotate(Math.sin(clock * 5) * 0.05); ctx.lineCap = "round"; ctx.lineJoin = "round";
     const U = PPU * KS;
@@ -2051,7 +2051,7 @@
       const tt = Math.max(0, sw.t - 0.25), base = tt * tt * 10 + tt * 5 - 1.2, mk = sw.kind === "monkey";
       const lean = Math.sin(base) * 0.16 * Math.min(1, tt * 3), bob = Math.sin(sw.t * 22) * 0.04 * PPU;
       ctx.save(); ctx.translate(ax, ay + 0.1 * PPU + bob); ctx.rotate(lean); ctx.scale(1 + Math.cos(base) * 0.05, 1 - Math.abs(Math.sin(base)) * 0.05);
-      ctx.font = `${Math.round((mk ? 1.35 : 1.45) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
+      ctx.font = `${Math.round((mk ? 1.1 : 1.18) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
       ctx.fillText(mk ? "🐒" : "🦥", 0, 0.1 * PPU); ctx.restore();
       const sx0 = ax + Math.cos(base + 0.35) * 0.1 * PPU, sy0 = ay + 0.02 * PPU;                 // 어깨
       const cxp = (sx0 + px) / 2 + Math.cos(base - 1.9) * 0.5 * PPU * Math.min(1, tt * 2.5), cyp = (sy0 + py) / 2 + Math.sin(base - 1.9) * 0.4 * PPU * Math.min(1, tt * 2.5);
