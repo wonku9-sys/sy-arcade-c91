@@ -1,0 +1,4 @@
+{"_설명":"시험판 재다운로드 해시 대조","export":[
+{"from":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SYBiz-C92-7f23eda-Pilot-Operator-x64.zip","to":"pilotcheck/op.zip"},
+{"from":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SYBiz-C92-afb4487-RemoteAgent-x64.zip","to":"pilotcheck/agent.zip"},
+{"from":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SYBiz-C92-7f23eda-Pilot-Signaling.zip","to":"pilotcheck/sig.zip"}]}
