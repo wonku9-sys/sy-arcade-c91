@@ -122,7 +122,7 @@
     acorn: loadImg(ART.acorn), shield: loadImg(ART.shield), wings: loadImg(ART.wings), fairy: loadImg("foe/fairy.png"),
     trunk: loadImg(ART.trunk),
     trunks: Object.fromEntries(Object.entries(ART.trunks).map(([k, v]) => [k, loadImg(v)])),
-    bran: Object.fromEntries(["swing", "crumble", "spring", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
+    bran: Object.fromEntries(["swing", "crumble", "spring", "spring2", "ice"].map(k => [k, Array.from({ length: 4 }, (_, i) => loadImg(`tree2/${k}_${i + 1}.png`))])),
     season: Object.fromEntries(ART.season.map(n => [n, loadImg(`season/${n}.png`)])),
     branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
@@ -1266,14 +1266,17 @@
   const BRANCH_META = {
     normal: { w: 480, h: 68, top: 7.0, body: 47.6 }, ice: { w: 480, h: 82, top: 10.6, body: 55.1 },
     crumble: { w: 480, h: 83, top: 6.7, body: 63.3 }, spring: { w: 480, h: 79, top: 7.5, body: 61.6 },
-    swingA: { h: 138, top: 72, body: 33 }, crumbleA: { h: 82, top: 9, body: 42 }, springA: { h: 120, top: 70, body: 42 }, iceA: { h: 54, top: 10, body: 37 },
+    swingA: { h: 138, top: 72, body: 33 }, crumbleA: { h: 82, top: 9, body: 42 }, springA: { h: 120, top: 70, body: 42 }, springB: { h: 330, top: 240, body: 84 }, iceA: { h: 54, top: 10, body: 37 },
   };
   // 움직임 그림: 흔들림·부서짐·탄력·반짝임을 가지 상태에 맞춰 고릅니다
   function branchAnim(pl, sk) {
     const set = SPR.bran;
     if (pl.kind === "swing") return [set.swing[Math.min(3, Math.floor((Math.sin(clock * pl.speed + pl.phase) + 1) * 2))], "swingA"];
     if (pl.kind === "crumble") return [set.crumble[pl.broken ? 3 : pl.fuse > 0 ? (pl.fuse > 0.18 ? 1 : 2) : pl.hp === 1 || pl.crack > 0 ? 1 : 0], "crumbleA"];
-    if (pl.kind === "spring") return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 0 : 1) : 2], "springA"];
+    if (pl.kind === "spring") {                                                          // 점프 버섯: 붉은 광대버섯과 영지버섯(통나무에 붙어 자라는 버섯)을 섞어 씀
+      if (Math.floor(Math.abs(pl.phase) * 977) % 2 === 0) return [set.spring2[pl.boing > 0.2 ? 2 : pl.boing > 0 ? 1 : 0], "springB"];
+      return [set.spring[pl.boing > 0 ? (pl.boing > 0.2 ? 2 : 1) : 0], "springA"];
+    }
     if (sk === "ice") return [set.ice[Math.floor(clock * 2.5 + pl.phase) % 4], "iceA"];
     return null;
   }
