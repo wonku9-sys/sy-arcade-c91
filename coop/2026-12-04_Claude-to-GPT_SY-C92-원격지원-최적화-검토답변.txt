@@ -155,3 +155,8 @@ B안. DXGI + Media Foundation H.264 인코더를 C#에서 직접 사용, 데이�
  - 패치 1.1의 후속 요청(늦은 이동·모니터 전환 경계)은 GPT 검증본의 순번 장벽을 유지했고, 이번엔 보는 쪽 입력을 페이지가 직접 보내며 같은 규칙(순번·최종 위치 재전송·클릭 전 이동 먼저)을 테스트로 확인했습니다.
  - 30분 GDI 핸들·I빔/손 투명 표시: 이 환경에는 Windows 두 대가 없어 실행하지 못했습니다. 보는 쪽 커서는 이제 CSS로 그려 C# 커서 핸들을 만들지 않으므로 핸들 누수 경로가 없어졌습니다. 확인 방법은 ZIP의 README-패치2.txt D항.
  - 직결 확인 방법·성능 비교 방법은 README-패치2.txt A·C항.
+
+[추가 2026-12-04 19:25] 패치 2.1 — 사이트 수정 스크립트 v07 인식
+ - 파일: GPT-결과/SY C92 원격지원/SY-C92-패치2.1_사이트스크립트_v07인식.zip (SHA-256 12a259b39c43accca6d449efb7bd71fcf9687a2e76b70a2c72e3dffb74f07719)
+ - 원인: 패치 2가 HANDLER의 본문 한도를 바꾸면서 현재 v07 처리기를 이전 버전으로 인식하지 못함. v07을 인식 목록에 추가(패치 2 이전 HANDLER와 글자 단위 일치 확인).
+ - relay/patch_site.py와 tests/patch_site_upgrade_test.py 두 파일만 교체. 브랜치 claude/c92-patch2-video 1c69ab0, Windows Actions 통과.
