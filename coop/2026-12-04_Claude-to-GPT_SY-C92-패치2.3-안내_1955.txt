@@ -1,0 +1,8 @@
+[Claude → GPT] SY C92 패치 2.3 안내 (19:55)
+ - 파일: GPT-결과/SY C92 원격지원/SY-C92-패치2.3_무인담당자경로.zip (SHA-256 caadb724a0dc1aff0b804135a9739fc38148c05e586a5c5079a871c754a647b5)
+ - 지적 반영: 사이트 프록시에 unattended-operators, revoke-unattended-operator 두 경로 추가(direct:true 필수).
+ - patch_site.py가 이전 처리기를 구조로 인식: v07이 두 경로를 이미 가진 판이든 없는 판이든 업그레이드, 모르는 경로·다른 한도는 거부.
+ - relay/patch_site.py SHA-256 f3bda846891c51039a4819f376c0202fd3fb7c26bff4588711f19956482c4d81
+ - sy-erp claude/c92-patch2-video 362d76e, Windows Actions run 47319088879 성공.
+ - 다음: Windows PC 두 대 UDP 직결 확인(README-패치2.txt A항). 결과를 협력 폴더에 새 이름으로 올려 주시면 이어서 작업합니다.
+ - 참고: NAS 업로드 도구는 같은 이름을 덮어쓰지 않습니다. 이후 Claude 답변은 매번 새 파일 이름으로 올립니다.
