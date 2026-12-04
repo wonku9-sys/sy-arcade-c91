@@ -1489,7 +1489,7 @@
     ctx.restore();
   }
   function drawTornado(it, big) {
-    const k = big ? 1.7 : 1, cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08);
+    const k = big ? 0.95 : 0.7, cx = sx(it.x), cy = sy(it.y + Math.sin(clock * 3 + it.t) * 0.08);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(Math.sin(clock * 2.3 + it.t) * 0.06);                      // 깔때기가 살짝 휘청
@@ -1522,10 +1522,10 @@
   }
   const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
   function drawToucanCarry() {                                               // 큰부리새가 두 발로 다람쥐 어깨를 움켜쥐고 날갯짓하며 함께 올라감 (GPT 그림이 오면 교체)
-    const bx = sx(P.x), by = sy(P.y) - 1.7 * PPU, fl = Math.sin(clock * 16), fl2 = Math.sin(clock * 16 - 0.6);
+    const KS = 0.5, bx = sx(P.x), by = sy(P.y) - 1.4 * PPU, fl = Math.sin(clock * 16), fl2 = Math.sin(clock * 16 - 0.6);
     const fade = Math.min(1, P.helper * 2), bob = Math.sin(clock * 8) * 0.05 * PPU;
     ctx.save(); ctx.globalAlpha = fade; ctx.translate(bx, by + bob); ctx.rotate(Math.sin(clock * 5) * 0.05); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    const U = PPU;
+    const U = PPU * KS;
     for (const d of [-1, 1]) {                                               // 뒤쪽 날개 → 몸통 → 앞쪽 날개 순으로 그림
       ctx.save(); ctx.scale(d, 1); ctx.rotate(-0.25 - (d === -1 ? fl : fl2) * 0.85);
       ctx.fillStyle = "#1c1c24"; ctx.beginPath(); ctx.moveTo(0.2 * U, -0.1 * U);
@@ -1550,7 +1550,7 @@
     ctx.save(); ctx.globalAlpha = fade; ctx.lineCap = "round";                                                                // 두 다리와 발톱: 다람쥐 어깨를 움켜쥠
     const sy1 = sy(P.y) - 0.55 * PPU;
     for (const d of [-1, 1]) {
-      const lx = bx + d * 0.22 * PPU, ly = by + bob + 0.85 * PPU, hx = bx + d * 0.3 * PPU, hy2 = sy1;
+      const lx = bx + d * 0.22 * PPU * KS, ly = by + bob + 0.85 * PPU * KS, hx = bx + d * 0.28 * PPU, hy2 = sy1;
       ctx.strokeStyle = "#7a7468"; ctx.lineWidth = 0.15 * PPU; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(hx, hy2); ctx.stroke();
       ctx.strokeStyle = "#5e594f"; ctx.lineWidth = 0.075 * PPU;
       for (let t = -1; t <= 1; t++) { ctx.beginPath(); ctx.moveTo(hx, hy2); ctx.quadraticCurveTo(hx + t * 0.17 * PPU, hy2 + 0.12 * PPU, hx + t * 0.12 * PPU, hy2 + 0.28 * PPU); ctx.stroke(); }
@@ -2051,13 +2051,13 @@
       const tt = Math.max(0, sw.t - 0.25), base = tt * tt * 10 + tt * 5 - 1.2, mk = sw.kind === "monkey";
       const lean = Math.sin(base) * 0.16 * Math.min(1, tt * 3), bob = Math.sin(sw.t * 22) * 0.04 * PPU;
       ctx.save(); ctx.translate(ax, ay + 0.1 * PPU + bob); ctx.rotate(lean); ctx.scale(1 + Math.cos(base) * 0.05, 1 - Math.abs(Math.sin(base)) * 0.05);
-      ctx.font = `${Math.round((mk ? 2.3 : 2.5) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
+      ctx.font = `${Math.round((mk ? 1.35 : 1.45) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
       ctx.fillText(mk ? "🐒" : "🦥", 0, 0.1 * PPU); ctx.restore();
-      const sx0 = ax + Math.cos(base + 0.35) * 0.18 * PPU, sy0 = ay + 0.05 * PPU;                 // 어깨
+      const sx0 = ax + Math.cos(base + 0.35) * 0.1 * PPU, sy0 = ay + 0.02 * PPU;                 // 어깨
       const cxp = (sx0 + px) / 2 + Math.cos(base - 1.9) * 0.5 * PPU * Math.min(1, tt * 2.5), cyp = (sy0 + py) / 2 + Math.sin(base - 1.9) * 0.4 * PPU * Math.min(1, tt * 2.5);
       ctx.save(); ctx.lineCap = "round";
       const col1 = mk ? "#5a3d22" : "#8a7550", col2 = mk ? "#8a6238" : "#b19c74";
-      for (const [c, w] of [[col1, 0.26], [col2, 0.15]]) { ctx.strokeStyle = c; ctx.lineWidth = w * PPU; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.quadraticCurveTo(cxp, cyp, px, py); ctx.stroke(); }
+      for (const [c, w] of [[col1, 0.17], [col2, 0.1]]) { ctx.strokeStyle = c; ctx.lineWidth = w * PPU; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.quadraticCurveTo(cxp, cyp, px, py); ctx.stroke(); }
       ctx.fillStyle = col1; ctx.beginPath(); ctx.arc(px, py, 0.2 * PPU, 0, 7); ctx.fill();         // 손
       ctx.fillStyle = col2; for (let f = -1; f <= 1; f++) { ctx.beginPath(); ctx.arc(px + Math.cos(base + f * 0.5) * 0.17 * PPU, py + Math.sin(base + f * 0.5) * 0.17 * PPU, 0.06 * PPU, 0, 7); ctx.fill(); }
       const r = (0.55 + Math.min(0.75, sw.t * 0.9)) * PPU;
