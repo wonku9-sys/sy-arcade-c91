@@ -1,0 +1,8 @@
+{"_설명":"C92 원격지원 시험판 afb4487 NAS 업로드","mkcol":["004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487"],"put":[
+{"local":"coop/c92/pilot-afb4487/00-먼저-읽어주세요.txt","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/00-먼저-읽어주세요.txt"},
+{"local":"coop/c92/pilot-afb4487/SHA256SUMS.txt","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SHA256SUMS.txt"},
+{"local":"coop/c92/pilot-afb4487/README-KO.md","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/README-KO.md"},
+{"local":"coop/c92/pilot-afb4487/DESIGN-REVIEW-KO.md","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/DESIGN-REVIEW-KO.md"},
+{"local":"coop/c92/pilot-afb4487/SYBiz-C92-7f23eda-Pilot-Signaling.zip","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SYBiz-C92-7f23eda-Pilot-Signaling.zip"},
+{"local":"coop/c92/pilot-afb4487/SYBiz-C92-afb4487-RemoteAgent-x64.zip","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SYBiz-C92-afb4487-RemoteAgent-x64.zip"},
+{"local":"coop/c92/pilot-afb4487/SYBiz-C92-7f23eda-Pilot-Operator-x64.zip","remote":"004 게임폴더/00 협력/GPT-결과/SY C92 원격지원/시험판_E1E2_afb4487/SYBiz-C92-7f23eda-Pilot-Operator-x64.zip"}]}
