@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>다람쥐 탑 모험 · Squirrel Tower Adventure</title>
+<title>토리의 모험 · Tori's Adventure</title>
 <link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css">
 <script src="arcade.js" defer></script>
 <script src="towers.js" defer></script>
@@ -23,16 +23,16 @@
 .keys-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 </style></head>
 <body data-game="towers"><main>
-<header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">다람쥐 탑 모험</span><span class="en">Squirrel Tower Adventure</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
+<header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">토리의 모험</span><span class="en">Tori's Adventure</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
 <section class="meters" aria-label="게임 현황">
 <div>단계<strong id="level">1</strong></div><div>점수<strong id="score">0</strong></div>
 <div>남은 기회<strong id="lives">3</strong></div><div>최고 점수<strong id="best">0</strong></div>
 <div class="objective">도토리 자물쇠<strong id="objective">0/8</strong></div>
 <div>겨울까지<strong id="tower-clock">3:00</strong></div><div>솔방울<strong id="tower-acorns">2</strong></div><div>황금 도토리<strong id="tower-stars">0/3</strong></div>
 </section>
-<div class="stage"><canvas id="board" tabindex="-1" width="960" height="540" aria-label="다람쥐 탑 모험 게임 화면"></canvas>
+<div class="stage"><canvas id="board" tabindex="-1" width="960" height="540" aria-label="토리의 모험 게임 화면"></canvas>
 <div id="tower-result" role="status" hidden></div><div id="tower-powers" aria-label="활성 아이템"></div><div class="tower-activity"><strong id="tower-name"></strong><span id="tower-effects" aria-live="polite"></span></div>
-<div class="overlay" id="overlay"><div class="box"><h2 id="message">다람쥐 탑 모험</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
+<div class="overlay" id="overlay"><div class="box"><h2 id="message">토리의 모험</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
 <footer><p class="hint"><span data-label="left">←</span> <span data-label="right">→</span> 이동 · <span data-label="up">↑</span> <span data-label="down">↓</span> 덩굴 · <span data-label="jump">스페이스</span> 점프(공중에서 한 번 더) · <span data-label="pinecone">Z</span> 솔방울 · <span data-label="staff">X</span> 지팡이 · <span data-label="pause">P</span> 일시정지</p>
 <div class="utility"><button id="pause" type="button" disabled>일시정지</button><button id="keys-open" type="button">조작 설정</button></div></footer>
 <div id="touch" role="group" aria-label="화면 조작 버튼"><div class="dpad"><svg class="dpad-art" viewBox="0 0 156 156" aria-hidden="true" focusable="false"><defs><radialGradient id="dpGlow" cx="50%" cy="48%" r="50%"><stop offset="0" stop-color="#5f86dc" stop-opacity=".42"/><stop offset="1" stop-color="#5f86dc" stop-opacity="0"/></radialGradient><radialGradient id="dpBase" cx="50%" cy="40%" r="62%"><stop offset="0" stop-color="#3e5278"/><stop offset="1" stop-color="#1f2b43"/></radialGradient><radialGradient id="dpCap" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#a9c2f6"/><stop offset="1" stop-color="#4a6399"/></radialGradient><linearGradient id="dpRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ffbff"/><stop offset=".5" stop-color="#1fd9e0"/><stop offset="1" stop-color="#0a9fb0"/></linearGradient></defs><circle cx="78" cy="78" r="78" fill="url(#dpGlow)"/><circle cx="78" cy="78" r="60" fill="url(#dpBase)" stroke="#0c1421" stroke-width="2"/><circle cx="78" cy="78" r="55" fill="none" stroke="url(#dpRing)" stroke-width="6"/><circle cx="78" cy="78" r="50" fill="none" stroke="#0c1421" stroke-width="1.5" opacity=".75"/><circle cx="78" cy="81" r="40" fill="#050a14" opacity=".35"/><circle cx="78" cy="78" r="40" fill="url(#dpCap)"/><g fill="#2c4678" opacity=".5"><circle cx="78" cy="54" r="4"/><circle cx="102" cy="78" r="4"/><circle cx="78" cy="102" r="4"/><circle cx="54" cy="78" r="4"/></g><circle cx="78" cy="78" r="12" fill="none" stroke="#63f5f7" stroke-width="3"/><g fill="none" stroke="#2ee6ea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-4,-8 L4,0 L-4,8" transform="translate(148 78)"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(8 78) rotate(180)"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(78 8) rotate(-90)" opacity=".7"/><path d="M-4,-8 L4,0 L-4,8" transform="translate(78 148) rotate(90)" opacity=".7"/></g></svg><button type="button" class="dp up" data-key="ArrowUp" data-action="up" aria-label="위 (덩굴 오르기, 솔방울 위로)"></button><button type="button" class="dp left" data-key="ArrowLeft" data-action="left" aria-label="왼쪽"></button><button type="button" class="dp right" data-key="ArrowRight" data-action="right" aria-label="오른쪽"></button><button type="button" class="dp down" data-key="ArrowDown" data-action="down" aria-label="아래 (덩굴 내려가기)"></button></div><div class="actions"><button type="button" class="act" data-key="Space" data-action="jump">점프</button><button type="button" class="act" data-key="KeyX" data-action="staff">지팡이</button><button type="button" class="act" data-key="KeyZ" data-action="pinecone">솔방울</button></div></div>

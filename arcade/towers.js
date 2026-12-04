@@ -1,5 +1,5 @@
 "use strict";
-// 다람쥐 탑 모험 · 로그라이트 (Squirrel Tower Adventure)
+// 토리의 모험 · 로그라이트 (Tori's Adventure)
 // 이야기: 가을 끝 폭풍에 다람이의 겨울 식량 창고가 무너져 도토리가 나무 곳곳에 흩어졌다.
 //         다람이는 나무 탑의 6단계를 오르며 도토리를 모아 꼭대기의 겨울 굴로 옮긴다.
 // 로그라이트 규칙
@@ -268,9 +268,9 @@ if (typeof module !== "undefined") module.exports = SquirrelTower;
 
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
-    "다람쥐 탑 모험",
-    "다람쥐 토리의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. 조작 키는 화면 아래 '조작 설정'에서 바꿀 수 있습니다.",
-    "Squirrel Tower Adventure"
+    "토리의 모험",
+    "토리의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. 조작 키는 화면 아래 '조작 설정'에서 바꿀 수 있습니다.",
+    "Tori's Adventure"
   );
   const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
   const { TILE, GROUND, MIDDLE, TOP, HEIGHT, FLOORS, LOCK_SLOTS, stages, makeFloor, SNAKE_ENABLED } = SquirrelTower;
