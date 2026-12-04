@@ -672,12 +672,12 @@
         burst(it.x, it.y, "#fff2a8", 16, 4, 3); tone(660, 0.3, "triangle", 1200);
         const hk = it.kind;
         if (hk === "toucan") {
-          P.jet = P.twist = P.helper = 2.6; P.helperKind = hk; P.vy = Math.max(P.vy, 6);
+          P.jet = P.helper = 2.6; P.helperKind = hk; P.vy = Math.max(P.vy, 6);
           banner("큰부리새가 태워 줘요! 위로~", "#fff0a0");
         } else if (hk === "koala") { heal(35); P.bonus += 80; floatText("코알라가 힘을 나눠 줬어요", "#d8ffd0"); banner("코알라: 기운 내요!", "#d8ffd0"); }
         else {                                                          // 나무늘보: 긴 팔로 다람쥐를 위로 쭉 던져 올려 줍니다
-          P.swing = { t: 0, x: it.x, y: it.y - 0.2 }; P.vy = 0; P.vx = 0; P.inv = Math.max(P.inv, 3);   // 먼저 붙잡아 빙글빙글 돌린 뒤 던집니다
-          tone(260, 0.3, "triangle", 420); banner(hk === "monkey" ? "원숭이가 긴 팔로 붙잡았어요! 빙글빙글~" : "나무늘보가 붙잡았어요! 빙글빙글~", "#fff0c8");
+          P.swing = { t: 0, x: it.x, y: it.y - 0.2, kind: hk }; P.vy = 0; P.vx = 0; P.inv = Math.max(P.inv, 3);   // 먼저 붙잡아 빙글빙글 돌린 뒤 던집니다
+          tone(260, 0.3, "triangle", 420); tone(180, 1.2, "sawtooth", 760, 0.25, 0.1); banner(hk === "monkey" ? "원숭이가 긴 팔로 붙잡았어요! 빙글빙글~" : "나무늘보가 붙잡았어요! 빙글빙글~", "#fff0c8");
         }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
@@ -743,14 +743,16 @@
   function update(dt) {
     if (P.swing) {                                                          // 나무늘보가 다람쥐를 잡고 두 바퀴 돌린 뒤 슝~ 하고 던집니다
       const sw = P.swing; sw.t += dt;
-      const ang = sw.t * sw.t * 9 + sw.t * 6, r = 0.9 + Math.min(0.35, sw.t * 0.5);
-      P.x = sw.x + Math.cos(ang) * r; P.y = sw.y + Math.sin(ang) * r * 0.8; P.prevY = P.y; P.vx = P.vy = 0; P.spin = ang;
+      const tt = Math.max(0, sw.t - 0.25), ang = tt * tt * 10 + tt * 5 - 1.2, r = 0.55 + Math.min(0.75, sw.t * 0.9);   // 0.25초 붙잡아 끌어당기고, 점점 빨라지며 반지름이 커짐
+      const gx = sw.x + Math.cos(ang) * r, gy = sw.y + Math.sin(ang) * r * 0.8, pull = Math.min(1, sw.t / 0.25);
+      P.x = P.x + (gx - P.x) * (sw.t < 0.25 ? pull * 0.5 : 1); P.y = P.y + (gy - P.y) * (sw.t < 0.25 ? pull * 0.5 : 1); P.prevY = P.y; P.vx = P.vy = 0; P.spin = ang + Math.PI / 2;
+      if (sw.t > 0.3) kick(0.02 + tt * 0.03);
       if (Math.random() < dt * 40) spark(P.x, P.y, rand(-1, 1), rand(-1, 1), 0, "#fff0c8", 0.35, 2.4, "dot");
-      if (sw.t >= 1.0) {
+      if (sw.t >= 1.35) {
         P.swing = null; P.spin = 0; P.vy = 28; P.air = true; P.inv = Math.max(P.inv, 1.8); P.bonus += 80; P.acorns += 2; kick(0.3);
         P.x = clamp(sw.x, -2.8, 2.8); P.y = sw.y + 0.6;
         burst(P.x, P.y, "#d9c08a", 20, 5, 4); P.rocket = 1.4; tone(300, 0.35, "sawtooth", 1000); tone(700, 0.2, "triangle", 1300, 0.1);
-        floatText("슝~! 나무늘보가 던져 올려 줬어요 +80", "#fff0c8");
+        floatText(sw.kind === "monkey" ? "슝~! 원숭이가 던져 올려 줬어요 +80" : "슝~! 나무늘보가 던져 올려 줬어요 +80", "#fff0c8");
       }
       return;
     }
@@ -1517,6 +1519,43 @@
     ctx.drawImage(im, Math.floor(f) * fw, 0, fw, im.naturalHeight, -w / 2, -h / 2, w, h); ctx.restore(); return true;
   }
   const HELPER_ICON = { toucan: "🦜", monkey: "🐒", koala: "🐨", sloth: "🦥" };                // 임시 그림: GPT 그림이 오면 교체
+  function drawToucanCarry() {                                               // 큰부리새가 두 발로 다람쥐 어깨를 움켜쥐고 날갯짓하며 함께 올라감 (GPT 그림이 오면 교체)
+    const bx = sx(P.x), by = sy(P.y) - 1.7 * PPU, fl = Math.sin(clock * 16), fl2 = Math.sin(clock * 16 - 0.6);
+    const fade = Math.min(1, P.helper * 2), bob = Math.sin(clock * 8) * 0.05 * PPU;
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(bx, by + bob); ctx.rotate(Math.sin(clock * 5) * 0.05); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const U = PPU;
+    for (const d of [-1, 1]) {                                               // 뒤쪽 날개 → 몸통 → 앞쪽 날개 순으로 그림
+      ctx.save(); ctx.scale(d, 1); ctx.rotate(-0.25 - (d === -1 ? fl : fl2) * 0.85);
+      ctx.fillStyle = "#1c1c24"; ctx.beginPath(); ctx.moveTo(0.2 * U, -0.1 * U);
+      ctx.bezierCurveTo(1.0 * U, -0.9 * U, 2.0 * U, -0.7 * U, 2.5 * U, -0.1 * U);
+      ctx.bezierCurveTo(2.0 * U, 0.0 * U, 1.7 * U, 0.35 * U, 1.3 * U, 0.2 * U);
+      ctx.bezierCurveTo(1.0 * U, 0.5 * U, 0.6 * U, 0.4 * U, 0.2 * U, 0.35 * U); ctx.fill();
+      ctx.strokeStyle = "#3a3a48"; ctx.lineWidth = 0.05 * U;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo((0.5 + i * 0.38) * U, -0.1 * U); ctx.lineTo((0.8 + i * 0.4) * U, (0.05 + i * 0.03) * U); ctx.stroke(); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#1c1c24"; ctx.beginPath(); ctx.ellipse(0, 0.2 * U, 0.55 * U, 0.8 * U, 0, 0, 7); ctx.fill();            // 몸통
+    ctx.fillStyle = "#fff6d8"; ctx.beginPath(); ctx.ellipse(0, -0.35 * U, 0.4 * U, 0.38 * U, 0, 0, 7); ctx.fill();          // 흰 가슴/목
+    ctx.fillStyle = "#c8281c"; ctx.beginPath(); ctx.ellipse(0, 0.95 * U, 0.2 * U, 0.12 * U, 0, 0, 7); ctx.fill();         // 꼬리 밑 붉은 깃
+    ctx.fillStyle = "#1c1c24"; ctx.beginPath(); ctx.ellipse(0, 1.2 * U, 0.26 * U, 0.55 * U, 0, 0, 7); ctx.fill();         // 꼬리
+    ctx.fillStyle = "#1c1c24"; ctx.beginPath(); ctx.arc(0, -0.75 * U, 0.34 * U, 0, 7); ctx.fill();                          // 머리
+    ctx.fillStyle = "#f08a1c";                                              // 큰 부리
+    ctx.beginPath(); ctx.moveTo(-0.14 * U, -0.85 * U); ctx.bezierCurveTo(0.2 * U, -1.1 * U, 0.85 * U, -1.2 * U, 1.0 * U, -0.95 * U);
+    ctx.bezierCurveTo(0.8 * U, -0.7 * U, 0.3 * U, -0.62 * U, -0.14 * U, -0.62 * U); ctx.fill();
+    ctx.fillStyle = "#e0451a"; ctx.beginPath(); ctx.moveTo(0.35 * U, -0.9 * U); ctx.bezierCurveTo(0.7 * U, -1.1 * U, 0.95 * U, -1.0 * U, 1.0 * U, -0.95 * U); ctx.bezierCurveTo(0.8 * U, -0.8 * U, 0.55 * U, -0.78 * U, 0.35 * U, -0.78 * U); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-0.02 * U, -0.82 * U, 0.09 * U, 0, 7); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(0.0, -0.82 * U, 0.05 * U, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = fade; ctx.lineCap = "round";                                                                // 두 다리와 발톱: 다람쥐 어깨를 움켜쥠
+    const sy1 = sy(P.y) - 0.55 * PPU;
+    for (const d of [-1, 1]) {
+      const lx = bx + d * 0.22 * PPU, ly = by + bob + 0.85 * PPU, hx = bx + d * 0.3 * PPU, hy2 = sy1;
+      ctx.strokeStyle = "#7a7468"; ctx.lineWidth = 0.15 * PPU; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(hx, hy2); ctx.stroke();
+      ctx.strokeStyle = "#5e594f"; ctx.lineWidth = 0.075 * PPU;
+      for (let t = -1; t <= 1; t++) { ctx.beginPath(); ctx.moveTo(hx, hy2); ctx.quadraticCurveTo(hx + t * 0.17 * PPU, hy2 + 0.12 * PPU, hx + t * 0.12 * PPU, hy2 + 0.28 * PPU); ctx.stroke(); }
+    }
+    ctx.restore();
+    if (Math.random() < 0.3) spark(P.x + rand(-1.3, 1.3), P.y + rand(0.4, 1.2), rand(-0.5, 0.5), -rand(1, 2), 0, "#fff", 0.6, 3, "dot");   // 날갯짓에 떨어지는 깃털/바람 먼지
+  }
   function drawItem(it) {
     if (it.type === "tornado") return drawTornado(it);
     if (it.type === "burr") {                                  // 밤송이: 가시 돋은 초록 밤송이
@@ -2005,21 +2044,30 @@
       ctx.fillStyle = "#6b5b3a"; ctx.beginPath(); ctx.ellipse(px + 4, py + 4 + dr * 0.3, 14, 10, 0, 0, 7); ctx.fill();
       ctx.restore();
     }
-    if (P.swing) {                                                           // 빙글빙글: 늘어난 긴 팔, 잔상, 바람 소리 줄
+    if (P.swing) {                                                           // 빙글빙글: 동물이 몸을 기울이고, 팔이 채찍처럼 늘어나 휘고, 잔상이 남음
       const sw = P.swing, ax = sx(sw.x), ay = sy(sw.y + 0.25), px = sx(P.x), py = sy(P.y);
+      const tt = Math.max(0, sw.t - 0.25), base = tt * tt * 10 + tt * 5 - 1.2, mk = sw.kind === "monkey";
+      const lean = Math.sin(base) * 0.16 * Math.min(1, tt * 3), bob = Math.sin(sw.t * 22) * 0.04 * PPU;
+      ctx.save(); ctx.translate(ax, ay + 0.1 * PPU + bob); ctx.rotate(lean); ctx.scale(1 + Math.cos(base) * 0.05, 1 - Math.abs(Math.sin(base)) * 0.05);
+      ctx.font = `${Math.round((mk ? 2.3 : 2.5) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
+      ctx.fillText(mk ? "🐒" : "🦥", 0, 0.1 * PPU); ctx.restore();
+      const sx0 = ax + Math.cos(base + 0.35) * 0.18 * PPU, sy0 = ay + 0.05 * PPU;                 // 어깨
+      const cxp = (sx0 + px) / 2 + Math.cos(base - 1.9) * 0.5 * PPU * Math.min(1, tt * 2.5), cyp = (sy0 + py) / 2 + Math.sin(base - 1.9) * 0.4 * PPU * Math.min(1, tt * 2.5);
       ctx.save(); ctx.lineCap = "round";
-      ctx.strokeStyle = "#8a6a45"; ctx.lineWidth = 0.2 * PPU; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke();
-      ctx.strokeStyle = "#a88a62"; ctx.lineWidth = 0.09 * PPU; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke();
-      ctx.fillStyle = "#6b5030"; ctx.beginPath(); ctx.arc(px, py, 0.16 * PPU, 0, 7); ctx.fill();
-      const base = (sw.t * sw.t * 9 + sw.t * 6), r = (0.9 + Math.min(0.35, sw.t * 0.5)) * PPU;
-      for (let i = 1; i <= 7; i++) {                                                           // 도는 길을 따라 퍼지는 잔상과 바람 줄
-        const a2 = base - i * (0.12 + sw.t * 0.1), x2 = ax + Math.cos(a2) * r, y2 = ay + 0.05 * PPU + Math.sin(a2) * r * 0.8;
-        ctx.globalAlpha = 0.5 - i * 0.065; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5 - i * 0.35;
-        ctx.beginPath(); ctx.arc(ax, ay + 0.05 * PPU, r, a2 - 0.14, a2, false); ctx.stroke();
+      const col1 = mk ? "#5a3d22" : "#8a7550", col2 = mk ? "#8a6238" : "#b19c74";
+      for (const [c, w] of [[col1, 0.26], [col2, 0.15]]) { ctx.strokeStyle = c; ctx.lineWidth = w * PPU; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.quadraticCurveTo(cxp, cyp, px, py); ctx.stroke(); }
+      ctx.fillStyle = col1; ctx.beginPath(); ctx.arc(px, py, 0.2 * PPU, 0, 7); ctx.fill();         // 손
+      ctx.fillStyle = col2; for (let f = -1; f <= 1; f++) { ctx.beginPath(); ctx.arc(px + Math.cos(base + f * 0.5) * 0.17 * PPU, py + Math.sin(base + f * 0.5) * 0.17 * PPU, 0.06 * PPU, 0, 7); ctx.fill(); }
+      const r = (0.55 + Math.min(0.75, sw.t * 0.9)) * PPU;
+      for (let i = 1; i <= 9; i++) {                                                           // 도는 길을 따라 퍼지는 잔상과 바람 줄
+        const a2 = base - i * (0.1 + tt * 0.12);
+        ctx.globalAlpha = Math.max(0, (0.55 - i * 0.055) * Math.min(1, tt * 3)); ctx.strokeStyle = i % 2 ? "#fff" : "#ffe9b0"; ctx.lineWidth = 4 - i * 0.35;
+        ctx.beginPath(); ctx.ellipse(ax, ay + 0.05 * PPU, r, r * 0.8, 0, a2 - 0.16, a2, false); ctx.stroke();
       }
       ctx.restore();
     }
-    if (P.helper > 0) {                                                      // 도우미 동물이 다람쥐를 태우고 올라가는 모습
+    if (P.helper > 0 && P.helperKind === "toucan") drawToucanCarry();
+    else if (P.helper > 0) {                                                 // 그 밖의 도우미(임시 그림)
       const hx = sx(P.x), hy = sy(P.y - 0.15), pul = 1 + Math.sin(clock * 14) * 0.06;
       ctx.save(); ctx.font = `${Math.round(1.5 * PPU * pul)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = Math.min(1, P.helper * 2);
       ctx.fillText(HELPER_ICON[P.helperKind] || "🐾", hx, hy + 0.35 * PPU); ctx.restore();
