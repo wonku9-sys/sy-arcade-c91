@@ -626,6 +626,8 @@
   function collide() {
     for (const it of items) {
       if (!it.alive || it.given || Math.abs(P.x - it.x) > (it.kind === "sloth" || it.kind === "koala" ? 0.9 : 0.5) || Math.abs(P.y + 0.45 - it.y) > (it.kind === "sloth" || it.kind === "koala" ? 0.9 : 0.6)) continue;
+      const busy = P.swing || P.jet > 0 || P.twist > 0 || P.helper > 0 || P.rocket > 0;            // 도움·회오리는 한 번에 하나씩: 진행 중이면 겹치지 않고 그냥 지나감
+      if (busy && (it.type === "tornado" || (it.type === "helper" && it.kind !== "koala"))) continue;
       if (it.type === "helper" && (it.kind === "sloth" || it.kind === "koala")) it.given = clock; else it.alive = false;
       if (it.type === "acorn") {
         P.acorns++;
