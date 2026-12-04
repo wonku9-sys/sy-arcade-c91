@@ -470,10 +470,10 @@
     updateBgm();
     layer("wind", "bandpass", 500, 0.8); layer("rain", "highpass", 3200, 0.4); layer("whirl", "bandpass", 700, 2.2); layer("rush", "highpass", 1400, 0.6);
     const hi = clamp((P.y - 20) / 160, 0, 1);
-    setLayer("wind", playing ? (mode === "glide" ? 0.16 : 0.05) + hi * 0.1 + Math.abs(windForce) * 0.05 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
+    setLayer("wind", playing ? (mode === "glide" ? 0.07 : 0.022) + hi * 0.045 + Math.abs(windForce) * 0.025 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
     setLayer("rain", playing && mode === "playing" ? weather.rainA * 0.22 : 0);
     setLayer("whirl", mode === "playing" && P.jet > 0 ? 0.22 : 0, 500 + Math.sin(clock * 6) * 260 + 400);
-    const gl = mode === "glide" && G ? 0.13 + (G.sp || 0) * 0.22 + (G.boost > 0 ? 0.05 : 0) : 0;
+    const gl = mode === "glide" && G ? 0.055 + (G.sp || 0) * 0.1 + (G.boost > 0 ? 0.03 : 0) : 0;
     setLayer("rush", gl, 1100 + (G && G.sp ? G.sp * 1800 : 0));
     if (mode === "playing" && P.vy < -11 && clock - (updateAmbience.fT || 0) > 1.6) { updateAmbience.fT = clock; burstNoise(0.18, 1.0, "bandpass", 500, 1600); }   // 빠르게 떨어질 때 바람 가르는 소리
   }
