@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>토리의 별빛 점프 · Tori's Starlight Hop</title><link rel="icon" href="data:,">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>토리의 점프 러시 · Tori's Jump Rush</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css">
 <style>
 main #board{display:block;width:min(100%,calc((100dvh - 110px) * 9 / 16));aspect-ratio:9/16;height:auto;margin:0 auto;border-radius:14px;background:#0a1626;touch-action:none;outline:none}
@@ -18,10 +18,10 @@ main #board{width:100%;height:100%}
 <script src="sky-hopper.js" defer></script>
 </head>
 <body data-game="sky-hopper"><main>
-<header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">토리의 별빛 점프</span><span class="en">Tori's Starlight Hop</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
+<header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">토리의 점프 러시</span><span class="en">Tori's Jump Rush</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
 <section class="meters" aria-label="게임 현황"><div>고도<strong id="altitude">0m</strong></div><div>점수<strong id="score">0</strong></div><div>도토리<strong id="stars">0</strong></div><div>콤보<strong id="combo">0</strong></div><div>최고<strong id="best">0m</strong></div></section>
 <div id="equipment" class="equipment" aria-live="polite">계절: 봄 · 날씨: 맑음</div>
-<div class="stage"><canvas id="board" tabindex="-1" aria-label="토리의 별빛 점프 게임 화면 (Tori's Starlight Hop)"></canvas><button id="glide" type="button" aria-label="길게 눌러 천천히 내려오기" aria-pressed="false" hidden>펼치기</button><div class="overlay" id="overlay"><div class="box"><h2 id="message">토리의 별빛 점프</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
+<div class="stage"><canvas id="board" tabindex="-1" aria-label="토리의 점프 러시 게임 화면 (Tori's Jump Rush)"></canvas><button id="glide" type="button" aria-label="길게 눌러 천천히 내려오기" aria-pressed="false" hidden>펼치기</button><div class="overlay" id="overlay"><div class="box"><h2 id="message">토리의 점프 러시</h2><p id="detail"></p><button id="action" type="button">시작</button></div></div></div>
 <footer><p class="hint">← → 또는 A D 이동 · ↑ 또는 W 공중 도약 · Space 길게 눌러 천천히 내려오기 · P 일시정지</p>
 <div class="utility sh-utility">
 <label>계절 <select id="season-select" aria-label="계절 선택"><option value="auto">자동</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option></select></label>

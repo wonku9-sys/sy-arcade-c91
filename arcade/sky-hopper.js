@@ -1,4 +1,4 @@
-/* 토리의 별빛 점프 · 2D 캔버스 버전
+/* 토리의 점프 러시 · 2D 캔버스 버전
  * 왼쪽·가운데·오른쪽 세 줄기 나무를 따라 나뭇가지를 타고 위로 올라갑니다.
  * 탑 게임과 같은 방식(일반 스크립트 + 그림 파일)이라 file://로 열어도 실행됩니다.
  * 단위는 미터입니다. 화면 가로는 -3.2 ~ 3.2m, 세로는 바닥부터 약 11.4m입니다. */
@@ -2171,7 +2171,7 @@
     if (state === "intro") {
       const sub = document.createElement("span");
       sub.className = "subtitle";
-      sub.textContent = "Tori's Starlight Hop";
+      sub.textContent = "Tori's Jump Rush";
       message.replaceChildren(document.createTextNode(heading), sub);
     } else {
       message.textContent = heading;
@@ -3110,7 +3110,7 @@
   setSkin(charSelect.value === "pilot" && read("bestAlt") >= CHAR_UNLOCK ? "pilot" : "explorer");
   resetWorld();
   renderBadges();
-  screen("intro", "토리의 별빛 점프", introText(), cpY >= 100 ? `이어하기 (체크포인트 ${cpY}m)` : "시작");
+  screen("intro", "토리의 점프 러시", introText(), cpY >= 100 ? `이어하기 (체크포인트 ${cpY}m)` : "시작");
   if (cpY >= 100) {                                                        // 저장된 진행이 있으면 이어하기와 처음부터를 고르게 함
     let rb0 = $("restart");
     if (!rb0) { rb0 = document.createElement("button"); rb0.id = "restart"; rb0.type = "button"; rb0.textContent = "처음부터"; rb0.style.cssText = "margin-top:8px;opacity:.85"; rb0.addEventListener("click", () => { cpY = 0; save("cp", 0); startGame(false); }); $("action").after(rb0); }
