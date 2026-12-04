@@ -671,13 +671,13 @@
       } else if (it.type === "helper") {              // 착한 동물: 만나면 도와줍니다
         burst(it.x, it.y, "#fff2a8", 16, 4, 3); tone(660, 0.3, "triangle", 1200);
         const hk = it.kind;
-        if (hk === "toucan" || hk === "monkey") {
+        if (hk === "toucan") {
           P.jet = P.twist = P.helper = 2.6; P.helperKind = hk; P.vy = Math.max(P.vy, 6);
-          banner(hk === "toucan" ? "큰부리새가 태워 줘요! 위로~" : "원숭이가 덩굴로 끌어올려 줘요!", "#fff0a0");
+          banner("큰부리새가 태워 줘요! 위로~", "#fff0a0");
         } else if (hk === "koala") { heal(35); P.bonus += 80; floatText("코알라가 힘을 나눠 줬어요", "#d8ffd0"); banner("코알라: 기운 내요!", "#d8ffd0"); }
         else {                                                          // 나무늘보: 긴 팔로 다람쥐를 위로 쭉 던져 올려 줍니다
           P.swing = { t: 0, x: it.x, y: it.y - 0.2 }; P.vy = 0; P.vx = 0; P.inv = Math.max(P.inv, 3);   // 먼저 붙잡아 빙글빙글 돌린 뒤 던집니다
-          tone(260, 0.3, "triangle", 420); banner("나무늘보가 붙잡았어요! 빙글빙글~", "#fff0c8");
+          tone(260, 0.3, "triangle", 420); banner(hk === "monkey" ? "원숭이가 긴 팔로 붙잡았어요! 빙글빙글~" : "나무늘보가 붙잡았어요! 빙글빙글~", "#fff0c8");
         }
       } else if (it.type === "fairy") {
         P.shield = true; P.acorns += 3; heal(40);
