@@ -470,12 +470,15 @@
     updateBgm();
     layer("wind", "bandpass", 500, 0.8); layer("rain", "highpass", 3200, 0.4); layer("whirl", "bandpass", 700, 2.2); layer("rush", "highpass", 1400, 0.6);
     const hi = clamp((P.y - 20) / 160, 0, 1);
-    setLayer("wind", playing ? (mode === "glide" ? 0.07 : 0.042 + Math.sin(clock * 0.45) * 0.012 + Math.sin(clock * 1.1) * 0.006) + hi * 0.04 + Math.abs(windForce) * 0.025 : 0, 380 + hi * 500 + Math.abs(windForce) * 160);
+    const upT = mode === "playing" ? clamp((P.vy - 9) / 18, 0, 1) : 0;                       // 빠르게 솟구칠수록 1에 가까움
+    updateAmbience.up = (updateAmbience.up || 0) + (upT - (updateAmbience.up || 0)) * (upT > (updateAmbience.up || 0) ? 0.08 : 0.025);   // 커질 땐 빠르게, 도착하면 천천히 잔잔해짐
+    const upW = updateAmbience.up;
+    setLayer("wind", playing ? (mode === "glide" ? 0.07 : 0.042 + Math.sin(clock * 0.45) * 0.012 + Math.sin(clock * 1.1) * 0.006) + hi * 0.04 + Math.abs(windForce) * 0.025 + upW * 0.2 : 0, 380 + hi * 500 + Math.abs(windForce) * 160 + upW * 900);
     setLayer("rain", playing && mode === "playing" ? weather.rainA * 0.22 : 0);
     const swg = mode === "playing" && P.swing ? P.swing : null, tor = mode === "playing" && P.twist > 0, bird = mode === "playing" && P.helper > 0 && P.helperKind === "toucan";
     setLayer("whirl", swg ? 0.05 + Math.min(0.17, swg.t * 0.2) : tor ? 0.16 : mode === "playing" && P.jet > 0 && !bird ? 0.1 : 0,
       swg ? 350 + swg.t * 650 : 500 + Math.sin(clock * 6) * 260 + 400);                  // 돌리는 동안 휘~ 점점 높아짐 / 회오리는 윙윙
-    setLayer("rush", mode === "playing" && (P.jet > 0 || P.rocket > 0) ? 0.07 : 0, 1100 + Math.min(1, Math.max(0, P.vy) / 25) * 900);   // 위로 솟구칠 때 바람 가르는 소리
+    setLayer("rush", mode === "playing" ? upW * 0.1 : 0, 1100 + upW * 1100);   // 위로 솟구칠 때 바람 가르는 소리
     if (bird && clock - (updateAmbience.wT || 0) > 0.3) { updateAmbience.wT = clock; burstNoise(0.16, 0.2, "bandpass", 700, 260); burstNoise(0.08, 0.12, "highpass", 1800, 900, 0.1); }   // 푸드덕 날갯짓
     const gl = mode === "glide" && G ? 0.055 + (G.sp || 0) * 0.1 + (G.boost > 0 ? 0.03 : 0) : 0;
     if (mode === "glide") setLayer("rush", gl, 1100 + (G && G.sp ? G.sp * 1800 : 0));
