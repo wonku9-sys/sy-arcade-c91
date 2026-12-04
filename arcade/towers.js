@@ -1,5 +1,5 @@
 "use strict";
-// 다람쥐 탑 등반 · 로그라이트 (Squirrel Tower Climb)
+// 다람쥐 탑 모험 · 로그라이트 (Squirrel Tower Adventure)
 // 이야기: 가을 끝 폭풍에 다람이의 겨울 식량 창고가 무너져 도토리가 나무 곳곳에 흩어졌다.
 //         다람이는 나무 탑의 6단계를 오르며 도토리를 모아 꼭대기의 겨울 굴로 옮긴다.
 // 로그라이트 규칙
@@ -268,9 +268,9 @@ if (typeof module !== "undefined") module.exports = SquirrelTower;
 
 if (typeof window !== "undefined") (() => {
   const game = Arcade.create(
-    "다람쥐 탑 등반",
-    "다람쥐의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. 조작 키는 화면 아래 '조작 설정'에서 바꿀 수 있습니다.",
-    "Squirrel Tower Climb"
+    "다람쥐 탑 모험",
+    "다람쥐 토리의 겨울 식량 도토리가 폭풍에 흩어졌습니다. 나무 탑의 6단계를 오르세요. 판마다 길이 새로 짜이고, 단계를 깰 때마다 축복 카드 3장 중 하나를 고릅니다. 목숨은 3개입니다. 도토리 8개로 자물쇠 문을 열고 나무 굴에 닿으면 다음 단계입니다. 조작 키는 화면 아래 '조작 설정'에서 바꿀 수 있습니다.",
+    "Squirrel Tower Adventure"
   );
   const { ctx, keys, W, H, clamp, tone, score, lose, advance, metric } = game;
   const { TILE, GROUND, MIDDLE, TOP, HEIGHT, FLOORS, LOCK_SLOTS, stages, makeFloor, SNAKE_ENABLED } = SquirrelTower;
@@ -344,6 +344,57 @@ if (typeof window !== "undefined") (() => {
   const trunkArt = artImage("hazard/trunk_wall.png");
   const itemArt = { wings: artImage("item/wings.png"), frost: artImage("item/frost.png"), magnet: artImage("item/magnet.png"), lantern: artImage("item/lantern.png"), shield: artImage("item/shield.png"), poison: artImage("item/poison.png"), gold: artImage("item/gold.png"), fever: artImage("item/fever.png") };
   const logArt = artImage("hazard/log.png");
+  // ---------- 별빛 점프와 함께 쓰는 공용 그림: 계절 소품과 과일 (art/towers/nature, art/towers/season) ----------
+  const seasonKey = (name) => name === "봄" ? "spring" : name.includes("여름") ? "summer" : name.includes("가을") ? "autumn" : "winter";
+  const DECOR_FILES = {
+    spring: ["season/blossom.png", "season/wildflower.png", "season/petal_pair.png", "season/sprout.png", "season/blossom_bud.png", "season/leaf_dew.png"],
+    summer: ["season/wildflower.png", "season/leaf_oak.png", "season/leaf_maple_green.png", "season/sprout.png", "season/leaf_round.png", "nature/nest_empty.png"],
+    autumn: ["season/maple_red.png", "season/maple_orange.png", "season/ginkgo.png", "season/leaf_pile.png", "season/oak_dry.png", "nature/nest_eggs.png"],
+    winter: ["season/pine_snow.png", "season/snow_crystal.png", "season/ice_chunk.png", "season/icicle.png", "season/snowball.png", "season/frost_leaf.png"]
+  };
+  const FRUIT_FILES = {
+    spring: ["cherry", "mulberry", "raspberry", "peach"],
+    summer: ["peach", "blueberry", "grape", "apple"],
+    autumn: ["apple", "pear", "persimmon", "chestnut", "hazelnut", "grape"],
+    winter: ["hazelnut", "chestnut", "blueberry", "pear"]
+  };
+  const FRUIT_NAME = { cherry: "버찌", mulberry: "오디", raspberry: "산딸기", peach: "복숭아", blueberry: "블루베리", grape: "포도", apple: "사과", pear: "배", persimmon: "감", chestnut: "밤", hazelnut: "개암", gold_apple: "황금 사과" };
+  const extraArt = {};
+  const extraImg = (path) => extraArt[path] || (extraArt[path] = artImage(path));
+  let decor = [], fruits = [];
+  // 판이 시작될 때 한 번: 바닥 위에 계절 소품을 흩어 놓고, 가지 위에 과일을 놓는다 (판 번호와 위치로 정해져서 늘 같은 자리)
+  function buildExtras() {
+    decor = []; fruits = [];
+    const key = seasonKey(map.theme.season ?? stages[0].season), files = DECOR_FILES[key], fl = FRUIT_FILES[key];
+    platforms.forEach((tile, i) => {
+      if (tile.type === undefined) return;
+      const h1 = hash(i * 3.17 + map.level * 11.3), h2 = hash(i * 7.91 + map.level * 5.7);
+      if (tile.y >= GROUND - 1 && h1 < 0.3) decor.push({ x: tile.x + 6 + h2 * (TILE - 12), y: tile.y + 2, art: files[Math.floor(h2 * 997) % files.length], size: 20 + Math.floor(h1 * 40) % 14, flip: h2 > 0.5 });
+      else if (tile.y < GROUND - 1 && h1 > 0.9) fruits.push({ x: tile.x + TILE / 2, y: tile.y - 26, kind: h2 > 0.93 ? "gold_apple" : fl[Math.floor(h2 * 991) % fl.length] });
+    });
+  }
+  function drawDecor(visible) {
+    for (const d of decor) if (visible(d.x)) { const img = extraImg(d.art); if (ready(img)) { const w = d.size * img.naturalWidth / img.naturalHeight; ctx.save(); ctx.translate(d.x, d.y); if (d.flip) ctx.scale(-1, 1); ctx.drawImage(img, -w / 2, -d.size, w, d.size); ctx.restore(); } }
+  }
+  function drawFruits(visible) {
+    for (const f of fruits) if (visible(f.x)) {
+      const y = f.y + Math.sin(time * 3 + f.x) * 2.5;
+      if (f.kind === "gold_apple") { const g = ctx.createRadialGradient(f.x, y, 3, f.x, y, 26); g.addColorStop(0, "#ffdb6699"); g.addColorStop(1, "#ffd03300"); ctx.fillStyle = g; ctx.fillRect(f.x - 26, y - 26, 52, 52); }
+      drawArt(extraImg(`nature/${f.kind}.png`), f.x, y, f.kind === "gold_apple" ? 30 : 24);
+    }
+  }
+  function collectFruits(dt) {
+    fruits = fruits.filter((f) => {
+      pull(f, dt);
+      if (!near(f.x, f.y, 22, 26)) return true;
+      const gold = f.kind === "gold_apple", pts = gold ? 120 : 30;
+      score(pts); tone(gold ? 880 : 740, 0.1, "sine", gold ? 1320 : 980);
+      if (gold) timer += 8;
+      spark(f.x, f.y, gold ? "#ffdf63" : "#ffb2a0");
+      popText(f.x, f.y - 22, `${FRUIT_NAME[f.kind]} +${pts}${gold ? " · +8초" : ""}`, gold ? "#ffdf63" : "#ffd9c8");
+      return false;
+    });
+  }
   // 그림을 (cx, cy) 가운데에 세로 height로 그린다. 그림이 없으면 false.
   function drawArt(img, cx, cy, height, flip = false) {
     if (!ready(img)) return false;
@@ -391,6 +442,7 @@ if (typeof window !== "undefined") (() => {
     acornSpots = map.acorns.slice(); items = map.items.slice(); enemies = map.enemies.slice(); platforms = map.platforms; seeds = [];
     spawners = map.spawners.map((spawner) => ({ ...spawner, next: 1 + Math.random() * 1.5 }));
     winds = map.winds; thorns = map.thorns;
+    buildExtras();
     collected = 0; gold = 0; ammo = perks.pouch ? 5 : 2; shield = Boolean(perks.leaf); powers = {};
     texts = []; trail = []; dust = []; particles = []; shots = []; falling = []; rolls = []; impacts = [];
     shake = 0;
@@ -1418,6 +1470,7 @@ if (typeof window !== "undefined") (() => {
     elevation += (clamp((GROUND - p.y) / 2, 0, 120) - elevation) * 0.09;
     camera += (clamp(p.x - W * 0.35, 0, worldW - W) - camera) * (1 - 0.9 ** (dt * 60));
     collectAcorns(dt);
+    collectFruits(dt);
     if (!powers.frost) { updateEnemies(dt); updateSpawners(dt); }
     for (const shot of shots) {
       shot.life -= dt;
@@ -2248,6 +2301,7 @@ if (typeof window !== "undefined") (() => {
       if (visible(tile.x) || (merge && visible(next.x))) drawPlatform(merge ? { ...tile, w: TILE * 2 } : tile);
       if (merge) i++;
     }
+    drawDecor(visible);
     for (const l of map.ladders) if (visible(l.x)) drawVine(l);
     for (const sap of map.resin) if (visible(sap.x)) drawResin(sap);
     for (const zone of thorns) if (visible(zone.x0)) drawThorns(zone);
@@ -2257,6 +2311,7 @@ if (typeof window !== "undefined") (() => {
     if (visible(map.door.x)) drawDoor();
     if (visible(map.exit.x)) drawGate();
     for (const spot of acornSpots) if (visible(spot.x) && (!spot.hidden || powers.lantern)) drawAcorn(spot);
+    drawFruits(visible);
     for (const item of items) if (visible(item.x)) drawItem(item);
     for (const e of enemies) if (visible(e.x)) drawEnemy(e);
     drawImpacts();
