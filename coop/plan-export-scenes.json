@@ -1,0 +1,29 @@
+{
+ "_설명": "3D 활강 하늘 배경 교체 검토용 한 장 풍경. NAS는 읽기만 합니다.",
+ "export": [
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/scene_cloudsea_sunrise.jpg",
+   "to": "scene/scene_cloudsea_sunrise.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/scene_noon_forest.jpg",
+   "to": "scene/scene_noon_forest.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/scene_dusk_forest.jpg",
+   "to": "scene/scene_dusk_forest.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/scene_noon_mountain.jpg",
+   "to": "scene/scene_noon_mountain.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/scene_noon_city.jpg",
+   "to": "scene/scene_noon_city.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/scene_morning_farmland.jpg",
+   "to": "scene/scene_morning_farmland.jpg"
+  }
+ ]
+}
