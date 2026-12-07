@@ -2323,9 +2323,10 @@
   const glProj = (x, y, z) => { const s = GL_FOCAL / (GL_FOCAL + z); return { s, x: W / 2 + x * s, y: GL_VPY - y * s }; };
   function startGlide(stage) {
     mode = "glide";
-    G = { stage: stage || "sky", vehicle: ["hang", "balloon", "leaf", "kite"][Math.floor(Math.random() * 4)], d: 0, px: 0, py: -260, vx: 0, t: 0, fade: 1, out: 0, inv: 0.8, got: 0, obj: [], season: seasonAt(P.y), landing: false, bank: 0, gauge: 0, boost: 0, chain: 0 };
+    const use3d = !!(window.Glide3D && glReady3D());
+    G = { use3d, stage: stage || "sky", vehicle: use3d && hangReady() ? "hang" : ["hang", "balloon", "leaf", "kite"][Math.floor(Math.random() * 4)], d: 0, px: 0, py: -260, vx: 0, t: 0, fade: 1, out: 0, inv: 0.8, got: 0, obj: [], season: seasonAt(P.y), landing: false, bank: 0, gauge: 0, boost: 0, chain: 0 };
     let z = 900, n = 0;
-    if (G.stage === "seoul") seoulGen();
+    if (G.stage === "seoul" && !G.use3d) seoulGen();
     else while (z < GL_LEN - 700) {
       const r = Math.random(); n++;
       if (r < 0.34) {                                            // 열매 길: 물결 모양으로 이어진 도토리와 열매
@@ -2342,10 +2343,11 @@
       else { G.obj.push({ type: "balloon", x: rand(-200, 200), y: rand(-330, -150), z, alive: true }); z += 560; }
       if (Math.random() < 0.6) G.obj.push({ type: "cloud", x: rand(-380, 380), y: rand(-300, 40), z: z + rand(-300, 300), w: rand(80, 170), alive: true });
     }
-    for (let i = 0; i < (G.stage === "seoul" ? 6 : 26); i++) G.obj.push({ type: "cloud", x: rand(-420, 420), y: rand(-320, 140), z: rand(300, GL_LEN), w: rand(90, 200), alive: true });
+    if (G.use3d) glStart3D();
+    for (let i = 0; i < (G.stage === "seoul" && !G.use3d ? 6 : 26); i++) G.obj.push({ type: "cloud", x: rand(-420, 420), y: rand(-320, 140), z: rand(300, GL_LEN), w: rand(90, 200), alive: true });
     G.shadows = Array.from({ length: 14 }, () => ({ x: rand(-1100, 1100), z: rand(0, GL_LEN + 5000), w: rand(500, 1100) }));   // 땅 위를 흘러가는 구름 그림자
     tone(500, 0.5, "sine", 900);
-    if (G.stage === "seoul") setTimeout(() => G && banner("서울 상공! 빌딩과 차, 신호등을 피해 한강 건너 관악산으로", "#ffe27a"), 900);
+    if (G.stage === "seoul") setTimeout(() => G && banner(G.use3d ? "서울 상공! 도심과 한강을 지나 관악산 숲으로" : "서울 상공! 빌딩과 차, 신호등을 피해 한강 건너 관악산으로", "#ffe27a"), 900);
     banner(`${{ hang: "행글라이더", balloon: "열기구", leaf: "낙엽 글라이더", kite: "연" }[G.vehicle]} 활강! 좌우 조종 · 스페이스 상승 · ↑ 질주 · ↓ 감속`, "#bfe8ff");
   }
   /* ================= 서울 활강: 도심 빌딩 사이 → 한강(다리·배·기차) → 관악산 (임시 코드 그림. GPT 사진 소재가 오면 교체) ================= */
@@ -2611,7 +2613,12 @@
   for (const k of new Set(Object.values(CLOUD_POOLS).flat())) GL["cloud_" + k] = loadImg(`glide/cloud_${k}.png`);
   for (const k of ["start_branch", "sky_spring", "sky_noon", "sky_dusk", "sky_storm", "t_forest", "t_lake", "t_mount", "t_coast", "t_farm", "t_cliff"]) GL[k] = loadImg(`glide/${k}.jpg`);
   for (const k of ["g_forest_spring", "g_farmland", "g_road_river", "g_village", "g_orchard", "land_catch", "entry_hang", "land_approach"]) GL[k] = loadImg(`glide/${k}.jpg`);   // GPT 실사 소재(v5.1): 이어지는 지형·착지 장면·출발 장면
-  for (const k of ["cloud_sea", "haze_horizon", "sun_glare", "cloud_shadow"]) GL[k] = loadImg(`glide/${k}.webp`);
+  for (const k of ["cloud_sea", "haze_horizon", "sun_glare", "cloud_shadow", "cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley", "cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3",
+    "hang_hold", "hang_hold_bank_left", "hang_hold_bank_right", "hang_hold_brake", "hang_hold_dive"]) GL[k] = loadImg(`glide/${k}.webp`);   // v5.2: 3D 활강용 구름층·행글라이더 연속 그림(GPT)
+  GL.chute_sway = loadImg("glide/chute_sway.webp");
+  GL.g_city = loadImg("glide/g_city.jpg"); GL.g_wetland = loadImg("glide/g_wetland.jpg"); GL.g_riceterrace = loadImg("glide/g_riceterrace.jpg");
+  const HANG_SHEETS = { hold: 12, bank_left: 8, bank_right: 8, brake: 8, dive: 6 };
+  const hangReady = () => Object.keys(HANG_SHEETS).every(k => glOK(GL["hang_" + (k === "hold" ? "hold" : "hold_" + k)]));
   const GL_REAL_LAND = () => glOK(GL.land_approach) && glOK(GL.land_catch);
   const GL_TW = 256, GL_TEXEL = 3.2;                       // 땅 무늬 한 칸의 폭(픽셀)과 한 픽셀이 나타내는 거리
   let glGround = null;
@@ -2749,6 +2756,49 @@
     ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
     return true;
   }
+  /* ---- v5.2: 3D 활강 (glide3d.js). 산과 계곡이 솟은 지형, 발아래 구름층, 먼 곳은 공기에 흐려짐 ---- */
+  const glReady3D = () => ["g_forest_spring", "g_farmland", "g_road_river", "g_village", "g_orchard"].every(k => glOK(GL[k]));
+  function glStart3D() {
+    const city = G.stage === "seoul" && glOK(GL.g_city);
+    const route = city
+      ? [[GL.g_forest_spring, 1500], [GL.g_city, 3400], [GL.g_road_river, 1900], [GL.g_city, 2600], [GL.g_forest_spring, 7600]]          // 서울: 도심 → 한강 → 도심 → 관악산 숲
+      : [[GL.g_forest_spring, 3900], [GL.g_road_river, 2300], [glOK(GL.g_riceterrace) ? GL.g_riceterrace : GL.g_farmland, 2000], [GL.g_village, 1700], [glOK(GL.g_wetland) ? GL.g_wetland : GL.g_orchard, 1300], [GL.g_forest_spring, 5800]];
+    const sky = glOK(GL.sky_spring) ? GL.sky_spring : null;
+    const ok3 = Glide3D.start({ W, H, route, routeKey: city ? "city" : "nature", city, fog: glHorizonRGB(sky || GL.sky_spring), sky,
+      img: { cloudLow: ["cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley"].map(k => GL[k]).filter(glOK), cloudHigh: ["cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3"].map(k => GL[k]).filter(glOK) } });
+    if (!ok3) G.use3d = false;
+  }
+  function drawGlide3D(dusk) {
+    const pool = CLOUD_POOLS[dusk > 0.5 ? "dusk" : "day"];
+    const cv = Glide3D.render({ d: G.d, px: G.px, py: G.py, bank: G.bank, pitch: G.pitch || 0, t: G.t, dusk, mist: Math.min(1, G.mist || 0), objs: G.obj,
+      img: { acorn: GL.acorn, apple: GL.apple, ring: GL.ring, storm: GL.storm, balloon: GL.balloon2, eagle: GL.eagle,
+        crow: o => SPR.fly.crow[Math.floor(o.t * 11) % 6], cloud: o => GL["cloud_" + pool[Math.floor(Math.abs((o.x * 7.13 + o.w) % 1) * 997) % pool.length]] } });
+    if (cv) ctx.drawImage(cv, 0, 0, W, H);
+    if (glOK(GL.sun_glare)) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; ctx.drawImage(GL.sun_glare, W * 0.62 - 230, H * 0.12, 460, 310); ctx.restore(); }   // 해 쪽 눈부심
+    if (dusk > 0.02) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.14})`; ctx.fillRect(0, 0, W, H); }
+    drawGlidePlayer3D();
+  }
+  // 행글라이더를 잡고 나는 다람쥐: GPT 연속 그림을 한 장씩 넘김(종이처럼 휘지 않음)
+  function drawGlidePlayer3D() {
+    const pr = Glide3D.project(G.px, G.py, G.d, W, H), chute = G.landing;
+    const st = glideBrake ? "brake" : glideDash ? "dive" : G.bank < -0.3 ? "bank_left" : G.bank > 0.3 ? "bank_right" : "hold";
+    const key = st === "hold" ? "hang_hold" : "hang_hold_" + st, im = GL[key], n = HANG_SHEETS[st];
+    if (G.st3 !== st) { G.st3 = st; G.st3t = 0; } G.st3t = (G.st3t || 0) + 1 / 60;
+    ctx.save();
+    if (G.inv > 0 && Math.floor(clock * 14) % 2) ctx.globalAlpha = 0.5;
+    const size = 330 * clamp(pr.s, 0.6, 1.4) * (chute ? 0.9 : 1);
+    ctx.translate(pr.x, pr.y); ctx.rotate(G.bank * 0.12 + Math.sin(clock * 1.7) * 0.015);
+    if (chute) {                                                   // 착지 구간: 낙하산을 펴고 숲으로 내려감 (GPT 낙하산 연속 그림)
+      if (glOK(GL.chute_sway)) { const cs = GL.chute_sway, fw = cs.naturalWidth / 8, fr = Math.floor(clock * 8) % 8, open = clamp((G.chT = (G.chT || 0) + 1 / 60) / 0.35, 0.25, 1);
+        ctx.scale(open, 1 / Math.max(0.6, open)); ctx.drawImage(cs, fr * fw, 0, fw, cs.naturalHeight, -size / 2, -size * 0.55, size, size); ctx.restore(); return; }
+      ctx.restore(); drawGlidePlayer(); return;
+    }
+    if (glOK(im)) {
+      const fw = im.naturalWidth / n, fr = Math.floor(G.st3t * (st === "hold" ? 10 : 12)) % n;
+      ctx.drawImage(im, fr * fw, 0, fw, im.naturalHeight, -size / 2, -size * 0.45, size, size);
+    }
+    ctx.restore();
+  }
   function drawGlide(dt) {
     const s = G.season, prog = clamp(G.d / GL_LEN, 0, 1);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2757,6 +2807,8 @@
     // 하늘: 낮 → 노을로 바뀜
     const skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null, skyB = GL.sky_dusk;
     const dusk = G.stage === "seoul" ? 0 : sstep(0.5, 0.88, prog);
+    if (G.use3d) drawGlide3D(dusk);
+    else {
     ctx.fillStyle = "#8fc6ee"; ctx.fillRect(0, 0, W, H);
     const skyH = 620, skyY = GL_VPY + 24 - skyH;
     if (skyA) {
@@ -2847,6 +2899,7 @@
       }
       ctx.restore();
     }
+    }
     ctx.restore();
     if (uo > 0 && !GL_REAL_LAND()) {                                         // 숲 속: 큰 잎이 화면 가장자리를 스치고 가장자리가 어두워짐
       const lv = ["leaf_oak", "leaf_maple_green", "leaf_round"], ln = s === "autumn" ? ["maple_red", "maple_orange", "ginkgo"] : lv;
@@ -2890,10 +2943,10 @@
       for (let i = 0; i < 16; i++) { const x = hsh(i * 5.1) * W, y = (hsh(i * 2.7) * H + clock * (14 + hsh(i) * 30)) % H, r = 2 + hsh(i + 7) * 4; ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(150,175,200,0.45)"; ctx.lineWidth = 1; ctx.stroke(); }   // 화면에 맺힌 물방울
       ctx.restore();
     }
-    // 바람 줄기
+    // 바람 줄기 (3D에서는 구름·지형이 실제로 지나가므로 생략)
     ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2;
-    for (let i = 0; i < 12; i++) { const a = i * 0.7 + 0.3, zz = ((i * 313 - G.d * 1.2) % 900 + 900) % 900, rr = 120 + zz * 0.5; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * rr, GL_VPY + 260 + Math.sin(a) * rr * 0.9); ctx.lineTo(W / 2 + Math.cos(a) * (rr + 50), GL_VPY + 260 + Math.sin(a) * (rr + 50) * 0.9); ctx.stroke(); }
-    if (dusk > 0.02) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.12})`; ctx.fillRect(0, 0, W, H); }
+    if (!G.use3d) for (let i = 0; i < 12; i++) { const a = i * 0.7 + 0.3, zz = ((i * 313 - G.d * 1.2) % 900 + 900) % 900, rr = 120 + zz * 0.5; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * rr, GL_VPY + 260 + Math.sin(a) * rr * 0.9); ctx.lineTo(W / 2 + Math.cos(a) * (rr + 50), GL_VPY + 260 + Math.sin(a) * (rr + 50) * 0.9); ctx.stroke(); }
+    if (dusk > 0.02 && !G.use3d) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.12})`; ctx.fillRect(0, 0, W, H); }
     if (G.boost > 0) { ctx.strokeStyle = "rgba(255,240,170,0.5)"; ctx.lineWidth = 3; for (let i = 0; i < 18; i++) { const a = i * 0.35 + clock, r0 = 160 + ((clock * 900 + i * 97) % 380), r1 = r0 + 90; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, H * 0.55 + Math.sin(a) * r0 * 1.1); ctx.lineTo(W / 2 + Math.cos(a) * r1, H * 0.55 + Math.sin(a) * r1 * 1.1); ctx.stroke(); } }
     if (!(G.out > 0)) {
     ctx.fillStyle = "rgba(10,18,30,0.55)"; ctx.fillRect(W - 40, H * 0.3, 22, 230);
