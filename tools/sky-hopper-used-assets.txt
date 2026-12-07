@@ -227,4 +227,15 @@ art/towers/tree2/swing_4.png
 art/towers/tree2/trunk_autumn.jpg
 art/towers/tree2/trunk_spring.jpg
 art/towers/tree2/trunk_summer.jpg
-art/towers/tree2/trunk_winter.jpg
+art/towers/tree2/trunk_winter.jpgart/towers/glide/g_forest_spring.jpg
+art/towers/glide/g_farmland.jpg
+art/towers/glide/g_road_river.jpg
+art/towers/glide/g_village.jpg
+art/towers/glide/g_orchard.jpg
+art/towers/glide/land_catch.jpg
+art/towers/glide/entry_hang.jpg
+art/towers/glide/land_approach.jpg
+art/towers/glide/cloud_sea.webp
+art/towers/glide/haze_horizon.webp
+art/towers/glide/sun_glare.webp
+art/towers/glide/cloud_shadow.webp
