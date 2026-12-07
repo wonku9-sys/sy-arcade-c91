@@ -1,0 +1,37 @@
+{
+ "_설명": "선명도 작업: 다람쥐·동물 원본 크기 확인용. NAS는 읽기만 합니다.",
+ "export": [
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/다람쥐동작/starlight_squirrel_flight_jump_01.png",
+   "to": "hi/starlight_squirrel_flight_jump_01.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/다람쥐동작/starlight_squirrel_idle_land_hit_01.png",
+   "to": "hi/starlight_squirrel_idle_land_hit_01.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/다람쥐동작/starlight_squirrel_run_01.png",
+   "to": "hi/starlight_squirrel_run_01.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/동식물모션/tree_frog_12_v01.png",
+   "to": "hi/tree_frog_12_v01.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/동식물모션/tree_koala_10_v01.png",
+   "to": "hi/tree_koala_10_v01.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/동식물모션/tree_sloth_13_v01.png",
+   "to": "hi/tree_sloth_13_v01.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/나무/trunk_bark.png",
+   "to": "hi/trunk_bark.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/realistic_B_idle.png",
+   "to": "hi/realistic_B_idle.png"
+  }
+ ]
+}
