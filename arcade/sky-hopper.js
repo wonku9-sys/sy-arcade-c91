@@ -286,7 +286,7 @@
       if (Math.random() < (inForest && season === "autumn" ? 0.36 : 0.2)) addItem("fruit", cx + rand(-0.5, 0.5), y + rand(0.7, 1.2), Math.random() < 0.04 ? "gold_apple" : FRUIT_KEYS[Math.floor(Math.random() * (FRUIT_KEYS.length - 1))]);
       if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.035) addItem("nest", cx, y + 0.3, y0 > 200 && Math.random() < 0.35 ? "eagle" : ["sparrow", "empty", "chick"][Math.floor(Math.random() * 3)]);
       if (inForest && y0 > 100 && kind !== "spring" && Math.random() < 0.05) addHive(cx, y);
-      if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.04) addItem("helper", cx, y + 0.75, ["toucan", "monkey", "koala", "sloth"][Math.floor(Math.random() * 4)]);
+      if (inForest && y0 > 40 && kind !== "spring" && Math.random() < 0.04) addItem("helper", cx, y + 0.75, ["toucan", "sloth", "koala", "sloth"][Math.floor(Math.random() * 4)]);   // 원숭이는 실사 그림이 없어 빼고, 긴 팔로 돌려 던지기는 나무늘보가 함
       if (inForest && y0 > 20 && season === "autumn" && kind !== "spring" && Math.random() < 0.18) addItem("burr", cx + rand(-0.4, 0.4), y + 0.55);
       if (inForest && y0 > 30 && kind === "normal" && L > 1.2 && Math.random() < 0.05) addFrog(pl);
       else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
@@ -2081,13 +2081,12 @@
       ctx.font = `${Math.round((mk ? 1.1 : 1.18) * PPU)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   // 임시 몸통: GPT 그림이 오면 교체
       if (!mk && ANIM.sloth.naturalWidth) { ctx.restore(); ctx.save(); animFrame(ANIM.sloth, 13, 7 + Math.floor(sw.t * 6) % 3, ax, ay + 0.35 * PPU, 1.9 * PPU, false); ctx.restore(); }   // GPT 나무늘보 그림
       else { ctx.fillText(mk ? "🐒" : "🦥", 0, 0.1 * PPU); ctx.restore(); }
-      const sx0 = ax + Math.cos(base + 0.35) * 0.1 * PPU, sy0 = ay + 0.02 * PPU;                 // 어깨
-      const cxp = (sx0 + px) / 2 + Math.cos(base - 1.9) * 0.5 * PPU * Math.min(1, tt * 2.5), cyp = (sy0 + py) / 2 + Math.sin(base - 1.9) * 0.4 * PPU * Math.min(1, tt * 2.5);
+      const sx0 = ax + 0.12 * PPU, sy0 = ay + 0.5 * PPU;                                            // 어깨: 매달린 나무늘보의 가슴 옆
+      const reach = Math.min(1, tt * 2.5), ex = (sx0 + px) / 2 + Math.cos(base - 1.9) * 0.5 * PPU * reach, ey = (sy0 + py) / 2 + Math.sin(base - 1.9) * 0.42 * PPU * reach + 0.18 * PPU;   // 팔꿈치: 돌리는 방향 반대로 살짝 굽음
       ctx.save(); ctx.lineCap = "round";
-      const col1 = mk ? "#5a3d22" : "#8a7550", col2 = mk ? "#8a6238" : "#b19c74";
-      for (const [c, w] of [[col1, 0.17], [col2, 0.1]]) { ctx.strokeStyle = c; ctx.lineWidth = w * PPU; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.quadraticCurveTo(cxp, cyp, px, py); ctx.stroke(); }
-      ctx.fillStyle = col1; ctx.beginPath(); ctx.arc(px, py, 0.2 * PPU, 0, 7); ctx.fill();         // 손
-      ctx.fillStyle = col2; for (let f = -1; f <= 1; f++) { ctx.beginPath(); ctx.arc(px + Math.cos(base + f * 0.5) * 0.17 * PPU, py + Math.sin(base + f * 0.5) * 0.17 * PPU, 0.06 * PPU, 0, 7); ctx.fill(); }
+      drawFurArm(sx0, sy0, ex, ey, px, py, mk);
+      ctx.strokeStyle = "#2e261c"; ctx.lineWidth = 0.035 * PPU;                                   // 긴 갈고리 발톱 세 개로 다람쥐를 감아 쥠
+      for (let f = -1; f <= 1; f++) { const a0 = Math.atan2(py - ey, px - ex) + f * 0.38; ctx.beginPath(); ctx.moveTo(px - Math.cos(a0) * 0.04 * PPU, py - Math.sin(a0) * 0.04 * PPU); ctx.quadraticCurveTo(px + Math.cos(a0) * 0.2 * PPU, py + Math.sin(a0) * 0.2 * PPU, px + Math.cos(a0 + 1.3) * 0.17 * PPU, py + Math.sin(a0 + 1.3) * 0.17 * PPU); ctx.stroke(); }
       const r = (0.55 + Math.min(0.75, sw.t * 0.9)) * PPU;
       for (let i = 1; i <= 9; i++) {                                                           // 도는 길을 따라 퍼지는 잔상과 바람 줄
         const a2 = base - i * (0.1 + tt * 0.12);
@@ -2821,6 +2820,29 @@
       ctx.drawImage(im, fr * fw, 0, fw, im.naturalHeight, -size / 2, -size * 0.45, size, size);
     }
     ctx.restore();
+  }
+  // 털 달린 팔: 어깨→팔꿈치→손으로 굽고, 굵기가 점점 가늘어지며, 털 결이 팔을 따라 남(선 하나로 그리지 않음)
+  function drawFurArm(x0, y0, x1, y1, x2, y2, monkey) {
+    const dark = monkey ? "#3f2a1a" : "#4f4234", base = monkey ? "#6e4a2c" : "#7d6a52", lite = monkey ? "rgba(170,125,80,0.45)" : "rgba(196,178,142,0.42)";
+    const pt = t => { const u = 1 - t; return [u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2]; };
+    const N = 26, pts = Array.from({ length: N + 1 }, (_, i) => pt(i / N));
+    const rad = t => (0.1 - 0.045 * t + 0.018 * Math.sin(t * Math.PI)) * PPU;                  // 위팔은 굵고 아래팔은 가늘게(팔꿈치에서 살짝 불룩)
+    for (const [col, k, off] of [[dark, 1.05, 0.02], [base, 0.9, 0], [lite, 0.32, -0.03]]) {     // 그늘·몸통색·윗면 빛(좁고 옅게)
+      ctx.fillStyle = col;
+      for (let i = 0; i <= N; i++) { const t = i / N, [x, y] = pts[i]; ctx.beginPath(); ctx.ellipse(x, y + off * PPU, rad(t) * k, rad(t) * k * 0.9, 0, 0, 7); ctx.fill(); }
+    }
+    ctx.lineWidth = 1.1;                                                                        // 덥수룩한 털: 팔 양옆으로 늘어진 털 가닥(무게 때문에 아래로 처짐)
+    for (let i = 1; i < N; i++) {
+      const [x, y] = pts[i], [xn, yn] = pts[i + 1], a = Math.atan2(yn - y, xn - x), r = rad(i / N);
+      for (let q = 0; q < 4; q++) for (const sd of [-1, 1]) {
+        const h = hsh(i * 13 + q * 7 + (sd > 0 ? 3 : 0)), bx = x + Math.cos(a + sd * 1.57) * r * (0.55 + h * 0.4), by = y + Math.sin(a + sd * 1.57) * r * (0.55 + h * 0.4);
+        const da = a + sd * (0.9 + h * 0.5), L = r * (0.5 + h * 0.8), ex = bx + Math.cos(da) * L, ey = by + Math.sin(da) * L + L * 0.45;
+        ctx.globalAlpha = 0.35 + h * 0.4; ctx.strokeStyle = q % 2 ? dark : (monkey ? "#8a6238" : "#a08a68");
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo((bx + ex) / 2 + Math.cos(a) * L * 0.3, (by + ey) / 2, ex, ey); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = base; ctx.beginPath(); ctx.ellipse(x2, y2, 0.075 * PPU, 0.06 * PPU, Math.atan2(y2 - y1, x2 - x1), 0, 7); ctx.fill();   // 손
   }
   function drawGlide(dt) {
     const s = G.season, prog = clamp(G.d / GL_LEN, 0, 1);
