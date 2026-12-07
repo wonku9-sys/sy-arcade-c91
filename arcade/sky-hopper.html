@@ -2,15 +2,46 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>토리의 점프 러시 · Tori's Jump Rush</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="arcade.css"><link rel="stylesheet" href="shell.css">
 <style>
-main #board{display:block;width:min(100%,calc((100dvh - 110px) * 9 / 16));aspect-ratio:9/16;height:auto;margin:0 auto;border-radius:14px;background:#0a1626;touch-action:none;outline:none}
+main #board{display:block;width:min(100%,calc(var(--stage-h,calc(100dvh - 260px)) * 9 / 16));aspect-ratio:9/16;height:auto;margin:0 auto;border-radius:14px;background:#0a1626;touch-action:none;outline:none}
 .sh-badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:.8rem;margin:6px 0}
 .sh-badges span{padding:2px 9px;border-radius:999px;background:#ffffff1f;color:#9fb6bb}
 .sh-badges span.on{background:#ffd54a;color:#1b1b1b;font-weight:700}
 .sh-utility select{max-width:150px}
-main .stage{width:min(100%,calc((100dvh - 110px) * 9 / 16));height:auto;aspect-ratio:9/16;min-height:0;max-height:none}
+main .stage{width:min(calc(100vw - 60px),calc(var(--stage-h,calc(100dvh - 260px)) * 9 / 16));height:auto;aspect-ratio:9/16;min-height:0;max-height:none}
 main #board{width:100%;height:100%}
 #glide{position:absolute;right:10px;bottom:10px;z-index:2;min-width:76px;min-height:52px;border:1px solid #b9eaff;border-radius:14px;background:#102945e8;color:#fff;font-weight:800;touch-action:none;user-select:none;padding:6px 8px 11px}
 #glide[hidden]{display:none}
+html,body{overflow:hidden;-webkit-user-select:none;user-select:none;height:100%}   /* 게임 화면: 스크롤·글자 선택 없음 */
+main{min-height:0!important;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px!important;box-sizing:border-box}
+main>header,main>.equipment,main>footer,main>.arcade-help{display:none!important}   /* 페이지 버튼·선택 상자 대신 게임기 버튼과 메뉴 */
+/* 게임기 몸체 */
+.console{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 14px 14px;border-radius:30px;background:linear-gradient(160deg,#2a3550,#141b2b 55%,#0e1320);box-shadow:0 18px 50px #0009,inset 0 1px 0 #ffffff22,inset 0 -2px 6px #0006;border:1px solid #39466a}
+.con-top{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 4px;color:#cfe2ff}
+.con-logo{font-weight:800;letter-spacing:.02em;font-size:.95rem;opacity:.9}
+.con-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid #4a5a82;background:#1e2840;color:#dbe8ff}
+.console .meters{margin:0!important;width:var(--screen-w);max-width:100%;font-size:.8rem}
+.con-screen{position:relative;padding:8px;border-radius:18px;background:#05080f;box-shadow:inset 0 0 0 2px #2b3656,inset 0 4px 14px #000c}
+.con-screen .stage{border-radius:12px;overflow:hidden}
+.console{--screen-w:min(calc(100vw - 60px),calc(var(--stage-h,calc(100dvh - 260px)) * 9 / 16))}
+.con-pad{display:flex;align-items:center;justify-content:space-between;gap:8px;width:var(--screen-w)}
+.con-icons{display:flex;gap:8px}
+.con-dir,.con-act{display:flex;gap:10px;align-items:center}
+.con-mid{display:flex;flex-direction:column;gap:6px}
+.con-btn{display:grid;place-items:center;width:clamp(44px,calc(var(--screen-w) / 6.4),58px);height:clamp(44px,calc(var(--screen-w) / 6.4),58px);border-radius:50%;border:1px solid #56699a;background:radial-gradient(circle at 35% 30%,#3b4b74,#1b2338);color:#eaf2ff;font-weight:800;font-size:.72rem;box-shadow:0 4px 0 #0b0f19,0 6px 12px #0008;touch-action:none}
+.con-btn span{display:block;margin-top:-4px;white-space:nowrap;font-size:.66rem}
+.con-btn.on{transform:translateY(3px);box-shadow:0 1px 0 #0b0f19}
+.con-a{background:radial-gradient(circle at 35% 30%,#5fd0a5,#1f7a5a);border-color:#7ae3bd}
+.con-b{background:radial-gradient(circle at 35% 30%,#ffd36a,#b9781c);border-color:#ffe29a;color:#2a1a00}
+.con-c{width:clamp(38px,calc(var(--screen-w) / 8),46px);height:clamp(38px,calc(var(--screen-w) / 8),46px)}
+.con-small{display:flex;align-items:center;gap:4px;justify-content:center;min-width:76px;height:32px;border-radius:16px;border:1px solid #4a5a82;background:#1a2236;color:#cfe2ff;font-size:.75rem;font-weight:700}
+.con-menu{position:absolute;inset:8px;display:grid;place-items:center;background:#030812b0;border-radius:12px;z-index:5}
+.con-menu[hidden]{display:none}
+.con-menu-box{width:min(86%,320px);padding:18px;border-radius:18px;background:#101a2e;border:1px solid #3e5480;box-shadow:0 14px 40px #000a}
+.con-menu-box h2{margin:0 0 12px;text-align:center;color:#eaf2ff;font-size:1.2rem}
+.con-menu-list{display:flex;flex-direction:column;gap:8px}
+.con-menu-list button{min-height:46px;border-radius:12px;border:1px solid #3e5480;background:#18243d;color:#eaf2ff;font-size:.95rem;font-weight:700}
+.con-menu-list button:first-child{background:#2c8a66;border-color:#5fd0a5}
+main #board{border-radius:12px!important}
 #glide[aria-pressed="true"]{background:#21637c}
 #glide::after{content:"";position:absolute;left:10px;right:10px;bottom:6px;height:3px;border-radius:3px;background:linear-gradient(to right,#b2f9ff var(--glide-level,100%),#466d83 var(--glide-level,100%))}
 </style>
@@ -19,6 +50,7 @@ main #board{width:100%;height:100%}
 <script src="glide3d-tex.js" defer></script>
 <script src="glide3d.js" defer></script>
 <script src="sky-hopper.js" defer></script>
+<script src="console-shell.js" defer></script>
 </head>
 <body data-game="sky-hopper"><main>
 <header><a class="back" href="index.html">← 아케이드</a><h1><span class="ko">토리의 점프 러시</span><span class="en">Tori's Jump Rush</span></h1><button id="sound" type="button" aria-pressed="true">효과음 켜짐</button></header>
@@ -35,4 +67,5 @@ main #board{width:100%;height:100%}
 <p>발판에 착지하면 자동으로 뛰어오릅니다. 내려올 때 Space 또는 펼치기 버튼을 누른 채 좌우로 이동하면 다음 발판까지 천천히 내려올 수 있습니다(최대 2.8초, 착지하면 다시 참). 공중에서 ↑ 또는 W(폰은 빠르게 두 번 누르기)로 에너지를 써서 한 번 더 뛰어오를 수 있습니다. 에너지는 열매로 채웁니다.</p>
 <p>숲에서 시작해 300m에 하늘 구름, 500m에 바닷속, 800m에 사막, 1100m에 다시 숲, 1400m에 구름, 1700m에 우주가 나오고, 2000m에서 가족이 기다리는 집에 도착합니다. 그 뒤에는 처음부터 다시 도는 무한 모드입니다. 날개 잎사귀를 먹으면 하늘을 날아 큰 나무로 착지하는 활강 장면이 시작됩니다. 구름은 떠오르는 발판, 우주는 약한 중력, 바닷속은 물살과 움직이는 발판, 사막은 금이 가며 무너지는 사암 발판이 나타납니다.</p>
 <p>숲의 적 옆면에 닿으면 기절합니다. 보호막이 있으면 한 번 막아 주고 날개 신발을 얻으면 잠시 상승합니다.</p></details>
-</main></body></html>
+</main>
+</body></html>

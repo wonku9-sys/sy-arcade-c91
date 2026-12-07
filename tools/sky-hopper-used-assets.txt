@@ -260,3 +260,4 @@ art/towers/glide/cloud_cirrus_1.webp
 art/towers/glide/cloud_cirrus_2.webp
 art/towers/glide/cloud_cirrus_3.webp
 glide3d-tex.js
+console-shell.js
