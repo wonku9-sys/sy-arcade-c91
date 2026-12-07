@@ -137,8 +137,8 @@
       c.width = im.naturalWidth; c.height = im.naturalHeight;
       const g = c.getContext("2d");
       g.drawImage(im, 0, 0);
-      g.globalCompositeOperation = "source-atop";
-      g.fillStyle = "rgba(60, 170, 255, 0.4)";
+      g.globalCompositeOperation = "source-atop";                     // 파일럿: 털색은 그대로 두고 아주 옅게만 푸른빛(진하게 덮으면 뿌옇게 보임)
+      g.fillStyle = "rgba(70, 150, 255, 0.12)";
       g.fillRect(0, 0, c.width, c.height);
       pilotCache.set(im, c);
     }
@@ -3225,6 +3225,7 @@
   });
 
   const charSelect = $("character-select");
+  if (!read("charReset54", 0)) { save("char", "explorer"); save("charReset54", 1); }   // v5.4: 한 번은 원래 다람쥐(탐험가)로 시작
   charSelect.value = readStr("char", "explorer");
   function refreshCharacterOptions() {
     const pilot = charSelect.querySelector('option[value="pilot"]');
