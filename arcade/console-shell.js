@@ -76,7 +76,7 @@
 
   // 화면 크기: 창 높이에 딱 맞게(스크롤 없음)
   const fit = () => {
-    const r = screen.getBoundingClientRect(), below = pad.getBoundingClientRect().height + 34;
+    const r = screen.getBoundingClientRect(), below = pad.getBoundingClientRect().height + 58;   // 화면 테두리 여백·버튼 사이 간격·몸체 아래 여백·바깥 여백
     document.documentElement.style.setProperty("--stage-h", Math.max(240, Math.floor(window.innerHeight - r.top - below)) + "px");
   };
   window.addEventListener("resize", fit); window.addEventListener("load", fit);

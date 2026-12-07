@@ -11,6 +11,7 @@ main .stage{width:min(calc(100vw - 60px),calc(var(--stage-h,calc(100dvh - 260px)
 main #board{width:100%;height:100%}
 #glide{position:absolute;right:10px;bottom:10px;z-index:2;min-width:76px;min-height:52px;border:1px solid #b9eaff;border-radius:14px;background:#102945e8;color:#fff;font-weight:800;touch-action:none;user-select:none;padding:6px 8px 11px}
 #glide[hidden]{display:none}
+.console #glide{display:none!important}   /* 아래 게임기 버튼에 펼치기가 있으므로 화면 위 펼치기 버튼은 숨김 */
 html,body{overflow:hidden;-webkit-user-select:none;user-select:none;height:100%}   /* 게임 화면: 스크롤·글자 선택 없음 */
 main{min-height:0!important;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px!important;box-sizing:border-box}
 main>header,main>.equipment,main>footer,main>.arcade-help{display:none!important}   /* 페이지 버튼·선택 상자 대신 게임기 버튼과 메뉴 */

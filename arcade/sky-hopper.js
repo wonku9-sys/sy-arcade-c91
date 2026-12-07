@@ -2767,6 +2767,13 @@
       cloudLow: ["cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley"], cloudHigh: ["cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3"] });
     if (!ok3) G.use3d = false;
   }
+  // 활강이 시작될 때 3D 지형을 처음 만들면 잠깐 멈출 수 있어, 페이지가 한가할 때 미리 만들어 둠(숲 경로)
+  (function prewarm3D(tries) {
+    if (!window.Glide3D) return;
+    if (!glReady3D()) { if (tries < 40) setTimeout(() => prewarm3D(tries + 1), 500); return; }
+    const run = () => { try { const saveG = G; G = { stage: "sky", use3d: true }; glStart3D(); Glide3D.render({ d: 0, px: 0, py: -240, bank: 0, pitch: 0, t: 0, dusk: 0, mist: 0 }); G = saveG; } catch { } };
+    (window.requestIdleCallback || (f => setTimeout(f, 1200)))(run, { timeout: 4000 });
+  })(0);
   function drawGlide3D(dusk) {
     const pool = CLOUD_POOLS[dusk > 0.5 ? "dusk" : "day"];
     const prog = clamp(G.d / GL_LEN, 0, 1), skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null;   // 하늘(뒤): 화면 위쪽을 덮는 하늘 사진
