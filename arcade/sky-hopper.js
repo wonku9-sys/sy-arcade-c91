@@ -2757,23 +2757,46 @@
     return true;
   }
   /* ---- v5.2: 3D 활강 (glide3d.js). 산과 계곡이 솟은 지형, 발아래 구름층, 먼 곳은 공기에 흐려짐 ---- */
-  const glReady3D = () => ["g_forest_spring", "g_farmland", "g_road_river", "g_village", "g_orchard"].every(k => glOK(GL[k]));
+  const glReady3D = () => ["g_forest_spring", "g_farmland", "g_road_river", "g_village", "g_orchard"].every(k => Glide3D.has(k));
   function glStart3D() {
-    const city = G.stage === "seoul" && glOK(GL.g_city);
+    const city = G.stage === "seoul" && Glide3D.has("g_city");
     const route = city
-      ? [[GL.g_forest_spring, 1500], [GL.g_city, 3400], [GL.g_road_river, 1900], [GL.g_city, 2600], [GL.g_forest_spring, 7600]]          // 서울: 도심 → 한강 → 도심 → 관악산 숲
-      : [[GL.g_forest_spring, 3900], [GL.g_road_river, 2300], [glOK(GL.g_riceterrace) ? GL.g_riceterrace : GL.g_farmland, 2000], [GL.g_village, 1700], [glOK(GL.g_wetland) ? GL.g_wetland : GL.g_orchard, 1300], [GL.g_forest_spring, 5800]];
+      ? [["g_forest_spring", 1500], ["g_city", 3400], ["g_road_river", 1900], ["g_city", 2600], ["g_forest_spring", 7600]]          // 서울: 도심 → 한강 → 도심 → 관악산 숲
+      : [["g_forest_spring", 3900], ["g_road_river", 2300], [Glide3D.has("g_riceterrace") ? "g_riceterrace" : "g_farmland", 2000], ["g_village", 1700], [Glide3D.has("g_wetland") ? "g_wetland" : "g_orchard", 1300], ["g_forest_spring", 5800]];
     const sky = glOK(GL.sky_spring) ? GL.sky_spring : null;
-    const ok3 = Glide3D.start({ W, H, route, routeKey: city ? "city" : "nature", city, fog: glHorizonRGB(sky || GL.sky_spring), sky,
-      img: { cloudLow: ["cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley"].map(k => GL[k]).filter(glOK), cloudHigh: ["cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3"].map(k => GL[k]).filter(glOK) } });
+    const ok3 = Glide3D.start({ W, H, route, routeKey: city ? "city" : "nature", city, fog: glHorizonRGB(sky || GL.sky_spring),
+      cloudLow: ["cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley"], cloudHigh: ["cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3"] });
     if (!ok3) G.use3d = false;
   }
   function drawGlide3D(dusk) {
     const pool = CLOUD_POOLS[dusk > 0.5 ? "dusk" : "day"];
-    const cv = Glide3D.render({ d: G.d, px: G.px, py: G.py, bank: G.bank, pitch: G.pitch || 0, t: G.t, dusk, mist: Math.min(1, G.mist || 0), objs: G.obj,
-      img: { acorn: GL.acorn, apple: GL.apple, ring: GL.ring, storm: GL.storm, balloon: GL.balloon2, eagle: GL.eagle,
-        crow: o => SPR.fly.crow[Math.floor(o.t * 11) % 6], cloud: o => GL["cloud_" + pool[Math.floor(Math.abs((o.x * 7.13 + o.w) % 1) * 997) % pool.length]] } });
+    const prog = clamp(G.d / GL_LEN, 0, 1), skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null;   // 하늘(뒤): 화면 위쪽을 덮는 하늘 사진
+    ctx.fillStyle = "#8fc6ee"; ctx.fillRect(0, 0, W, H);
+    if (glOK(skyA)) { const sw = H * 0.75 * skyA.naturalWidth / skyA.naturalHeight; ctx.drawImage(skyA, (W - sw) / 2 - G.bank * 40, -40, sw, H * 0.75); if (dusk > 0.01 && glOK(GL.sky_dusk)) { ctx.globalAlpha = dusk; ctx.drawImage(GL.sky_dusk, (W - sw) / 2, -40, sw, H * 0.75); ctx.globalAlpha = 1; } }
+    const cv = Glide3D.render({ d: G.d, px: G.px, py: G.py, bank: G.bank, pitch: G.pitch || 0, t: G.t, dusk, mist: Math.min(1, G.mist || 0) });
     if (cv) ctx.drawImage(cv, 0, 0, W, H);
+    const list = G.obj.filter(o => o.alive && !o.sk && o.z - G.d < 6000 && o.z - G.d > -80).sort((a, b) => b.z - a.z);   // 하늘의 물체: 3D 위치를 화면에 맞춰 2D로 겹쳐 그림(먼 것부터)
+    for (const o of list) {
+      const z = o.z - G.d, pr = Glide3D.project(o.x, o.type === "bird" ? o.y + Math.sin(o.t * 2.1) * 14 : (o.y ?? -200), o.z, W, H), sc = pr.s;
+      if (pr.y < -200 || pr.y > H + 200) continue;
+      ctx.save(); ctx.globalAlpha = clamp(1.25 - z / 4200, 0.12, 1) * (z < 0 ? clamp(1 + z / 80, 0, 1) : 1);
+      if (o.type === "cloud") {
+        const img = GL["cloud_" + pool[Math.floor(Math.abs((o.x * 7.13 + o.w) % 1) * 997) % pool.length]];
+        ctx.globalAlpha *= z > 0 ? 0.1 + 0.9 * Math.pow(clamp((z - 120) / 900, 0, 1), 0.8) : 0.1;
+        glImg(img, pr.x, pr.y, o.w * 3.2 * sc, (o.x * 7.13 + o.w) % 1 > 0.5);
+      }
+      else if (o.type === "acorn") glImg(GL.acorn, pr.x, pr.y, 56 * sc);
+      else if (o.type === "fruit") glImg(GL.apple, pr.x, pr.y, 54 * sc);
+      else if (o.type === "ring") glWreath(pr.x, pr.y, 78 * sc, o.idx || 0);
+      else if (o.type === "storm") glImg(GL.storm, pr.x, pr.y, 300 * sc);
+      else if (o.type === "balloon") glImg(GL.balloon2, pr.x, pr.y, 140 * sc);
+      else if (o.type === "bird") {
+        const bw = (o.eagle ? 150 : 84) * sc, fl = Math.sin(o.t * (o.eagle ? 5 : 11));
+        const im = !o.eagle && SPR.fly.crow[0].naturalWidth ? SPR.fly.crow[Math.floor(o.t * 11) % 6] : GL.eagle;
+        if (im && im.naturalWidth) { ctx.translate(pr.x, pr.y); ctx.rotate(clamp(o.vx * 0.002, -0.2, 0.2) + fl * 0.03); if (o.vx < 0) ctx.scale(-1, 1); const hh = bw * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -bw / 2, -hh / 2, bw, hh); }
+      }
+      ctx.restore();
+    }
     if (glOK(GL.sun_glare)) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; ctx.drawImage(GL.sun_glare, W * 0.62 - 230, H * 0.12, 460, 310); ctx.restore(); }   // 해 쪽 눈부심
     if (dusk > 0.02) { ctx.fillStyle = `rgba(255,150,70,${dusk * 0.14})`; ctx.fillRect(0, 0, W, H); }
     drawGlidePlayer3D();

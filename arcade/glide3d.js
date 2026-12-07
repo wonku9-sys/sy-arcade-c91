@@ -12,6 +12,9 @@
   const TEXEL = 5, TILE = 512;                        // 땅 무늬: 한 칸 512픽셀 = 2560 거리(높이 날 때 같은 무늬가 바둑판처럼 반복돼 보이지 않게 크게)
 
   let renderer = null, scene, camera, terrain, terrainTex, sunLight, hemi, cloudGroup, objGroup;
+  // 파일로 바로 열어도(file://) WebGL에 쓸 수 있도록, 그림은 glide3d-tex.js에 글자로 넣어 둔 것만 씁니다
+  const IMG = {};
+  for (const [k, src] of Object.entries(window.GLIDE3D_TEX || {})) { const im = new Image(); im.src = src; IMG[k] = im; }
   const sprites = new Map();                          // 게임 물체 → 3D 스프라이트
   const texCache = new Map();
   let builtFor = "";
@@ -49,9 +52,9 @@
 
   function init(W, H) {
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" }); }
+    try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }); }
     catch { renderer = null; return false; }
-    renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);   // 하늘은 뒤에 2D로 그림
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     scene = new T.Scene();
@@ -117,18 +120,21 @@
       const s = new T.Sprite(m); const ar = (im.naturalHeight || 1) / (im.naturalWidth || 1);
       s.position.set(x, y, -gz); s.scale.set(w, w * ar, 1); s.userData.ar = ar; s.userData.w = w; cloudGroup.add(s);
     };
-    const low = img.cloudLow.filter(Boolean), high = img.cloudHigh.filter(Boolean);
+    const low = img.cloudLow, high = img.cloudHigh; if (!low.length) return;
     for (let i = 0; i < 28; i++) add(low[i % low.length], rnd(-3600, 3600), rnd(-1050, -820), rnd(200, LEN - BACK), rnd(650, 1300), rnd(0.55, 0.8));   // 발아래 구름: 사이로 땅이 보였다 가려짐
-    for (let i = 0; i < 10; i++) add(high[i % high.length], rnd(-5000, 5000), rnd(900, 1500), rnd(1000, LEN), rnd(2500, 4200), 0.55);              // 높은 새털구름
+    if (high.length) for (let i = 0; i < 10; i++) add(high[i % high.length], rnd(-5000, 5000), rnd(900, 1500), rnd(1000, LEN), rnd(2500, 4200), 0.55);              // 높은 새털구름
   }
 
   function start(o) {
+    const route = o.route.map(([k, len]) => [IMG[k], len]), low = o.cloudLow.map(k => IMG[k]).filter(ok), high = o.cloudHigh.map(k => IMG[k]).filter(ok);
+    if (!route.every(([im]) => ok(im))) return false;                    // 그림이 아직 준비 안 됐으면 2D로
     if (!renderer && !init(o.W, o.H)) return false;
+    o = Object.assign({}, o, { route, img: { cloudLow: low, cloudHigh: high } });
     const key = o.routeKey;
     if (builtFor !== key) { buildTerrain(o.route, o.city); buildClouds(o.img); builtFor = key; }
     const [r, g, b] = o.fog;
     scene.fog = new T.Fog(new T.Color(r / 255, g / 255, b / 255), 2200, 13000);
-    scene.background = o.sky ? tex(o.sky) : new T.Color(r / 255, g / 255, b / 255);
+    scene.background = null;
     for (const s of sprites.values()) { objGroup.remove(s); s.material.dispose(); }
     sprites.clear();
     return true;
@@ -158,9 +164,9 @@
     if (scene.fog) scene.fog.near = 2200 - mist * 1800;
     // 구름 스프라이트는 앞뒤로 흘러가지 않게 고정, 지나간 구름은 앞쪽으로 다시 보냄(끝없는 하늘)
     for (const s of cloudGroup.children) { if (-s.position.z < d - 800) s.position.z -= LEN - BACK - 1200; }
-    // 게임 물체
+    // 게임 물체는 2D로 겹쳐 그림(파일로 열 때 그림 보안 제한 때문)
     const seen = new Set();
-    for (const o of objs) {
+    for (const o of (objs || [])) {
       if (!o.alive || o.sk) continue;
       const z = o.z - d; if (z > 9000 || z < -300) continue;
       let im = null, w = 60, y = o.y ?? -200, x = o.x;
@@ -192,5 +198,5 @@
     return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H, s: 420 / Math.max(1, camera.position.distanceTo(new T.Vector3(x, y, -gz))) };
   }
 
-  window.Glide3D = { start, render, project, heightAt, ready: () => !!renderer };
+  window.Glide3D = { start, render, project, heightAt, ready: () => !!renderer, has: k => ok(IMG[k]) };
 })();
