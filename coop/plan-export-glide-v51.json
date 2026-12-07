@@ -1,0 +1,165 @@
+{
+ "_설명": "v5.1 활강 사실감 작업용 GPT 소재 가져오기. NAS는 읽기만 합니다.",
+ "export": [
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/2026-12-05_GPT-to-Claude_활강_고도전환19쌍_검수.txt",
+   "to": "glide/2026-12-05_GPT-to-Claude_활강_고도전환19쌍_검수.txt"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/2026-12-05_GPT-to-Claude_활강_행글라이더_잡는자세512.txt",
+   "to": "glide/2026-12-05_GPT-to-Claude_활강_행글라이더_잡는자세512.txt"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/2026-12-05_GPT-to-Claude_활강지형_해시와반복경계_재점검.txt",
+   "to": "glide/2026-12-05_GPT-to-Claude_활강지형_해시와반복경계_재점검.txt"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/2026-12-06_GPT-to-Claude_활강_반복지형과구름바다레이어.txt",
+   "to": "glide/2026-12-06_GPT-to-Claude_활강_반복지형과구름바다레이어.txt"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/2026-12-05_GPT-to-Claude_활강_빙하화산계절숲_원경과고도목록.txt",
+   "to": "glide/2026-12-05_GPT-to-Claude_활강_빙하화산계절숲_원경과고도목록.txt"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_sea_far.png",
+   "to": "glide/cloud_sea_far.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_sea_far_overlay.png",
+   "to": "glide/cloud_sea_far_overlay.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/haze_horizon.png",
+   "to": "glide/haze_horizon.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/sun_glare.png",
+   "to": "glide/sun_glare.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_shadow.png",
+   "to": "glide/cloud_shadow.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_pass_sheet.png",
+   "to": "glide/cloud_pass_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_layer_1.png",
+   "to": "glide/cloud_layer_1.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_layer_2.png",
+   "to": "glide/cloud_layer_2.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_layer_3.png",
+   "to": "glide/cloud_layer_3.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_layer_4.png",
+   "to": "glide/cloud_layer_4.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_mist_valley.png",
+   "to": "glide/cloud_mist_valley.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_cirrus_1.png",
+   "to": "glide/cloud_cirrus_1.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_cirrus_2.png",
+   "to": "glide/cloud_cirrus_2.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/cloud_cirrus_3.png",
+   "to": "glide/cloud_cirrus_3.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/hang_glider_forest_entry.png",
+   "to": "glide/hang_glider_forest_entry.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/landing_approach_sheet.png",
+   "to": "glide/landing_approach_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/landing_branch_catch.png",
+   "to": "glide/landing_branch_catch.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/hang_hold_sheet.png",
+   "to": "glide/hang_hold_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/hang_hold_bank_left_sheet.png",
+   "to": "glide/hang_hold_bank_left_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/hang_hold_bank_right_sheet.png",
+   "to": "glide/hang_hold_bank_right_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/hang_hold_brake_sheet.png",
+   "to": "glide/hang_hold_brake_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/hang_hold_dive_sheet.png",
+   "to": "glide/hang_hold_dive_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/flock_ground_sheet.png",
+   "to": "glide/flock_ground_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/windmill_sheet.png",
+   "to": "glide/windmill_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/boat_wake_sheet.png",
+   "to": "glide/boat_wake_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/water_sparkle_sheet.png",
+   "to": "glide/water_sparkle_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/chimney_smoke_sheet.png",
+   "to": "glide/chimney_smoke_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_forest_spring_near.jpg",
+   "to": "glide/rep/terrain_forest_spring_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_farmland_near.jpg",
+   "to": "glide/rep/terrain_farmland_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_road_river_near.jpg",
+   "to": "glide/rep/terrain_road_river_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_village_near.jpg",
+   "to": "glide/rep/terrain_village_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_orchard_near.jpg",
+   "to": "glide/rep/terrain_orchard_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_forest_spring_far.jpg",
+   "to": "glide/rep/terrain_forest_spring_far.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_farmland_far.jpg",
+   "to": "glide/rep/terrain_farmland_far.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_village_far.jpg",
+   "to": "glide/rep/terrain_village_far.jpg"
+  }
+ ]
+}
