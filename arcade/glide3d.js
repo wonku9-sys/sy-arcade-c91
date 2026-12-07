@@ -130,6 +130,8 @@
     if (!route.every(([im]) => ok(im))) return false;                    // 그림이 아직 준비 안 됐으면 2D로
     if (!renderer && !init(o.W, o.H)) return false;
     o = Object.assign({}, o, { route, img: { cloudLow: low, cloudHigh: high } });
+    const sc = Math.min(1.75, Math.max(1, o.scale || 1));                     // 큰 화면에서는 3D도 더 촘촘하게 그려 선명하게
+    renderer.setSize(Math.round(o.W * sc), Math.round(o.H * sc), false);
     const key = o.routeKey;
     if (builtFor !== key) { buildTerrain(o.route, o.city); buildClouds(o.img); builtFor = key; }
     const [r, g, b] = o.fog;

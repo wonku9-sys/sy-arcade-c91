@@ -261,3 +261,7 @@ art/towers/glide/cloud_cirrus_2.webp
 art/towers/glide/cloud_cirrus_3.webp
 glide3d-tex.js
 console-shell.js
+art/towers/glide/sky_noon_forest.jpg
+art/towers/glide/sky_noon_mountain.jpg
+art/towers/glide/sky_dusk_forest.jpg
+art/towers/glide/sky_noon_city.jpg

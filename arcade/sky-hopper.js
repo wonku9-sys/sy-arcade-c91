@@ -148,9 +148,21 @@
   /* ---------------- canvas and camera ---------------- */
   const canvas = $("board");
   const ctx = canvas.getContext("2d");
-  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  let DPR = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = W * DPR;
   canvas.height = H * DPR;
+  // 선명도: 화면에 실제로 보이는 크기만큼 그림을 그림(전체 화면·큰 모니터에서 늘어나 뿌옇게 보이지 않게)
+  function fitRenderScale() {
+    const r = canvas.getBoundingClientRect(); if (!r.height) return;
+    const want = Math.min(2.5, Math.max(1, (r.height * (window.devicePixelRatio || 1)) / H));
+    const next = Math.round(want * 4) / 4;
+    if (Math.abs(next - DPR) < 0.01) return;
+    DPR = next; canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  }
+  window.addEventListener("resize", () => setTimeout(fitRenderScale, 80));
+  document.addEventListener("fullscreenchange", () => setTimeout(fitRenderScale, 120));
+  window.addEventListener("load", () => setTimeout(fitRenderScale, 150));
   let camY = 0;                           // 화면 맨 아래의 세계 높이 (m). 올라갈수록 커집니다
   const sx = x => (x + HALF_W) * PPU;
   const sy = y => H - (y - camY) * PPU;
@@ -2615,6 +2627,7 @@
   for (const k of ["cloud_sea", "haze_horizon", "sun_glare", "cloud_shadow", "cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley", "cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3",
     "hang_hold", "hang_hold_bank_left", "hang_hold_bank_right", "hang_hold_brake", "hang_hold_dive"]) GL[k] = loadImg(`glide/${k}.webp`);   // v5.2: 3D 활강용 구름층·행글라이더 연속 그림(GPT)
   GL.chute_sway = loadImg("glide/chute_sway.webp");
+  for (const k of ["sky_noon_forest", "sky_noon_mountain", "sky_dusk_forest", "sky_noon_city"]) GL[k] = loadImg(`glide/${k}.jpg`);   // GPT 실사 한 장 풍경(하늘·먼 지평선)
   GL.g_city = loadImg("glide/g_city.jpg"); GL.g_wetland = loadImg("glide/g_wetland.jpg"); GL.g_riceterrace = loadImg("glide/g_riceterrace.jpg");
   const HANG_SHEETS = { hold: 12, bank_left: 8, bank_right: 8, brake: 8, dive: 6 };
   const hangReady = () => Object.keys(HANG_SHEETS).every(k => glOK(GL["hang_" + (k === "hold" ? "hold" : "hold_" + k)]));
@@ -2763,7 +2776,7 @@
       ? [["g_forest_spring", 1500], ["g_city", 3400], ["g_road_river", 1900], ["g_city", 2600], ["g_forest_spring", 7600]]          // 서울: 도심 → 한강 → 도심 → 관악산 숲
       : [["g_forest_spring", 3900], ["g_road_river", 2300], [Glide3D.has("g_riceterrace") ? "g_riceterrace" : "g_farmland", 2000], ["g_village", 1700], [Glide3D.has("g_wetland") ? "g_wetland" : "g_orchard", 1300], ["g_forest_spring", 5800]];
     const sky = glOK(GL.sky_spring) ? GL.sky_spring : null;
-    const ok3 = Glide3D.start({ W, H, route, routeKey: city ? "city" : "nature", city, fog: glHorizonRGB(sky || GL.sky_spring),
+    const ok3 = Glide3D.start({ W, H, scale: DPR, route, routeKey: city ? "city" : "nature", city, fog: glHorizonRGB(sky || GL.sky_spring),
       cloudLow: ["cloud_layer_1", "cloud_layer_2", "cloud_layer_3", "cloud_layer_4", "cloud_mist_valley"], cloudHigh: ["cloud_cirrus_1", "cloud_cirrus_2", "cloud_cirrus_3"] });
     if (!ok3) G.use3d = false;
   }
@@ -2776,9 +2789,19 @@
   })(0);
   function drawGlide3D(dusk) {
     const pool = CLOUD_POOLS[dusk > 0.5 ? "dusk" : "day"];
-    const prog = clamp(G.d / GL_LEN, 0, 1), skyA = glOK(GL.sky_spring) ? (prog < 0.4 ? GL.sky_spring : GL.sky_noon) : null;   // 하늘(뒤): 화면 위쪽을 덮는 하늘 사진
+    const prog = clamp(G.d / GL_LEN, 0, 1);
     ctx.fillStyle = "#8fc6ee"; ctx.fillRect(0, 0, W, H);
-    if (glOK(skyA)) { const sw = H * 0.75 * skyA.naturalWidth / skyA.naturalHeight; ctx.drawImage(skyA, (W - sw) / 2 - G.bank * 40, -40, sw, H * 0.75); if (dusk > 0.01 && glOK(GL.sky_dusk)) { ctx.globalAlpha = dusk; ctx.drawImage(GL.sky_dusk, (W - sw) / 2, -40, sw, H * 0.75); ctx.globalAlpha = 1; } }
+    // 하늘(뒤): GPT 실사 풍경 사진. 사진의 지평선을 3D 지형의 지평선에 맞춰 붙이고, 진행에 따라 낮 숲 → 산 → 해질녘으로 서서히 바뀜
+    const skies = G.stage === "seoul" ? [[GL.sky_noon_city, 0.607, 1]] : [[GL.sky_noon_forest, 0.5, 1 - sstep(0.3, 0.5, prog)], [GL.sky_noon_mountain, 0.565, sstep(0.3, 0.5, prog) * (1 - dusk)], [GL.sky_dusk_forest, 0.457, dusk]];
+    const hzY = Glide3D.project(G.px, -1300, G.d + 14000, W, H).y;
+    let drewSky = false;
+    for (const [im, hf, a] of skies) {
+      if (!glOK(im) || a <= 0.01) continue;
+      const iw = W * 1.25, ih = iw * im.naturalHeight / im.naturalWidth, x = (W - iw) / 2 - G.bank * 50;
+      ctx.globalAlpha = a; ctx.drawImage(im, x, hzY - ih * hf, iw, ih); drewSky = true;
+    }
+    ctx.globalAlpha = 1;
+    if (!drewSky && glOK(GL.sky_spring)) { const sk = GL.sky_spring, sw = H * 0.75 * sk.naturalWidth / sk.naturalHeight; ctx.drawImage(sk, (W - sw) / 2, -40, sw, H * 0.75); }
     const cv = Glide3D.render({ d: G.d, px: G.px, py: G.py, bank: G.bank, pitch: G.pitch || 0, t: G.t, dusk, mist: Math.min(1, G.mist || 0) });
     if (cv) ctx.drawImage(cv, 0, 0, W, H);
     const list = G.obj.filter(o => o.alive && !o.sk && o.z - G.d < 6000 && o.z - G.d > -80).sort((a, b) => b.z - a.z);   // 하늘의 물체: 3D 위치를 화면에 맞춰 2D로 겹쳐 그림(먼 것부터)
