@@ -1,0 +1,29 @@
+{
+ "_설명": "v5.2 3D 활강용 추가 소재(낙하산 착지 자세, 도시·습지·계단논 지형). NAS는 읽기만 합니다.",
+ "export": [
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/parachute_land_hold_sheet.png",
+   "to": "glide/parachute_land_hold_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/parachute_sway_sheet.png",
+   "to": "glide/parachute_sway_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/parachute_open_sheet.png",
+   "to": "glide/parachute_open_sheet.png"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_city_near.jpg",
+   "to": "glide/rep/terrain_city_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_wetland_near.jpg",
+   "to": "glide/rep/terrain_wetland_near.jpg"
+  },
+  {
+   "from": "004 게임폴더/00 협력/GPT-결과/활강/반복지형/terrain_riceterrace_near.jpg",
+   "to": "glide/rep/terrain_riceterrace_near.jpg"
+  }
+ ]
+}
