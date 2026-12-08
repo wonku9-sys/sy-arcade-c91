@@ -97,7 +97,7 @@
     trunks: { spring: "tree2/trunk_spring.jpg", summer: "tree2/trunk_summer.jpg", autumn: "tree2/trunk_autumn.jpg", winter: "tree2/trunk_winter.jpg" },
     season: ["petal1","petal2","petal_pair","leaf_oak","leaf_maple_green","leaf_round","maple_red","maple_orange","ginkgo","oak_dry","snow_crystal","snowball"],
     branch: { normal: "tree/branch_normal.png", ice: "tree/branch_ice.png", crumble: "tree/branch_crumble.png", spring: "tree/branch_spring.png" },
-    bg: { night: "bg/night.jpg", spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg", cloud: "bg/world_cloud.jpg", space: "bg/world_space.jpg", reef: "bg/world_reef.jpg", dunes: "bg/world_dunes.jpg" },
+    bg: { night: "bg/night.jpg", spring: "bg/stage1.jpg", summer: "bg/stage3.jpg", autumn: "bg/stage6.jpg", winter: "bg/stage8.jpg", cloud: "bg/world_cloud.jpg", space: "bg/world_space.jpg", reef: "reef/underwater.webp", dunes: "bg/world_dunes.jpg" },
   };
   // 날아다니는 적: 폭(m), 날갯짓 속도(초당 프레임), 속도 범위, 좌우 판정 크기, 위아래 판정 크기, 왼쪽을 보는지, 이름
   const FLY = {
@@ -126,7 +126,15 @@
     season: Object.fromEntries(ART.season.map(n => [n, loadImg(`season/${n}.png`)])),
     branch: Object.fromEntries(Object.entries(ART.branch).map(([k, v]) => [k, loadImg(v)])),
     bg: Object.fromEntries(Object.entries(ART.bg).map(([k, v]) => [k, loadImg(v)])),
+    reef: {                                                                  // 바닷속 실사 그림(GPT): 물고기 8종, 복어, 해파리, 발판 5종, 소품
+      fish: ["clownfish","yellow_tang","blue_tang","longnose_butterflyfish","royal_gramma","green_chromis","emperor_angelfish","coral_grouper"].map(n => loadImg(`reef/${n}_swim.webp`)),
+      puffer: loadImg("reef/puffer_swim.webp"), puff: loadImg("reef/puffer_inflate.webp"), jelly: loadImg("reef/jellyfish_pulse.webp"),
+      plat: ["basalt","limestone","table_coral","purple_reef","dark_reef"].map(n => loadImg(`reef/${n}.webp`)),
+      props: ["staghorn_coral","sea_fan","reef_rock","scallop_shell","tube_sponges"].map(n => loadImg(`reef/${n}.webp`)),
+      grass: loadImg("reef/eelgrass_sway.webp"), beams: loadImg("reef/sunbeams.webp"),
+    },
   };
+  const ready = im => im && im.complete && im.naturalWidth > 0;
   const pilotCache = new Map();
   // 파일럿은 같은 그림에 파란 빛을 얹습니다 (파일럿용 그림 파일은 따로 두지 않습니다)
   function pilotOf(im) {
@@ -195,7 +203,7 @@
   /* ---------------- world objects ---------------- */
   const platforms = [], items = [], owls = [], beetles = [];
   const parts = [], fx = [];              // parts: 튀는 효과, fx: 꽃잎·낙엽·눈
-  let nextY = 0, camTarget = 0;
+  let nextY = 0, camTarget = 0, glideNext = 100;                          // glideNext: 이 높이를 넘으면 활강 잎이 꼭 하나 나옵니다(100m, 그 뒤 200m마다)
   const P = {};
 
   function resetPlayer() {
@@ -303,7 +311,8 @@
       if (inForest && y0 > 30 && kind === "normal" && L > 1.2 && Math.random() < 0.05) addFrog(pl);
       else if (inForest && y0 > 50 && (kind === "normal" || kind === "swing") && L > 1.2 && Math.random() < 0.07) addSnake(pl);
       const roll = Math.random();
-      if (roll < 0.02) addItem("wings", cx, y + 1.0);
+      if (y0 >= glideNext && kind !== "spring") { addItem("glide", cx, y + 1.0); glideNext = y0 + 200; }
+      else if (roll < 0.02) addItem("wings", cx, y + 1.0);
       else if (roll < 0.06) addItem("shield", cx, y + 1.0);
       else if (roll < 0.085) addItem("fairy", cx, y + 1.0);
       else if (y0 > 80 && roll < 0.1) addItem("tornado", cx, y + 1.0);
@@ -324,7 +333,7 @@
     parts.length = fx.length = 0;
     resetPlayer();
     camY = camTarget = P.y - VIEW_H * 0.38;
-    nextY = 0; lastLay = null;
+    nextY = 0; lastLay = null; glideNext = 100;
     // 시작 가지: 왼쪽 기둥에서 오른쪽 기둥까지 가로지릅니다
     addBranch({ kind: "normal", bx1: GAP[0][0], bx2: GAP[1][1], y: 0, free: [] });
     spawnRows();
@@ -1312,7 +1321,23 @@
     return true;
   }
   const LEDGE_COLORS = { cloud: ["#fcfdff", "#719dd5"], space: ["#b8b8dc", "#4d4869"], reef: ["#9beacb", "#276b72"], dunes: ["#ffc67a", "#ab5b30"] };
+  const PLAT_TOP = [72, 69, 74, 70, 70];                                    // 발판 그림의 윗면 높이(그림 안 y), 가로 44~468이 밟는 곳
   function drawWorldPlatform(pl, left, top, width) {
+    if (pl.world === "reef") {
+      const k = Math.floor(hsh(Math.round(pl.y * 7) + 0.5) * 5), im = SPR.reef.plat[k];
+      if (ready(im)) {
+        const sc = width / 424;
+        ctx.drawImage(im, left - 44 * sc, top - PLAT_TOP[k] * sc + 2, 512 * sc, 160 * sc);
+        if (pl.kind === "crumble") {
+          ctx.strokeStyle = "rgba(40,20,10,0.85)"; ctx.lineWidth = 2;
+          for (const part of [0.35, 0.67]) { const x = left + width * part; ctx.beginPath(); ctx.moveTo(x, top + 3); ctx.lineTo(x - 6, top + 12); ctx.lineTo(x + 2, top + 22); ctx.stroke(); }
+        } else if (pl.kind === "spring") {
+          ctx.strokeStyle = "#f9dc74"; ctx.lineWidth = 3; const x = left + width / 2;
+          ctx.beginPath(); ctx.moveTo(x - 10, top - 2); ctx.lineTo(x, top - 10); ctx.lineTo(x + 10, top - 2); ctx.stroke();
+        }
+        return;
+      }
+    }
     const h = pl.world === "cloud" ? 29 : 25;
     const [lit, dark] = LEDGE_COLORS[pl.world];
     const shade = ctx.createLinearGradient(0, top, 0, top + h);
@@ -1368,18 +1393,54 @@
     ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(len * 0.35, -h * 0.16, h * 0.11, 0, 7); ctx.fill();
     ctx.restore();
   }
-  const SCHOOLS = Array.from({ length: 9 }, (_, i) => ({ y: 0.08 + hsh(i * 3.7) * 0.84, dep: 0.15 + hsh(i * 5.1) * 0.5, sp: 18 + hsh(i * 2.3) * 40, dir: hsh(i * 9.9) < 0.5 ? -1 : 1, fk: i % 5, n: i < 5 ? 5 + (i % 3) * 2 : 1, size: i < 5 ? 15 + hsh(i) * 9 : 46 + hsh(i * 1.7) * 34, ph: hsh(i * 7.7) * 600 }));
+  const SCHOOLS = Array.from({ length: 9 }, (_, i) => ({ y: 0.08 + hsh(i * 3.7) * 0.84, dep: 0.15 + hsh(i * 5.1) * 0.5, sp: 18 + hsh(i * 2.3) * 40, dir: hsh(i * 9.9) < 0.5 ? -1 : 1, fk: i < 5 ? [5, 0, 4, 1, 2][i] : [6, 7, 3, 1][i - 5], n: i < 5 ? 4 + (i % 3) * 2 : 1, size: i < 5 ? 26 + hsh(i) * 10 : 62 + hsh(i * 1.7) * 34, ph: hsh(i * 7.7) * 600 }));
+  function drawFishImg(x, y, len, dir, fk, t, alpha) {                      // 실사 물고기: 8장 연속 헤엄 그림, 오른쪽을 봄
+    const im = SPR.reef.fish[fk % 8];
+    if (!ready(im)) { drawFish(x, y, len, dir, fk, t, alpha); return; }
+    const f = Math.floor(t * 10) % 8, w = len * 1.35, h = w / 2;
+    ctx.save(); ctx.translate(x, y); if (dir < 0) ctx.scale(-1, 1); ctx.globalAlpha = alpha;
+    ctx.drawImage(im, f * 256, 0, 256, 128, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+  function drawReefProps() {                                                // 양옆 바닥의 산호·해면·조개와 흔들리는 해초, 위에서 비치는 물빛
+    const R = SPR.reef;
+    if (ready(R.beams)) { ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = 0.35 + 0.1 * Math.sin(clock * 0.5); ctx.drawImage(R.beams, W * 0.08, -H * 0.05, W * 0.85, W * 0.85); ctx.restore(); }
+    const step = 3.2, dep = 0.55, base = camY * dep;
+    const k0 = Math.floor((base - 2) / step), k1 = Math.ceil((base + VIEW_H + 2) / step);
+    for (let k = k0; k <= k1; k++) {
+      const side = k % 2 === 0 ? -1 : 1, yy = H - ((k * step - base) * PPU) - hsh(k) * 30;
+      if (yy < -200 || yy > H + 200) continue;
+      const x = side < 0 ? 10 + hsh(k + 3) * 40 : W - 10 - hsh(k + 3) * 40;
+      ctx.save(); ctx.globalAlpha = 0.82;
+      if (hsh(k * 1.3) < 0.4 && ready(R.grass)) {
+        const f = Math.floor(clock * 7 + k) % 6, gh = 150 + hsh(k + 9) * 60, gw = gh * 256 / 384;
+        ctx.drawImage(R.grass, f * 256, 0, 256, 384, x - gw / 2, yy - gh * 368 / 384, gw, gh);
+      } else {
+        const im = R.props[Math.floor(hsh(k * 2.7) * 5)];
+        if (ready(im)) { const s = 95 + hsh(k + 5) * 55; if (side > 0) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); } ctx.drawImage(im, x - s / 2, yy - s * 0.92, s, s); }
+      }
+      ctx.restore();
+    }
+  }
   function drawReefFish() {                                                 // 물고기 떼(작게)와 혼자 다니는 큰 물고기
+    drawReefProps();
     for (const sc of SCHOOLS) {
       const span = W + 260, base = ((sc.ph + clock * sc.sp * sc.dir) % span + span) % span - 130;
       const yy = ((sc.y * H + camY * PPU * sc.dep) % H + H) % H, big = sc.n === 1;
       for (let k = 0; k < sc.n; k++) {
         const ox = (hsh(k * 4.1 + sc.fk) - 0.5) * 90 - k * 8 * sc.dir, oy = (hsh(k * 8.3 + sc.fk) - 0.5) * 60 + Math.sin(clock * 1.6 + k) * 6;
-        drawFish(base + ox, yy + oy + Math.sin(clock * 0.8 + sc.ph) * (big ? 14 : 4), sc.size * (0.85 + hsh(k * 2.2) * 0.3), sc.dir, sc.fk + (big ? 0 : 0), clock + k * 0.7, big ? 0.88 : 0.7);
+        drawFishImg(base + ox, yy + oy + Math.sin(clock * 0.8 + sc.ph) * (big ? 14 : 4), sc.size * (0.85 + hsh(k * 2.2) * 0.3), sc.dir, sc.fk, clock + k * 0.7 + sc.ph, big ? 0.92 : 0.8);
       }
     }
   }
   function drawJelly(o, yy) {
+    const jim = SPR.reef.jelly;
+    if (ready(jim)) {                                                       // 실사 해파리: 8장 오므렸다 펴기, 반투명
+      const f = Math.floor(o.t2 * 8 + o.t * 3) % 8, w = 1.25 * PPU, h = w * 1.5;
+      ctx.save(); ctx.globalAlpha = 0.85;
+      ctx.drawImage(jim, f * 256, 0, 256, 384, sx(o.x) - w / 2, sy(yy) - h * 0.3, w, h);
+      ctx.restore(); return;
+    }
     const cx = sx(o.x), cy = sy(yy), r = 0.42 * PPU, pul = Math.sin(o.t2 * 3.2), bw = r * (1 + pul * 0.1), bh = r * (0.85 - pul * 0.12);
     ctx.save(); ctx.translate(cx, cy);
     ctx.strokeStyle = "rgba(255,170,230,0.75)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
@@ -1390,6 +1451,15 @@
     ctx.restore();
   }
   function drawPuffer(o, yy) {                                              // 가까이 가면 빵빵하게 부푸는 복어
+    const R = SPR.reef;
+    if (ready(R.puffer) && ready(R.puff)) {                                 // 실사 복어: 평소 헤엄 4장, 부풀면 팽창 4장
+      const inflating = o.puff > 0.12, im = inflating ? R.puff : R.puffer;
+      const f = inflating ? Math.min(3, Math.floor(o.puff * 4.2)) : Math.floor(o.t2 * 8) % 4;
+      const s = 0.4 * PPU * (1 + o.puff * 0.55) * 2.9;
+      ctx.save(); ctx.translate(sx(o.x), sy(yy)); if (o.vx < 0) ctx.scale(-1, 1);
+      ctx.drawImage(im, f * 256, 0, 256, 256, -s / 2, -s / 2, s, s);
+      ctx.restore(); return;
+    }
     const cx = sx(o.x), cy = sy(yy), r = 0.4 * PPU * (1 + o.puff * 0.55);
     ctx.save(); ctx.translate(cx, cy); if (o.vx > 0) ctx.scale(-1, 1);
     const wag = Math.sin(o.t2 * 8) * 0.25;
@@ -2270,7 +2340,7 @@
       addBranch({ kind: "normal", bx1: x1, bx2: x2, y: cpY, free: [] });
       P.y = cpY + 0.05; P.prevY = P.y; P.x = (x1 + x2) / 2; P.vx = 0; P.vy = 0; P.maxY = cpY; P.topLand = cpY; P.milestone = Math.floor(cpY / 100);
       P.hp = 70; P.inv = 2; P.air = true; P.landT = 0;
-      camY = camTarget = P.y - VIEW_H * 0.38; nextY = cpY + 1.8;
+      camY = camTarget = P.y - VIEW_H * 0.38; nextY = cpY + 1.8; glideNext = cpY + 100;
       lastSeason = seasonAt(cpY); bgFrom = bgTo = lastSeason; bgMix = 1;
       spawnRows();
       banner(`체크포인트 ${cpY}m에서 다시 시작! 에너지 70`, "#ffe08a");
@@ -2333,7 +2403,7 @@
   const GL_LEN = 8600, GL_FOCAL = 520, GL_GROUND = -560, GL_VPY = H * 0.4;
   const glProj = (x, y, z) => { const s = GL_FOCAL / (GL_FOCAL + z); return { s, x: W / 2 + x * s, y: GL_VPY - y * s }; };
   function startGlide(stage) {
-    mode = "glide";
+    mode = "glide"; screen("playing");
     const use3d = !!(window.Glide3D && glReady3D());
     G = { use3d, stage: stage || "sky", vehicle: use3d && hangReady() ? "hang" : ["hang", "balloon", "leaf", "kite"][Math.floor(Math.random() * 4)], d: 0, px: 0, py: -260, vx: 0, t: 0, fade: 1, out: 0, inv: 0.8, got: 0, obj: [], season: seasonAt(P.y), landing: false, bank: 0, gauge: 0, boost: 0, chain: 0 };
     let z = 900, n = 0;
@@ -2540,7 +2610,7 @@
     P.inv = 1.5; P.air = true; P.jet = 0; P.twist = 0; P.landT = 0;
     P.bonus += 200 + G.got * 20;
     camY = camTarget = P.y - VIEW_H * 0.38;
-    nextY = ny + 1.8;
+    nextY = ny + 1.8; glideNext = ny + 200;
     mode = "playing";
     G = null; landFade = 1.15;
     spawnRows();
