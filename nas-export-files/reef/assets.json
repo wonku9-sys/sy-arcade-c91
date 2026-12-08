@@ -1,0 +1,333 @@
+{
+  "title": "토리의 점프 러시 – 바닷속 실사 에셋",
+  "sheetOrder": "horizontal left-to-right",
+  "units": "pixels",
+  "assets": {
+    "fish/clownfish_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "흰동가리",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/yellow_tang_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "옐로탱",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/blue_tang_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "블루탱",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/longnose_butterflyfish_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "긴주둥이나비고기",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/royal_gramma_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "로열 그라마",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/green_chromis_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "그린 크로미스",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/emperor_angelfish_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "황제천사고기",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "fish/coral_grouper_swim.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 128,
+      "alpha": true,
+      "label": "산호바리",
+      "role": "decoration",
+      "facing": "right",
+      "fps": 10,
+      "loop": true,
+      "pivot": [
+        128,
+        64
+      ]
+    },
+    "obstacles/puffer_swim.png": {
+      "columns": 4,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "alpha": true,
+      "label": "복어 헤엄",
+      "role": "obstacle",
+      "facing": "right",
+      "fps": 8,
+      "loop": true,
+      "pivot": [
+        128,
+        128
+      ]
+    },
+    "obstacles/puffer_inflate.png": {
+      "columns": 4,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "alpha": true,
+      "label": "복어 부풀기",
+      "role": "obstacle",
+      "facing": "right",
+      "fps": 8,
+      "loop": false,
+      "pivot": [
+        128,
+        128
+      ],
+      "holdLastFrame": true
+    },
+    "obstacles/jellyfish_pulse.png": {
+      "columns": 8,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "해파리 맥동",
+      "role": "obstacle",
+      "fps": 8,
+      "loop": true,
+      "pivot": [
+        128,
+        192
+      ],
+      "renderOpacity": 0.78
+    },
+    "platforms/basalt.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 512,
+      "frameHeight": 160,
+      "alpha": true,
+      "label": "현무암 발판",
+      "role": "platform",
+      "collisionTop": {
+        "x": 44,
+        "width": 424,
+        "y": 72
+      }
+    },
+    "platforms/limestone.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 512,
+      "frameHeight": 160,
+      "alpha": true,
+      "label": "석회암 발판",
+      "role": "platform",
+      "collisionTop": {
+        "x": 44,
+        "width": 424,
+        "y": 69
+      }
+    },
+    "platforms/table_coral.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 512,
+      "frameHeight": 160,
+      "alpha": true,
+      "label": "탁자산호 발판",
+      "role": "platform",
+      "collisionTop": {
+        "x": 44,
+        "width": 424,
+        "y": 74
+      }
+    },
+    "platforms/purple_reef.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 512,
+      "frameHeight": 160,
+      "alpha": true,
+      "label": "보랏빛 산호 발판",
+      "role": "platform",
+      "collisionTop": {
+        "x": 44,
+        "width": 424,
+        "y": 70
+      }
+    },
+    "platforms/dark_reef.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 512,
+      "frameHeight": 160,
+      "alpha": true,
+      "label": "짙은 암반 발판",
+      "role": "platform",
+      "collisionTop": {
+        "x": 44,
+        "width": 424,
+        "y": 70
+      }
+    },
+    "background/underwater_1080x1920.webp": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 1080,
+      "frameHeight": 1920,
+      "alpha": false,
+      "role": "background",
+      "label": "바닷속 세로 배경"
+    },
+    "props/staghorn_coral.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 384,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "가지 산호",
+      "role": "prop"
+    },
+    "props/sea_fan.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 384,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "부채산호",
+      "role": "prop"
+    },
+    "props/reef_rock.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 384,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "암초",
+      "role": "prop"
+    },
+    "props/scallop_shell.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 384,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "조개",
+      "role": "prop"
+    },
+    "props/tube_sponges.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 384,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "관해면",
+      "role": "prop"
+    },
+    "props/sunbeams.png": {
+      "columns": 1,
+      "rows": 1,
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "alpha": true,
+      "label": "물빛 줄기",
+      "role": "prop",
+      "renderOpacity": 0.7
+    },
+    "props/eelgrass_sway.png": {
+      "columns": 6,
+      "rows": 1,
+      "frameWidth": 256,
+      "frameHeight": 384,
+      "alpha": true,
+      "label": "일렁이는 해초",
+      "role": "prop",
+      "fps": 7,
+      "loop": true,
+      "pivot": [
+        128,
+        368
+      ]
+    }
+  }
+}
