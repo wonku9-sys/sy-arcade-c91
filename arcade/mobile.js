@@ -1,0 +1,151 @@
+/* SY 아케이드 휴대폰 화면 (터치 기기에서만 켜짐, PC 화면은 그대로)
+ * 위: 뒤로·제목·효과음·일시정지·메뉴 / 가운데: 게임 화면 / 아래(가로면 양옆): 둥근 조작 버튼
+ * 메뉴: 계속하기·처음부터·효과음·진동·버튼 크기·게임 설정·사용설명·아케이드로 */
+"use strict";
+(() => {
+  const q = new URL(location.href).searchParams;
+  const touch = matchMedia("(pointer:coarse)").matches || q.has("m");
+  if (!touch || q.has("pc")) return;
+  const html = document.documentElement, body = document.body;
+  html.classList.add("m");
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";
+
+  const KEY = "sy-arcade-mobile";
+  const pref = Object.assign({ vib: true, size: "m" }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch {} };
+  const applySize = () => html.dataset.msize = pref.size;
+  applySize();
+  const buzz = ms => { if (!pref.vib) return; try { if (window.SYApp?.vibrate) SYApp.vibrate(ms); else navigator.vibrate?.(ms); } catch {} };
+
+  const svg = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    back: svg('<path d="M15 5l-7 7 7 7"/>'), menu: svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
+    pause: svg('<path d="M9 5v14M15 5v14"/>'), on: svg('<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/>'),
+    off: svg('<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>'),
+    up: svg('<path d="M6 15l6-6 6 6"/>', 26), down: svg('<path d="M6 9l6 6 6-6"/>', 26), left: svg('<path d="M15 6l-6 6 6 6"/>', 26), right: svg('<path d="M9 6l6 6-6 6"/>', 26),
+  };
+
+  /* ---------- 첫 화면(게임 고르기) ---------- */
+  const hub = document.querySelector("main.hub");
+  if (hub) {
+    body.classList.add("m-hub");
+    const bar = document.createElement("div"); bar.className = "m-hubbar";
+    bar.innerHTML = `<div class="m-logo"><b>SY</b> 아케이드</div><span class="m-count">${hub.querySelectorAll(".game-card").length}개 게임</span>`;
+    hub.prepend(bar);
+    return;
+  }
+
+  const main = document.querySelector("main");
+  if (!main || document.querySelector(".console")) {   // 점프 러시: 세로 전용 게임 → 가로로 들면 "세로로 돌려 주세요"
+    html.classList.remove("m"); html.classList.add("m-console");
+    const r = document.createElement("div"); r.className = "m-rotate"; r.innerHTML = `<div><i></i><b>휴대폰을 세로로 돌려 주세요</b><span>이 게임은 세로 화면 전용입니다</span></div>`; body.append(r);
+    const chk = () => { const land = innerWidth > innerHeight; r.classList.toggle("on", land); if (land) { const pb = document.querySelector('.con-icon[aria-label="일시정지"]'); const ov = document.getElementById("overlay"); if (pb && ov && ov.hidden) pb.click(); } };
+    addEventListener("resize", chk); chk(); return;
+  }   // 점프 러시는 자체 게임기 화면 사용
+  const game = body.dataset.game || "";
+  const header = main.querySelector("header"), stage = main.querySelector(".stage"), meters = main.querySelector(".meters");
+  const footer = main.querySelector("footer"), help = main.querySelector(".arcade-help"), touchBox = document.getElementById("touch");
+  const titleText = header?.querySelector("h1 .ko")?.textContent || document.title.split("·")[0].trim();
+
+  /* 위쪽 막대 */
+  const top = document.createElement("div"); top.className = "m-top";
+  const mkBtn = (cls, icon, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "m-ic " + cls; b.innerHTML = icon; b.setAttribute("aria-label", label); if (fn) b.addEventListener("click", e => { buzz(8); fn(e); }); return b; };
+  const back = mkBtn("m-back", IC.back, "아케이드로", () => location.href = "index.html");
+  const title = document.createElement("div"); title.className = "m-title"; title.textContent = titleText;
+  const sound = document.getElementById("sound");
+  const soundBtn = sound ? mkBtn("m-snd", IC.on, "효과음", () => { sound.click(); paintSound(); }) : null;
+  const paintSound = () => { if (soundBtn) { const off = sound.getAttribute("aria-pressed") === "false"; soundBtn.innerHTML = off ? IC.off : IC.on; soundBtn.classList.toggle("dim", off); } };
+  const pauseOrig = document.getElementById("pause");
+  const pauseBtn = pauseOrig ? mkBtn("m-pause", IC.pause, "일시정지", () => { if (!pauseOrig.disabled) pauseOrig.click(); else window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyP", key: "p", bubbles: true })); }) : null;
+  const menuBtn = mkBtn("m-more", IC.menu, "메뉴", () => openMenu());
+  const right = document.createElement("div"); right.className = "m-right";
+  [soundBtn, pauseBtn, menuBtn].forEach(b => b && right.append(b));
+  top.append(back, title, right);
+  main.prepend(top);
+  paintSound();
+
+  /* 점수판: 작은 알약 모양 */
+  if (meters) meters.classList.add("m-hud");
+
+  /* 조작 버튼: 방향 버튼은 둥근 십자 패드로, 나머지는 둥근 입체 버튼으로 */
+  let deck = null;
+  if (touchBox && touchBox.children.length && game !== "towers") {
+    deck = document.createElement("div"); deck.className = "m-deck";
+    const pad = document.createElement("div"); pad.className = "m-pad";
+    const acts = document.createElement("div"); acts.className = "m-acts";
+    const dirs = { ArrowUp: ["up", IC.up], ArrowDown: ["down", IC.down], ArrowLeft: ["left", IC.left], ArrowRight: ["right", IC.right] };
+    const tones = ["a", "b", "c", "d"]; let t = 0;
+    for (const b of [...touchBox.querySelectorAll("button")]) {
+      const k = b.dataset.key;
+      if (dirs[k]) {
+        const word = b.textContent.replace(/[◀▶▲▼]/g, "").trim();
+        b.className = "m-dp " + dirs[k][0]; b.innerHTML = dirs[k][1] + (word ? `<small>${word}</small>` : ""); b.setAttribute("aria-label", word || dirs[k][0]); pad.append(b);
+      } else {
+        const word = b.textContent.trim();
+        b.className = "m-act t-" + tones[t++ % tones.length]; b.innerHTML = `<span>${word}</span>`; acts.append(b);
+      }
+    }
+    if (pad.children.length) { const hub = document.createElement("i"); hub.className = "m-pad-hub"; pad.append(hub); deck.append(pad); }
+    deck.append(acts);
+    touchBox.replaceWith(deck);
+  } else if (touchBox && game === "towers") {
+    touchBox.classList.add("m-towers");
+  }
+  document.addEventListener("pointerdown", e => { if (e.target.closest?.(".m-dp,.m-act,#touch button")) buzz(12); }, { passive: true });
+
+  /* 메뉴 시트 */
+  const sheet = document.createElement("div"); sheet.className = "m-sheet"; sheet.hidden = true;
+  sheet.innerHTML = `<div class="m-sheet-bg"></div><div class="m-sheet-box" role="dialog" aria-label="메뉴"><i class="m-grip"></i><h2>${titleText}</h2><div class="m-list"></div><div class="m-extra"></div><div class="m-helpbox"></div></div>`;
+  body.append(sheet);
+  const list = sheet.querySelector(".m-list"), extra = sheet.querySelector(".m-extra"), helpBox = sheet.querySelector(".m-helpbox");
+  if (footer) { const util = footer.querySelector(".utility"); if (util) { pauseOrig && pauseOrig.classList.add("m-hidden"); if ([...util.children].some(c => !c.classList.contains("m-hidden"))) extra.append(util); } }
+  if (help) { const s = help.querySelector("summary"); if (s) s.textContent = "사용설명 · 조작법"; helpBox.append(help); }
+  let wasPlaying = false;
+  const isPaused = () => !document.getElementById("overlay")?.hidden;
+  function openMenu() {
+    wasPlaying = pauseOrig && !pauseOrig.disabled && !isPaused();
+    if (wasPlaying) pauseOrig.click();
+    render(); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add("open"));
+  }
+  function closeMenu(resume) {
+    sheet.classList.remove("open"); setTimeout(() => sheet.hidden = true, 220);
+    if (resume && wasPlaying && isPaused()) document.getElementById("action")?.click();
+  }
+  function row(label, value, fn, cls = "") {
+    const b = document.createElement("button"); b.type = "button"; b.className = "m-row " + cls;
+    b.innerHTML = `<span>${label}</span>${value ? `<em>${value}</em>` : ""}`;
+    b.addEventListener("click", () => { buzz(8); fn(); }); return b;
+  }
+  const SIZES = { s: "작게", m: "보통", l: "크게" };
+  function render() {
+    list.replaceChildren(
+      row("계속하기", "", () => closeMenu(true), "primary"),
+      row("처음부터", "", () => { closeMenu(false); location.reload(); }),
+      ...(sound ? [row("효과음", sound.getAttribute("aria-pressed") === "false" ? "꺼짐" : "켜짐", () => { sound.click(); paintSound(); render(); })] : []),
+      row("진동", pref.vib ? "켜짐" : "꺼짐", () => { pref.vib = !pref.vib; save(); render(); }),
+      ...(deck || game === "towers" ? [row("버튼 크기", SIZES[pref.size], () => { pref.size = { s: "m", m: "l", l: "s" }[pref.size]; save(); applySize(); render(); })] : []),
+      row("아케이드로 나가기", "", () => location.href = "index.html", "quiet"),
+    );
+  }
+  sheet.querySelector(".m-sheet-bg").addEventListener("click", () => closeMenu(true));
+
+  /* 토리의 모험: 세로로 들고 있으면 "가로로 돌리면 더 크게" 잠깐 안내 */
+  if (game === "towers") {
+    const tip = document.createElement("div"); tip.className = "m-tip"; tip.textContent = "가로로 돌리면 화면이 더 커져요";
+    stage.append(tip); setTimeout(() => tip.classList.add("off"), 6000);
+  }
+  /* 화면 크기 맞추기: 남는 높이 계산해서 CSS 변수로 */
+  const fit = () => {
+    const land = innerWidth > innerHeight;
+    html.classList.toggle("m-land", land);
+    const used = (top.offsetHeight || 0) + (land ? 0 : ((meters?.offsetHeight || 0) + (deck?.offsetHeight || (game === "towers" ? touchBox?.offsetHeight || 0 : 0)) + (main.querySelector(".equipment")?.offsetHeight || 0) + 26));
+    html.style.setProperty("--m-avail", Math.max(200, innerHeight - used - (land ? (meters?.offsetHeight || 0) + 12 : 0)) + "px");
+    dispatchEvent(new Event("resize-m"));
+  };
+  addEventListener("resize", () => requestAnimationFrame(fit));
+  addEventListener("orientationchange", () => setTimeout(fit, 250));
+  requestAnimationFrame(() => { fit(); setTimeout(fit, 400); });
+  /* 다른 앱으로 나가면 자동 일시정지 */
+  document.addEventListener("visibilitychange", () => { if (document.hidden && pauseOrig && !pauseOrig.disabled && !isPaused()) pauseOrig.click(); });
+})();

@@ -1,0 +1,42 @@
+name: android-apk
+# 휴대폰 앱(APK) 만들기: 게임 파일을 앱 안에 넣고 서명 안 된 APK를 android-out 가지에 올림.
+# 서명은 Claude가 보관한 키로 따로 함(공개 저장소라 키는 여기 두지 않음).
+on:
+  push:
+    branches: [claude/android-app]
+    paths: ['arcade/**', 'android/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: 게임 파일을 앱 안으로
+        run: |
+          mkdir -p android/app/src/main/assets
+          rsync -a --exclude '시안' --exclude '설명서.txt' arcade/ android/app/src/main/assets/
+          du -sh android/app/src/main/assets
+      - name: APK 만들기
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - name: 정렬 + 서명 도구 챙기기
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); echo "$BT"
+          mkdir -p out
+          $BT/zipalign -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk out/sy-arcade-unsigned.apk
+          cp $BT/lib/apksigner.jar out/
+          echo "run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} bt=$(basename $BT)" > out/BUILD.txt
+          ls -la out
+      - name: android-out 가지에 올리기
+        run: |
+          cd out
+          git init -q -b android-out
+          git config user.name "android-apk bot"; git config user.email "actions@users.noreply.github.com"
+          git add -A; git commit -qm "APK run ${GITHUB_RUN_NUMBER}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-out
