@@ -127,7 +127,7 @@ jobs:
                       completed, _ = wait(running, timeout=5, return_when=FIRST_COMPLETED)
                       for future in completed:
                           folder = running.pop(future)
-                area = "recycle area" if folder[1:2] == ("#recycle",) else "project folders"
+                          area = "recycle area" if folder[1:2] == ("#recycle",) else "project folders"
                           try:
                               children, file_count, unresolved = future.result()
                           except HTTPError as error:
