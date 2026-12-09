@@ -1,0 +1,105 @@
+name: C92 WebDAV folder check
+on:
+  push:
+    branches: [codex/c92-webdav-folder-check]
+    paths: [.github/workflows/c92-webdav-folder-check.yml]
+permissions: {}
+jobs:
+  read-folder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read-only check of the requested folders
+        env:
+          WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
+          WEBDAV_USER: ${{ secrets.WEBDAV_USER }}
+          WEBDAV_PASS: ${{ secrets.WEBDAV_PASS }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import os
+          import unicodedata
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import xml.etree.ElementTree
+          
+          
+          def fingerprint(text):
+              return hashlib.sha256(unicodedata.normalize("NFC", text).encode()).hexdigest()
+          
+          
+          def path_parts(path):
+              return tuple(urllib.parse.unquote(part) for part in path.split("/") if part)
+          
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          
+          
+          def verify():
+              setting_names = ("WEBDAV_URL", "WEBDAV_USER", "WEBDAV_PASS")
+              address, user, password = (os.environ.get(name, "") for name in setting_names)
+              if not all((address, user, password)):
+                  raise SystemExit("FAIL: a required repository secret is empty.")
+              configured = urllib.parse.urlsplit(address.strip())
+              if not configured.hostname or configured.username or configured.password:
+                  raise SystemExit("FAIL: the WebDAV URL is invalid.")
+              origin = f"https://{configured.hostname}:{configured.port or 443}"
+              if configured.scheme != "https" or fingerprint(origin) != "f76cf38da643a9e55734e4e40abfbaac53ea74f3942773abe5821540eefe9d0f":
+                  raise SystemExit("FAIL: the configured secure WebDAV origin is not the expected one.")
+              token = base64.b64encode(f"{user}:{password}".encode()).decode()
+              opener = urllib.request.build_opener(NoRedirect)
+              expected = ["32de6905694bc5e0b894b84960c98ab93440ac73469ade17ba9d4af58ae32ebe","9daf2d3fefb957dc884e49512f2816af870e67f2db68f63022bcd9bc9f1f397b","65b063488c11f6dae60b741d7b4799a70ee50b13fa61137c51cef5bfa3913efa","d13c91e25b9c57d533e05208637a25541157771fae32ed6cfd4d42f4e2ea5466"]
+              configured_parts = path_parts(configured.path)
+              if configured_parts and fingerprint(configured_parts[0]) == expected[0]:
+                  folder = (configured_parts[0],)
+              elif fingerprint(user) == expected[0]:
+                  folder = (user,)
+              else:
+                  folder = ()
+          
+              def listing(path):
+                  segments = "/".join(urllib.parse.quote(part, safe="") for part in path)
+                  url = f"{origin}/{segments}/" if segments else f"{origin}/"
+                  request = urllib.request.Request(url, method="PROPFIND", headers={
+                      "Authorization": "Basic " + token,
+                      "Depth": "1",
+                  })
+                  with opener.open(request, timeout=15) as reply:
+                      if reply.status != 207:
+                          raise SystemExit("FAIL: response is not a WebDAV listing.")
+                      data = reply.read(8 * 1024 * 1024 + 1)
+                  if len(data) > 8 * 1024 * 1024:
+                      raise SystemExit("FAIL: WebDAV listing exceeded the probe limit.")
+                  tree = xml.etree.ElementTree.fromstring(data)
+                  if tree.tag != "{DAV:}multistatus":
+                      raise SystemExit("FAIL: response is not a WebDAV listing.")
+                  children = []
+                  for element in tree.findall("{DAV:}response/{DAV:}href"):
+                      child = path_parts(urllib.parse.urlsplit(element.text or "").path)
+                      if child[:-1] == path and len(child) == len(path) + 1:
+                          children.append(child[-1])
+                  return children
+          
+              for index in range(len(folder), len(expected)):
+                  children = listing(folder)
+                  if index == len(expected) - 1:
+                      print("PASS: opened and listed the C92 distribution folder.")
+                  child = next((name for name in children if fingerprint(name) == expected[index]), None)
+                  if child is None:
+                      raise SystemExit(f"FAIL: expected folder is not listed at depth {index + 1}.")
+                  folder += (child,)
+              listing(folder)
+              print("PASS: opened and listed the C92 installer subfolder.")
+          
+          
+          try:
+              verify()
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f"FAIL: WebDAV HTTP {error.code}.") from None
+          except (OSError, ValueError, xml.etree.ElementTree.ParseError):
+              raise SystemExit("FAIL: secure WebDAV connection or response error.") from None
+          PY
