@@ -90,7 +90,7 @@ if (typeof window !== "undefined") (() => {
   const game = Arcade.create("프리즘 벽돌깨기","빛을 잃은 프리즘 성채. 공을 튕겨 벽돌을 깨고 빛을 되찾으세요. 100개 스테이지. 마름모가 있는 프리즘을 맞혀 공의 방향을 틀고 통로를 공략하세요. 주황색 폭탄을 맞히면 주변 벽돌도 터집니다. 화면을 누르거나 스페이스로 공을 발사하세요.","Prism Brick Breaker");
   const {ctx,keys,W,H,clamp,score,tone,lose,advance,gainLife,metric} = game;
   const select = document.getElementById("stage-select");
-  const normalRadius=6,paddleY=490;
+  const normalRadius=6,touchUI=document.documentElement.classList.contains("m")||matchMedia("(pointer:coarse)").matches,paddleY=touchUI?440:490;   // 휴대폰: 손가락에 안 가리게 막대를 위로
   const themes=[
     {name:"네온 프리즘",sky:"#152751",floor:"#091020",edge:"#6ff0ff",paddle:"#e347b8",orb:"#66ebff",colors:["#38d7ff","#3be2ab","#8d8dff","#f067c4","#ffc86a"]},
     {name:"픽셀 아케이드",sky:"#211a3d",floor:"#0b0917",edge:"#a8b8ec",paddle:"#bb5870",orb:"#ffb954",colors:["#f06954","#ffc652","#81c648","#56cbe6","#a380e2"]},
@@ -608,11 +608,25 @@ if (typeof window !== "undefined") (() => {
     ctx.arc(ball.x,ball.y,radius*.84,-.2,1.48);ctx.stroke();
     ctx.globalAlpha=1;
   }
+  let drag=null;
+  function moveBy(start,dx){
+    x=clamp(start+(powers.reverse?-dx:dx)*1.25,paddleWidth/2,W-paddleWidth/2);
+    for(const ball of balls)if(ball.held)ball.x=x+ball.offset;
+  }
+  // 휴대폰 아래 '밀어서 움직이기' 줄에서 부름 (mobile.js)
+  window.SYBrick={begin(){return x;},move(start,dx){if(game.mode==="playing")moveBy(start,dx);},tap(){if(game.mode==="playing")launch();},width:W};
   skillButton.addEventListener("click",useSkill);
   game.attach({actionKeys:["KeyX"],levelCount:100,setup,respawn,update,draw,selected:()=>Number(select.value)||1,
     unlock(next){if(next>unlocked){unlocked=next;game.save("unlocked",next);options(next);}},
     press(key){if(key==="Space")launch();if(key==="KeyX")useSkill();},
-    pointer(where,pressed){
+    pointer(where,pressed,_y,phase){
+      if(touchUI){   // 휴대폰: 손가락을 민 만큼만 막대가 움직임(손가락 밑으로 튀지 않음)
+        if(phase==="down"){drag={from:where,start:x,moved:false};return;}
+        if(phase==="up"){if(drag&&!drag.moved)launch();drag=null;return;}
+        if(!drag)return;
+        if(Math.abs(where-drag.from)>4)drag.moved=true;
+        moveBy(drag.start,where-drag.from);return;
+      }
       x=clamp(powers.reverse?W-where:where,paddleWidth/2,W-paddleWidth/2);
       for(const ball of balls)if(ball.held)ball.x=x+ball.offset;
       if(pressed)launch();

@@ -150,3 +150,13 @@ html.m-console main{padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(en
 @keyframes m-rot{0%,20%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
 .m-tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;padding:6px 12px;border-radius:999px;background:#000000b3;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;transition:opacity .6s}
 .m-tip.off,html.m-land .m-tip{opacity:0}
+
+/* 벽돌깨기 아래 '밀어서 움직이기' 줄 */
+.m-slide{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:calc(74px * var(--m-k));margin-top:auto;margin-bottom:14px;padding:0 14px;border-radius:22px;flex:none;touch-action:none;color:#cfe0ff;font-size:12.5px;font-weight:700;background:linear-gradient(180deg,#22345e,#141f3c);border:1px solid #ffffff24;box-shadow:0 12px 24px -12px #000d,inset 0 2px 0 #ffffff1f,inset 0 -4px 10px #0008}
+.m-slide span{flex:1;text-align:center;opacity:.85;pointer-events:none}
+.m-slide i{font-style:normal;font-size:26px;color:#8fb6ff;pointer-events:none}
+.m-slide-knob{position:absolute;left:50%;top:50%;width:72px;height:8px;margin:-4px 0 0 -36px;border-radius:4px;background:linear-gradient(90deg,#ff7bd5,#7ff0ff);box-shadow:0 0 12px #7ff0ff99;opacity:.55;pointer-events:none;transition:left .08s}
+.m-slide.on{background:linear-gradient(180deg,#2a4478,#182850)}.m-slide.on .m-slide-knob{opacity:1}
+html.m.m-land .m-slide{position:fixed;left:calc(var(--m-safe-l) + 10px);right:calc(var(--m-safe-r) + 10px);bottom:calc(var(--m-safe-b) + 6px);width:auto;height:56px;z-index:5;background:linear-gradient(180deg,#22345ecc,#141f3ccc)}
+
+html.m body[data-game="brick"] main .stage{margin-bottom:18px}

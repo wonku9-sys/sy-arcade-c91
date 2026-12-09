@@ -31,7 +31,6 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web = new WebView(this);
@@ -53,11 +52,12 @@ public class MainActivity extends Activity {
         if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
     }
 
-    /** 전체 화면. 휴대폰 하단 메뉴는 화면 끝을 밀면 잠깐 나옴(막지 않음) */
+    /** 휴대폰 상단 상태줄·하단 버튼(||| ○ ‹)은 항상 보이게, 색만 앱 배경에 맞춤 */
     private void hideBars() {
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        c.hide(WindowInsetsCompat.Type.systemBars());
+        c.show(WindowInsetsCompat.Type.systemBars());
+        c.setAppearanceLightStatusBars(false);
+        c.setAppearanceLightNavigationBars(false);
     }
 
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
