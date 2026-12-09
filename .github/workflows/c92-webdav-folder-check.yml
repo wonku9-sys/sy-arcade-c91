@@ -98,6 +98,20 @@ jobs:
                       sum(kind is None for kind in results.values()),
                   )
           
+              def inspect_with_retry(folder):
+                  for attempt in range(2):
+                      try:
+                          return inspect(folder)
+                      except HTTPError as error:
+                          if attempt or error.code not in (408, 429, 500, 502, 503, 504):
+                              raise
+                          error.close()
+                      except (OSError, ValueError, ET.ParseError):
+                          if attempt:
+                              raise
+                      time.sleep(1)
+
+
               share_hash = "32de6905694bc5e0b894b84960c98ab93440ac73469ade17ba9d4af58ae32ebe"
               known_path = parts(base.path)
               candidate = next((name for name in (*known_path[:1], user) if digest(name) == share_hash), None)
@@ -117,13 +131,13 @@ jobs:
               seen = {root, *dirs}
               failures = Counter()
               deadline = time.monotonic() + 605
-              workers = 8
+              workers = 4
               with ThreadPoolExecutor(max_workers=workers) as pool:
                   running = {}
                   while (queue or running) and time.monotonic() < deadline:
                       while queue and len(running) < workers:
                           path = queue.popleft()
-                          running[pool.submit(inspect, path)] = path
+                          running[pool.submit(inspect_with_retry, path)] = path
                       completed, _ = wait(running, timeout=5, return_when=FIRST_COMPLETED)
                       for future in completed:
                           folder = running.pop(future)
