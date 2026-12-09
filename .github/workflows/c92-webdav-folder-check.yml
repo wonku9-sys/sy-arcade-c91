@@ -126,15 +126,16 @@ jobs:
                           running[pool.submit(inspect, path)] = path
                       completed, _ = wait(running, timeout=5, return_when=FIRST_COMPLETED)
                       for future in completed:
-                          running.pop(future)
+                          folder = running.pop(future)
+                area = "recycle area" if folder[1:2] == ("#recycle",) else "project folders"
                           try:
                               children, file_count, unresolved = future.result()
                           except HTTPError as error:
-                              failures[f"HTTP {error.code}"] += 1
+                              failures[f"{area} HTTP {error.code}"] += 1
                               error.close()
                               continue
                           except (OSError, ValueError, ET.ParseError):
-                              failures["network or listing error"] += 1
+                              failures[f"{area} network or listing error"] += 1
                               continue
                           opened += 1
                           files += file_count
