@@ -39,6 +39,28 @@
   const main = document.querySelector("main");
   if (!main || document.querySelector(".console")) {   // 점프 러시: 세로 전용 게임 → 가로로 들면 "세로로 돌려 주세요"
     html.classList.remove("m"); html.classList.add("m-console");
+    /* 점프 러시: 아래 게임기 버튼 전부 대신 터치 구역 하나 — 좌우 밀기=이동, 앞(위)=펼치기·상승, 뒤(아래)=감속, 톡=점프 */
+    const padEl = document.querySelector(".con-pad");
+    if (padEl) {
+      const send = (code, down) => code && window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true }));
+      const mv = document.createElement("div"); mv.className = "m-cmove";
+      mv.innerHTML = `<b class="m-stick"><i></i></b><span>좌우 = 이동 · 위로 밀기 = 펼치기 · 아래로 = 감속 · 톡 = 점프</span>`;
+      for (const el of [...padEl.children]) el.classList.add("m-chide");
+      padEl.append(mv);
+      const knob = mv.querySelector(".m-stick i"), stick = mv.querySelector(".m-stick"); let st = null, h = null, v = null;
+      const hold = (cur, code) => { if (cur === code) return cur; if (cur) send(cur, false); if (code) send(code, true); return code; };
+      mv.addEventListener("pointerdown", e => { e.preventDefault(); try { mv.setPointerCapture(e.pointerId); } catch {} const r = mv.getBoundingClientRect();
+        st = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; stick.style.left = (e.clientX - r.left) + "px"; stick.style.top = (e.clientY - r.top) + "px"; mv.classList.add("on"); });
+      mv.addEventListener("pointermove", e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y, d = Math.hypot(dx, dy) || 1, lim = 30;
+        if (d > 10) st.moved = true;
+        knob.style.transform = `translate(${dx / d * Math.min(d, lim)}px,${dy / d * Math.min(d, lim)}px)`;
+        h = hold(h, dx < -10 ? "ArrowLeft" : dx > 10 ? "ArrowRight" : null);
+        v = hold(v, dy < -20 ? "Space" : dy > 20 ? "ArrowDown" : null); });
+      const end = e => { if (!st || e.pointerId !== st.id) return;
+        if (!st.moved && performance.now() - st.t < 260) { send("ArrowUp", true); setTimeout(() => send("ArrowUp", false), 80); }
+        st = null; h = hold(h, null); v = hold(v, null); knob.style.transform = ""; mv.classList.remove("on"); };
+      mv.addEventListener("pointerup", end); mv.addEventListener("pointercancel", end); mv.addEventListener("lostpointercapture", end);
+    }
     const r = document.createElement("div"); r.className = "m-rotate"; r.innerHTML = `<div><i></i><b>휴대폰을 세로로 돌려 주세요</b><span>이 게임은 세로 화면 전용입니다</span></div>`; body.append(r);
     const chk = () => { const land = innerWidth > innerHeight; r.classList.toggle("on", land); if (land) { const pb = document.querySelector('.con-icon[aria-label="일시정지"]'); const ov = document.getElementById("overlay"); if (pb && ov && ov.hidden) pb.click(); } };
     addEventListener("resize", chk); chk(); return;
@@ -70,7 +92,7 @@
 
   /* 조작 버튼: 방향 버튼은 둥근 십자 패드로, 나머지는 둥근 입체 버튼으로 */
   let deck = null;
-  if (touchBox && touchBox.children.length && game !== "towers" && game !== "squadron") {
+  if (touchBox && touchBox.children.length && game !== "towers" && game !== "squadron" && game !== "galaxy-eagle") {
     deck = document.createElement("div"); deck.className = "m-deck";
     const pad = document.createElement("div"); pad.className = "m-pad";
     const acts = document.createElement("div"); acts.className = "m-acts";
@@ -89,18 +111,18 @@
     if (pad.children.length) { const hub = document.createElement("i"); hub.className = "m-pad-hub"; pad.append(hub); deck.append(pad); }
     deck.append(acts);
     touchBox.replaceWith(deck);
-  } else if (touchBox && (game === "towers" || game === "squadron")) {
+  } else if (touchBox && (game === "towers" || game === "squadron" || game === "galaxy-eagle")) {
     /* 모바일 게임에서 흔한 두 손 방식: 왼쪽 = 엄지 댄 곳에 생기는 조이스틱(이동·덩굴/조준), 오른쪽 = 큰 점프(발사) 버튼 */
     touchBox.classList.add("m-towers");
-    const towers = game === "towers";
-    const keyOf = a => towers ? touchBox.querySelector(`[data-action="${a}"]`)?.dataset.key : ({ left: "ArrowLeft", right: "ArrowRight", jump: "Space" })[a];
+    const towers = game === "towers", galaxy = game === "galaxy-eagle", vertical = towers || galaxy;
+    const keyOf = a => towers ? touchBox.querySelector(`[data-action="${a}"]`)?.dataset.key : ({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", jump: "Space" })[a];
     const send = (code, down) => code && window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true }));
     const tapJump = () => { const k = keyOf("jump"); send(k, true); setTimeout(() => send(k, false), 70); buzz(10); };
     const pad = document.createElement("div"); pad.className = "m-two";
-    pad.innerHTML = `<div class="m-move"><span>${towers ? "엄지를 대고 밀기 = 이동 · 위아래 = 덩굴" : "엄지를 대고 좌우로 밀기 = 조준"}</span><b class="m-stick"><i></i></b></div><button type="button" class="m-jumpbtn">${towers ? "점프" : "발사"}</button>`;
+    pad.innerHTML = `<div class="m-move"><span>${towers ? "엄지를 대고 밀기 = 이동 · 위아래 = 덩굴" : galaxy ? "엄지를 대고 밀기 = 상하좌우 비행" : "엄지를 대고 좌우로 밀기 = 조준"}</span><b class="m-stick"><i></i></b></div><button type="button" class="m-jumpbtn">${towers ? "점프" : "발사"}</button>`;
     const acts = touchBox.querySelector(".actions");
     if (towers) { touchBox.querySelector(".dpad")?.classList.add("m-hidden"); touchBox.querySelector('[data-action="jump"]')?.classList.add("m-hidden"); }   // 지우지 않고 숨김(조작 키 설정을 여기서 읽음)
-    else for (const b of touchBox.querySelectorAll("button")) b.classList.add("m-hidden");   // 슈팅 샷: 위아래(힘) 버튼 없음 — 힘은 화면을 당겨서
+    else for (const b of touchBox.querySelectorAll("button")) b.classList.add("m-hidden");   // 슈팅 샷: 위아래(힘) 버튼 없음 — 힘은 화면을 당겨서 / 우주여행: 방향 버튼 대신 조이스틱
     touchBox.append(pad);
     const move = pad.querySelector(".m-move"), stick = pad.querySelector(".m-stick"), knob = stick.querySelector("i"), jumpBtn = pad.querySelector(".m-jumpbtn");
     let held = { h: null, v: null }, mv = null;
@@ -116,7 +138,8 @@
       const dx = e.clientX - mv.x, dy = e.clientY - mv.y, d = Math.hypot(dx, dy) || 1, lim = 38;
       knob.style.transform = `translate(${dx / d * Math.min(d, lim)}px,${dy / d * Math.min(d, lim)}px)`;
       hold("h", dx < -12 ? keyOf("left") : dx > 12 ? keyOf("right") : null);
-      if (towers) hold("v", dy < -24 && Math.abs(dy) > Math.abs(dx) * 0.8 ? keyOf("up") : dy > 24 && Math.abs(dy) > Math.abs(dx) * 0.8 ? keyOf("down") : null); });
+      if (towers) hold("v", dy < -24 && Math.abs(dy) > Math.abs(dx) * 0.8 ? keyOf("up") : dy > 24 && Math.abs(dy) > Math.abs(dx) * 0.8 ? keyOf("down") : null);
+      else if (galaxy) hold("v", dy < -14 ? keyOf("up") : dy > 14 ? keyOf("down") : null); });
     const moveEnd = e => { if (!mv || e.pointerId !== mv.id) return; mv = null; releaseAll(); knob.style.transform = ""; move.classList.remove("on"); };
     move.addEventListener("pointerup", moveEnd); move.addEventListener("pointercancel", moveEnd); move.addEventListener("lostpointercapture", moveEnd);
     jumpBtn.addEventListener("pointerdown", e => { e.preventDefault(); jumpBtn.classList.add("on"); if (auto) return; if (towers && pref.autoJump) { startAuto(); return; } const k = keyOf("jump"); send(k, true); buzz(10); });
@@ -126,6 +149,12 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) { stopAuto(); releaseAll(); } });
     window._mStopAuto = stopAuto;
     if (acts) { acts.classList.add("m-tacts"); pad.append(acts); }
+    if (galaxy) {   // 폭발(충전 100%) 버튼
+      const box = document.createElement("div"); box.className = "m-tacts";
+      const bomb = document.createElement("button"); bomb.type = "button"; bomb.className = "act m-bomb"; bomb.textContent = "폭발";
+      bomb.addEventListener("pointerdown", e => { e.preventDefault(); send("KeyX", true); buzz(14); setTimeout(() => send("KeyX", false), 80); });
+      box.append(bomb); pad.append(box);
+    }
   }
   /* 벽돌깨기: 게임 아래 '밀어서 움직이기' 줄 — 손가락은 여기, 막대는 위에서 보임 */
   if (game === "brick") {

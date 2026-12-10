@@ -206,3 +206,12 @@ html.m.m-land .m-two .m-tacts{grid-column:3}
 html.m.m-land #touch.m-towers{z-index:25}
 html.m.m-land .m-move{background:#0a102226;border-color:#ffffff30;backdrop-filter:none}
 html.m.m-land .m-move span{text-shadow:0 1px 2px #000}
+
+.m-two .m-bomb{background:radial-gradient(circle at 38% 30%,#ffd57a,#e0901d 70%)!important;color:#2b1700!important;border:0!important;border-radius:50%;font-weight:900;box-shadow:0 8px 16px -8px #000e,inset 0 2px 0 #ffffff70,inset 0 -4px 0 #00000030}
+/* 점프 러시 게임기: 좌우 버튼 자리에 엄지 조이스틱 */
+.m-cmove{position:relative;flex:1;width:100%;min-width:120px;height:clamp(84px,calc(var(--screen-w) / 3.2),120px);border-radius:20px;border:1px dashed #56699a;background:#141b2c;touch-action:none;overflow:hidden}
+.m-cmove span{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10.5px;color:#8da2c8;pointer-events:none}
+.m-cmove .m-stick{position:absolute;left:50%;top:45%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#33456f,#18213b 70%);opacity:.6;pointer-events:none}
+.m-cmove .m-stick i{position:absolute;left:17px;top:17px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#8fb6ff,#2f63e0)}
+.m-cmove.on{border-color:#8fb6ff}.m-cmove.on .m-stick{opacity:1}
+.m-chide{display:none!important}
