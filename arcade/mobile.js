@@ -12,7 +12,7 @@
   if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";
 
   const KEY = "sy-arcade-mobile";
-  const pref = Object.assign({ vib: true, size: "m" }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+  const pref = Object.assign({ vib: true, size: "m", autoJump: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch {} };
   const applySize = () => html.dataset.msize = pref.size;
   applySize();
@@ -90,7 +90,39 @@
     deck.append(acts);
     touchBox.replaceWith(deck);
   } else if (touchBox && game === "towers") {
+    /* 토리의 모험: 방향 패드 대신 아래 '밀어서 움직이기' 줄. 밀기=이동, 위아래로 밀기=덩굴, 톡=점프. 지팡이·솔방울은 버튼 */
     touchBox.classList.add("m-towers");
+    const keyOf = a => touchBox.querySelector(`[data-action="${a}"]`)?.dataset.key;
+    const send = (code, down) => code && window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true }));
+    const tapJump = () => { const k = keyOf("jump"); send(k, true); setTimeout(() => send(k, false), 70); buzz(10); };
+    const strip = document.createElement("div"); strip.className = "m-slide m-tslide";
+    strip.innerHTML = `<i>‹</i><span>밀기 = 이동 · 위아래 = 덩굴 · 톡 = 점프</span><i>›</i><b class="m-slide-knob"></b>`;
+    const acts = touchBox.querySelector(".actions");
+    touchBox.querySelector(".dpad")?.classList.add("m-hidden");   // 지우지 않고 숨김(조작 키 설정을 여기서 읽음)
+    touchBox.querySelector('[data-action="jump"]')?.classList.add("m-hidden");
+    touchBox.append(strip);
+    let held = { h: null, v: null }; const fingers = new Map();
+    const hold = (axis, code) => { if (held[axis] === code) return; if (held[axis]) send(held[axis], false); held[axis] = code; if (code) send(code, true); };
+    const releaseAll = () => { hold("h", null); hold("v", null); };
+    let auto = null;   // 자동 점프
+    const startAuto = () => { if (!pref.autoJump || auto) return; tapJump(); auto = setInterval(tapJump, 420); };
+    const stopAuto = () => { clearInterval(auto); auto = null; };
+    strip.addEventListener("pointerdown", e => { e.preventDefault(); try { strip.setPointerCapture(e.pointerId); } catch {}
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, mover: fingers.size === 0 }); strip.classList.add("on"); startAuto(); });
+    strip.addEventListener("pointermove", e => { const f = fingers.get(e.pointerId); if (!f || !f.mover) return;
+      const dx = e.clientX - f.x, dy = e.clientY - f.y; if (Math.hypot(dx, dy) > 10) f.moved = true;
+      hold("h", dx < -14 ? keyOf("left") : dx > 14 ? keyOf("right") : null);
+      hold("v", dy < -22 ? keyOf("up") : dy > 22 ? keyOf("down") : null);
+      strip.querySelector(".m-slide-knob").style.left = `calc(50% + ${Math.max(-45, Math.min(45, dx / 3))}%)`; });
+    const up = e => { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId);
+      if (!f.moved && performance.now() - f.t < 260 && !auto) tapJump();
+      if (f.mover) { releaseAll(); strip.querySelector(".m-slide-knob").style.left = "50%"; }
+      if (!fingers.size) strip.classList.remove("on"); };
+    strip.addEventListener("pointerup", up); strip.addEventListener("pointercancel", up); strip.addEventListener("lostpointercapture", up);
+    addEventListener("sy-respawn", () => { stopAuto(); releaseAll(); fingers.clear(); strip.classList.remove("on"); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) { stopAuto(); releaseAll(); } });
+    window._mStopAuto = stopAuto;
+    if (acts) acts.classList.add("m-tacts");
   }
   /* 벽돌깨기: 게임 아래 '밀어서 움직이기' 줄 — 손가락은 여기, 막대는 위에서 보임 */
   if (game === "brick") {
@@ -98,7 +130,7 @@
     deck.innerHTML = `<i class="m-slide-l">‹</i><span>여기를 좌우로 밀어 막대 이동 · 톡 = 공 발사</span><i class="m-slide-r">›</i><b class="m-slide-knob"></b>`;
     stage.after(deck);
     let st = null;
-    deck.addEventListener("pointerdown", e => { if (!window.SYBrick) return; e.preventDefault(); deck.setPointerCapture?.(e.pointerId);
+    deck.addEventListener("pointerdown", e => { if (!window.SYBrick) return; e.preventDefault(); try { deck.setPointerCapture(e.pointerId); } catch {}
       const cw = stage.querySelector("canvas").getBoundingClientRect().width || 1;
       st = { from: e.clientX, start: SYBrick.begin(), k: SYBrick.width / cw, moved: false }; deck.classList.add("on"); });
     deck.addEventListener("pointermove", e => { if (!st) return; const dx = e.clientX - st.from; if (Math.abs(dx) > 5) st.moved = true; SYBrick.move(st.start, dx * st.k);
@@ -139,6 +171,7 @@
       ...(sound ? [row("효과음", sound.getAttribute("aria-pressed") === "false" ? "꺼짐" : "켜짐", () => { sound.click(); paintSound(); render(); })] : []),
       row("진동", pref.vib ? "켜짐" : "꺼짐", () => { pref.vib = !pref.vib; save(); render(); }),
       ...(deck || game === "towers" ? [row("버튼 크기", SIZES[pref.size], () => { pref.size = { s: "m", m: "l", l: "s" }[pref.size]; save(); applySize(); render(); })] : []),
+      ...(game === "towers" ? [row("자동 점프", pref.autoJump ? "켜짐 · 한 번 터치하면 계속 점프" : "꺼짐 · 톡 할 때만 점프", () => { pref.autoJump = !pref.autoJump; save(); if (!pref.autoJump) window._mStopAuto?.(); render(); })] : []),
       row("아케이드로 나가기", "", () => location.href = "index.html", "quiet"),
     );
   }

@@ -451,6 +451,8 @@ if (typeof window !== "undefined") (() => {
   }
 
   function respawn() {
+    keys.clear();   // 다시 나올 때 눌려 있던 키(점프 등)를 모두 풂 → 터치하기 전까지 가만히
+    window.dispatchEvent(new Event("sy-respawn"));
     const spot = checkpointIndex ? map.checkpoints[checkpointIndex - 1] : null;
     resumeFrom = spot ? spot.x : 62;
     p = { x: resumeFrom, y: GROUND, vx: 0, vy: 0, face: 1, airJumps: 0, buffer: 0, grace: 0.1, immune: 1.5, throwing: 0, throwUp: false, throwDur: 0.2, squash: 0, gait: 0, springCool: 0, climbDir: 0, climbAngle: 0, leapVx: 0, leapTime: 0 };

@@ -160,3 +160,18 @@ html.m-console main{padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(en
 html.m.m-land .m-slide{position:fixed;left:calc(var(--m-safe-l) + 10px);right:calc(var(--m-safe-r) + 10px);bottom:calc(var(--m-safe-b) + 6px);width:auto;height:56px;z-index:5;background:linear-gradient(180deg,#22345ecc,#141f3ccc)}
 
 html.m body[data-game="brick"] main .stage{margin-bottom:18px}
+
+/* 시작·멈춤 안내 상자: 휴대폰에서는 게임 화면 크기와 상관없이 화면 가운데에 크게 (시작 버튼이 잘리지 않게) */
+html.m .overlay{position:fixed!important;inset:0!important;z-index:30;background:#02061088;pointer-events:auto}
+html.m .overlay[hidden]{display:none}
+html.m .overlay .box{max-height:84dvh;display:flex;flex-direction:column;align-items:center}
+html.m .overlay .box p{flex:1 1 auto;min-height:0;max-height:none;overflow:auto}
+html.m #action{flex:none;margin-top:4px}
+/* 토리의 모험: 지팡이·솔방울 버튼 + 아래 밀기 줄 */
+html.m #touch.m-towers{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+html.m #touch.m-towers .m-tacts{transform:none!important;align-self:flex-end;display:flex;gap:12px}
+html.m #touch.m-towers .m-tacts .act{width:calc(58px * var(--m-k));height:calc(58px * var(--m-k));font-size:calc(13px * var(--m-k))}
+html.m #touch.m-towers .m-tslide{margin-top:0}
+html.m.m-land #touch.m-towers{flex-direction:row;align-items:flex-end;gap:12px}
+html.m.m-land #touch.m-towers .m-tslide{flex:1;height:56px;margin:0;position:static}
+html.m.m-land #touch.m-towers .m-tacts{order:2}
