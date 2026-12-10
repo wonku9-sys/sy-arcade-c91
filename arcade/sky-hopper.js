@@ -3280,6 +3280,7 @@
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) { held.add(e.code); updateDir(); }
   });
   window.addEventListener("keyup", e => { held.delete(e.code); updateDir(); if (e.code === "Space") glideHold = false; if (e.code === "ArrowUp" || e.code === "KeyW") glideDash = false; if (e.code === "ArrowDown" || e.code === "KeyS") glideBrake = false; });
+  window.SYHop = { dir(v) { touchDir = Math.max(-1, Math.min(1, +v || 0)); } };   // 휴대폰 터치 구역: 민 만큼만 천천히~빠르게(아날로그)
   window.addEventListener("blur", () => { held.clear(); updateDir(); touchDir = 0; glidePointer = null; if (mode === "playing") togglePause(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "playing") togglePause(); });
   canvas.addEventListener("pointerdown", e => {

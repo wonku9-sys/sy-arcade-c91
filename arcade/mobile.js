@@ -54,11 +54,11 @@
       mv.addEventListener("pointermove", e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y, d = Math.hypot(dx, dy) || 1, lim = 30;
         if (d > 10) st.moved = true;
         knob.style.transform = `translate(${dx / d * Math.min(d, lim)}px,${dy / d * Math.min(d, lim)}px)`;
-        h = hold(h, dx < -10 ? "ArrowLeft" : dx > 10 ? "ArrowRight" : null);
+        if (window.SYHop) { const a = Math.abs(dx), t = a < 14 ? 0 : Math.min(1, (a - 14) / 66); SYHop.dir(Math.sign(dx) * t * t); } else h = hold(h, dx < -10 ? "ArrowLeft" : dx > 10 ? "ArrowRight" : null);
         v = hold(v, dy < -20 ? "Space" : dy > 20 ? "ArrowDown" : null); });
       const end = e => { if (!st || e.pointerId !== st.id) return;
         if (!st.moved && performance.now() - st.t < 260) { send("ArrowUp", true); setTimeout(() => send("ArrowUp", false), 80); }
-        st = null; h = hold(h, null); v = hold(v, null); knob.style.transform = ""; mv.classList.remove("on"); };
+        st = null; window.SYHop?.dir(0); h = hold(h, null); v = hold(v, null); knob.style.transform = ""; mv.classList.remove("on"); };
       mv.addEventListener("pointerup", end); mv.addEventListener("pointercancel", end); mv.addEventListener("lostpointercapture", end);
     }
     const r = document.createElement("div"); r.className = "m-rotate"; r.innerHTML = `<div><i></i><b>휴대폰을 세로로 돌려 주세요</b><span>이 게임은 세로 화면 전용입니다</span></div>`; body.append(r);
