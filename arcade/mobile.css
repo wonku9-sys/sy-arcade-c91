@@ -175,3 +175,34 @@ html.m #touch.m-towers .m-tslide{margin-top:0}
 html.m.m-land #touch.m-towers{flex-direction:row;align-items:flex-end;gap:12px}
 html.m.m-land #touch.m-towers .m-tslide{flex:1;height:56px;margin:0;position:static}
 html.m.m-land #touch.m-towers .m-tacts{order:2}
+
+.m-tslide .m-zone{display:grid;place-items:center;width:58px;height:calc(100% - 14px);border-radius:16px;background:#ffffff10;font-size:20px;color:#8fb6ff}
+.m-tslide.hl .m-zone.l,.m-tslide.hr .m-zone.r{background:linear-gradient(180deg,#4f8dff,#1A66E8);color:#fff;box-shadow:inset 0 1px 0 #ffffff60}
+.m-tslide span{font-size:11.5px;line-height:1.35}
+html.m body[data-game="squadron"] #touch.m-towers{margin-top:auto}
+/* 오목: 화면 폭 끝까지 크게 */
+html.m body[data-game="omok"] main:not(.hub){padding-left:calc(var(--m-safe-l) + 4px);padding-right:calc(var(--m-safe-r) + 4px)}
+html.m body[data-game="omok"] main .stage{border-radius:10px}
+
+/* 두 손 조작: 왼쪽 조이스틱 영역 + 오른쪽 큰 버튼 */
+html.m #touch.m-towers{display:block;width:100%;margin-top:auto;margin-bottom:12px}
+.m-two{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:10px;align-items:end;touch-action:none}
+.m-move{grid-row:1 / span 2;position:relative;height:calc(150px * var(--m-k));border-radius:24px;touch-action:none;background:linear-gradient(180deg,#1d2b50aa,#111a33aa);border:1px dashed #ffffff2e;box-shadow:inset 0 2px 0 #ffffff12;overflow:hidden}
+.m-move span{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:11.5px;color:#9fb3dc;pointer-events:none}
+.m-stick{position:absolute;left:50%;top:45%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#33456fcc,#18213bcc 70%);box-shadow:inset 0 2px 0 #ffffff22,0 0 0 2px #ffffff14;pointer-events:none;opacity:.55;transition:opacity .15s}
+.m-stick i{position:absolute;left:28px;top:28px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#8fb6ff,#2f63e0);box-shadow:inset 0 2px 0 #ffffff66,0 4px 8px #0008}
+.m-move.on .m-stick{opacity:1}.m-move.on{border-color:#8fb6ff66}
+.m-jumpbtn{grid-column:2;grid-row:2;width:calc(96px * var(--m-k));height:calc(96px * var(--m-k));min-height:0;padding:0;margin:0;border-radius:50%;border:0;font-size:calc(18px * var(--m-k));font-weight:900;color:#06281c;background:radial-gradient(circle at 38% 30%,#a2f7d6,#20a777 70%);box-shadow:0 12px 22px -8px #000e,inset 0 3px 0 #ffffff70,inset 0 -6px 0 #00000038;touch-action:none}
+.m-jumpbtn.on{transform:translateY(3px);filter:brightness(1.1);box-shadow:0 5px 10px -6px #000e,inset 0 3px 0 #ffffff70,inset 0 -2px 0 #00000038}
+.m-two .m-tacts{grid-column:2;grid-row:1;justify-self:end;display:flex;gap:8px}
+.m-two .m-tacts .act{width:calc(52px * var(--m-k))!important;height:calc(52px * var(--m-k))!important;font-size:calc(12px * var(--m-k))!important}
+html.m.m-land #touch.m-towers{position:fixed;left:0;right:0;bottom:calc(var(--m-safe-b) + 6px);padding:0 calc(var(--m-safe-r) + 10px) 0 calc(var(--m-safe-l) + 10px);pointer-events:none;z-index:5}
+html.m.m-land .m-two{pointer-events:none;grid-template-columns:min(34vw,260px) 1fr auto}
+html.m.m-land .m-two>*{pointer-events:auto}
+html.m.m-land .m-move{grid-column:1;height:calc(var(--m-avail) * .55);background:transparent;border-color:#ffffff22}
+html.m.m-land .m-jumpbtn{grid-column:3}
+html.m.m-land .m-two .m-tacts{grid-column:3}
+/* 가로: 조작부를 게임 화면 위에 반투명으로 겹쳐 놓음(모바일 게임 일반 방식) */
+html.m.m-land #touch.m-towers{z-index:25}
+html.m.m-land .m-move{background:#0a102226;border-color:#ffffff30;backdrop-filter:none}
+html.m.m-land .m-move span{text-shadow:0 1px 2px #000}

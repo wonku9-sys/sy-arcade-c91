@@ -70,7 +70,7 @@
 
   /* 조작 버튼: 방향 버튼은 둥근 십자 패드로, 나머지는 둥근 입체 버튼으로 */
   let deck = null;
-  if (touchBox && touchBox.children.length && game !== "towers") {
+  if (touchBox && touchBox.children.length && game !== "towers" && game !== "squadron") {
     deck = document.createElement("div"); deck.className = "m-deck";
     const pad = document.createElement("div"); pad.className = "m-pad";
     const acts = document.createElement("div"); acts.className = "m-acts";
@@ -89,40 +89,43 @@
     if (pad.children.length) { const hub = document.createElement("i"); hub.className = "m-pad-hub"; pad.append(hub); deck.append(pad); }
     deck.append(acts);
     touchBox.replaceWith(deck);
-  } else if (touchBox && game === "towers") {
-    /* 토리의 모험: 방향 패드 대신 아래 '밀어서 움직이기' 줄. 밀기=이동, 위아래로 밀기=덩굴, 톡=점프. 지팡이·솔방울은 버튼 */
+  } else if (touchBox && (game === "towers" || game === "squadron")) {
+    /* 모바일 게임에서 흔한 두 손 방식: 왼쪽 = 엄지 댄 곳에 생기는 조이스틱(이동·덩굴/조준), 오른쪽 = 큰 점프(발사) 버튼 */
     touchBox.classList.add("m-towers");
-    const keyOf = a => touchBox.querySelector(`[data-action="${a}"]`)?.dataset.key;
+    const towers = game === "towers";
+    const keyOf = a => towers ? touchBox.querySelector(`[data-action="${a}"]`)?.dataset.key : ({ left: "ArrowLeft", right: "ArrowRight", jump: "Space" })[a];
     const send = (code, down) => code && window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key: code, bubbles: true }));
     const tapJump = () => { const k = keyOf("jump"); send(k, true); setTimeout(() => send(k, false), 70); buzz(10); };
-    const strip = document.createElement("div"); strip.className = "m-slide m-tslide";
-    strip.innerHTML = `<i>‹</i><span>밀기 = 이동 · 위아래 = 덩굴 · 톡 = 점프</span><i>›</i><b class="m-slide-knob"></b>`;
+    const pad = document.createElement("div"); pad.className = "m-two";
+    pad.innerHTML = `<div class="m-move"><span>${towers ? "엄지를 대고 밀기 = 이동 · 위아래 = 덩굴" : "엄지를 대고 좌우로 밀기 = 조준"}</span><b class="m-stick"><i></i></b></div><button type="button" class="m-jumpbtn">${towers ? "점프" : "발사"}</button>`;
     const acts = touchBox.querySelector(".actions");
-    touchBox.querySelector(".dpad")?.classList.add("m-hidden");   // 지우지 않고 숨김(조작 키 설정을 여기서 읽음)
-    touchBox.querySelector('[data-action="jump"]')?.classList.add("m-hidden");
-    touchBox.append(strip);
-    let held = { h: null, v: null }; const fingers = new Map();
+    if (towers) { touchBox.querySelector(".dpad")?.classList.add("m-hidden"); touchBox.querySelector('[data-action="jump"]')?.classList.add("m-hidden"); }   // 지우지 않고 숨김(조작 키 설정을 여기서 읽음)
+    else for (const b of touchBox.querySelectorAll("button")) b.classList.add("m-hidden");   // 슈팅 샷: 위아래(힘) 버튼 없음 — 힘은 화면을 당겨서
+    touchBox.append(pad);
+    const move = pad.querySelector(".m-move"), stick = pad.querySelector(".m-stick"), knob = stick.querySelector("i"), jumpBtn = pad.querySelector(".m-jumpbtn");
+    let held = { h: null, v: null }, mv = null;
     const hold = (axis, code) => { if (held[axis] === code) return; if (held[axis]) send(held[axis], false); held[axis] = code; if (code) send(code, true); };
     const releaseAll = () => { hold("h", null); hold("v", null); };
-    let auto = null;   // 자동 점프
-    const startAuto = () => { if (!pref.autoJump || auto) return; tapJump(); auto = setInterval(tapJump, 420); };
+    let auto = null;   // 자동 점프 (토리의 모험)
+    const startAuto = () => { if (!towers || !pref.autoJump || auto) return; tapJump(); auto = setInterval(tapJump, 420); };
     const stopAuto = () => { clearInterval(auto); auto = null; };
-    strip.addEventListener("pointerdown", e => { e.preventDefault(); try { strip.setPointerCapture(e.pointerId); } catch {}
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, mover: fingers.size === 0 }); strip.classList.add("on"); startAuto(); });
-    strip.addEventListener("pointermove", e => { const f = fingers.get(e.pointerId); if (!f || !f.mover) return;
-      const dx = e.clientX - f.x, dy = e.clientY - f.y; if (Math.hypot(dx, dy) > 10) f.moved = true;
-      hold("h", dx < -14 ? keyOf("left") : dx > 14 ? keyOf("right") : null);
-      hold("v", dy < -22 ? keyOf("up") : dy > 22 ? keyOf("down") : null);
-      strip.querySelector(".m-slide-knob").style.left = `calc(50% + ${Math.max(-45, Math.min(45, dx / 3))}%)`; });
-    const up = e => { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId);
-      if (!f.moved && performance.now() - f.t < 260 && !auto) tapJump();
-      if (f.mover) { releaseAll(); strip.querySelector(".m-slide-knob").style.left = "50%"; }
-      if (!fingers.size) strip.classList.remove("on"); };
-    strip.addEventListener("pointerup", up); strip.addEventListener("pointercancel", up); strip.addEventListener("lostpointercapture", up);
-    addEventListener("sy-respawn", () => { stopAuto(); releaseAll(); fingers.clear(); strip.classList.remove("on"); });
+    move.addEventListener("pointerdown", e => { e.preventDefault(); try { move.setPointerCapture(e.pointerId); } catch {}
+      const r = move.getBoundingClientRect(); mv = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      stick.style.left = (e.clientX - r.left) + "px"; stick.style.top = (e.clientY - r.top) + "px"; move.classList.add("on"); startAuto(); });
+    move.addEventListener("pointermove", e => { if (!mv || e.pointerId !== mv.id) return;
+      const dx = e.clientX - mv.x, dy = e.clientY - mv.y, d = Math.hypot(dx, dy) || 1, lim = 38;
+      knob.style.transform = `translate(${dx / d * Math.min(d, lim)}px,${dy / d * Math.min(d, lim)}px)`;
+      hold("h", dx < -12 ? keyOf("left") : dx > 12 ? keyOf("right") : null);
+      if (towers) hold("v", dy < -24 && Math.abs(dy) > Math.abs(dx) * 0.8 ? keyOf("up") : dy > 24 && Math.abs(dy) > Math.abs(dx) * 0.8 ? keyOf("down") : null); });
+    const moveEnd = e => { if (!mv || e.pointerId !== mv.id) return; mv = null; releaseAll(); knob.style.transform = ""; move.classList.remove("on"); };
+    move.addEventListener("pointerup", moveEnd); move.addEventListener("pointercancel", moveEnd); move.addEventListener("lostpointercapture", moveEnd);
+    jumpBtn.addEventListener("pointerdown", e => { e.preventDefault(); jumpBtn.classList.add("on"); if (auto) return; if (towers && pref.autoJump) { startAuto(); return; } const k = keyOf("jump"); send(k, true); buzz(10); });
+    const jumpEnd = () => { jumpBtn.classList.remove("on"); if (!auto) send(keyOf("jump"), false); };
+    jumpBtn.addEventListener("pointerup", jumpEnd); jumpBtn.addEventListener("pointercancel", jumpEnd); jumpBtn.addEventListener("pointerleave", jumpEnd);
+    addEventListener("sy-respawn", () => { stopAuto(); releaseAll(); send(keyOf("jump"), false); mv = null; knob.style.transform = ""; move.classList.remove("on"); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) { stopAuto(); releaseAll(); } });
     window._mStopAuto = stopAuto;
-    if (acts) acts.classList.add("m-tacts");
+    if (acts) { acts.classList.add("m-tacts"); pad.append(acts); }
   }
   /* 벽돌깨기: 게임 아래 '밀어서 움직이기' 줄 — 손가락은 여기, 막대는 위에서 보임 */
   if (game === "brick") {
@@ -186,7 +189,7 @@
   const fit = () => {
     const land = innerWidth > innerHeight;
     html.classList.toggle("m-land", land);
-    const used = (top.offsetHeight || 0) + (land ? 0 : ((meters?.offsetHeight || 0) + (deck?.offsetHeight || (game === "towers" ? touchBox?.offsetHeight || 0 : 0)) + (main.querySelector(".equipment")?.offsetHeight || 0) + 26));
+    const used = (top.offsetHeight || 0) + (land ? 0 : ((meters?.offsetHeight || 0) + (deck?.offsetHeight || ((game === "towers" || game === "squadron") ? touchBox?.offsetHeight || 0 : 0)) + (main.querySelector(".equipment")?.offsetHeight || 0) + 26));
     html.style.setProperty("--m-avail", Math.max(200, innerHeight - used - (land ? (meters?.offsetHeight || 0) + 12 : 0)) + "px");
     dispatchEvent(new Event("resize-m"));
   };
