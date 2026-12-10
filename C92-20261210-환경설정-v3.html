@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>환경설정</title>
+<style>
+html,body{margin:0;background:#E4E9F1;overflow:hidden;user-select:none}
+.w{position:relative;width:1270px;height:690px;box-sizing:border-box;background:#E4E9F1;font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:#0E1116;display:flex;flex-direction:column;font-weight:400;-webkit-font-smoothing:antialiased;zoom:calc(var(--z,0.6142))}
+.card{background:#fff;border-radius:16px;box-sizing:border-box;border:2px solid #AEB9C9;box-shadow:0 2px 4px #1b2a4a1f,0 8px 20px #1b2a4a14}
+.wbtn{background:#fff;border:1px solid #C3CCDA;color:#0E1116;box-shadow:0 1px 3px #1b2a4a1a;font-weight:400;font-family:inherit;cursor:pointer;border-radius:12px;white-space:nowrap}
+.bbtn{background:#1A66E8;border:0;color:#fff;font-weight:700;box-shadow:0 3px 8px #1A66E84d;font-family:inherit;cursor:pointer;border-radius:12px;white-space:nowrap}
+button:active{transform:translateY(1px)}
+/* 왼쪽 메뉴 */
+.nav{width:268px;flex:none;padding:12px;display:flex;flex-direction:column;gap:6px}
+.nav a{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;font-size:18px;font-weight:400;color:#1F252E;cursor:pointer;white-space:nowrap;text-decoration:none}
+.nav a svg{width:22px;height:22px;flex:none;stroke:#3A4250}
+.nav a:hover{background:#EEF2F7}
+.nav a.on{background:#1A66E8;color:#fff}
+.nav a.on svg{stroke:#fff}
+/* 오른쪽 */
+.pane{flex:1;min-width:0;display:none;flex-direction:column;padding:20px 22px}
+.pane.on{display:flex}
+.pane h2{margin:0 0 10px;font-size:21px;font-weight:700;padding-bottom:12px;border-bottom:2px solid #D5DCE7}
+/* 표 */
+.tbl{flex:1;min-height:0;border:2px solid #AEB9C9;border-radius:10px;overflow:auto}
+.tr{display:grid;grid-template-columns:62px 104px minmax(0,1fr) 146px 146px 112px 104px;align-items:center;height:42px;font-size:18px;font-weight:400;border-top:1.5px solid #E3E8F0;white-space:nowrap}
+.tr>span{padding:0 10px;overflow:hidden;text-overflow:ellipsis}
+.tr>span:last-child{overflow:visible;padding:0 6px}
+.tr.hd{position:sticky;top:0;background:#EEF2F7;color:#1F252E;font-weight:400;border-top:0;border-bottom:2px solid #AEB9C9;height:42px;z-index:1}
+.tr:not(.hd):hover{background:#F5F8FD}
+.tr.sel{background:#E3ECFC}
+.badge{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:18px;font-weight:400}
+.badge.ok{background:#E3F5E9;color:#137A35}.badge.fail{background:#FDE7E7;color:#B42318}
+.badge::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.tools{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:20px;font-weight:400}
+.tools select,.tools input{height:38px;box-sizing:border-box;border:1px solid #C3CCDA;border-radius:8px;padding:0 10px;font-size:18px;font-weight:400;font-family:inherit;color:#0E1116;background:#fff}
+.tools input::placeholder{color:#6F7988;font-weight:400}
+/* 설정 줄 공통 (다른 메뉴 화면에서 기존 항목을 이 모양으로 옮겨 쓰기) */
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 6px;border-bottom:1px solid #E3E8F0;font-size:18px;font-weight:400}
+.row .t{flex:1;min-width:0}.row .t small{display:block;font-size:16px;font-weight:400;color:#4A5263;margin-top:2px}
+.sw{width:60px;height:32px;border-radius:16px;background:#1A66E8;position:relative;flex:none;cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:right .15s}
+.sw[data-on="0"]{background:#C3CBD8}.sw[data-on="0"]::after{right:32px}
+.row select,.row input{height:38px;box-sizing:border-box;border:1px solid #C3CCDA;border-radius:8px;padding:0 10px;font-size:18px;font-weight:400;font-family:inherit;color:#0E1116;background:#fff;min-width:220px}
+
+/* 설정 묶음 */
+.pane{overflow-y:auto}
+.pane::-webkit-scrollbar{width:12px}.pane::-webkit-scrollbar-thumb{background:#B9C3D2;border-radius:6px;border:3px solid #fff}
+.grp{margin:4px 0 18px}
+.grp h3{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:400;color:#1A66E8}
+.grp h3::before{content:"";width:5px;height:20px;border-radius:3px;background:#1A66E8}
+.row{min-height:54px}
+.seg{display:inline-flex;border:1px solid #C3CCDA;border-radius:10px;overflow:hidden;flex:none}
+.seg b{padding:0 18px;height:46px;display:grid;place-items:center;font-size:18px;font-weight:400;cursor:pointer;border-left:1.5px solid #C9D1DD}
+.seg b:first-child{border-left:0}.seg b.on{background:#1A66E8;color:#fff}
+.pill{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;font-size:18px;font-weight:400;background:#E3F5E9;color:#137A35}
+.pill::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.path{height:42px;box-sizing:border-box;border:2px solid #C3CBD8;border-radius:10px;padding:0 12px;font-size:18px;font-weight:400;color:#2B313B;background:#F5F7FA;display:flex;align-items:center;width:420px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pt{display:grid;grid-template-columns:minmax(0,1.3fr) 170px minmax(0,1fr) 120px 200px;align-items:center;height:46px;font-size:18px;font-weight:400;border-top:1.5px solid #E3E8F0;white-space:nowrap}
+.pt>span{padding:0 12px;overflow:hidden;text-overflow:ellipsis}
+.pt.hd{background:#EEF2F7;font-weight:400;border-top:0;border-bottom:2px solid #AEB9C9;height:42px;position:sticky;top:0}
+.pane.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 70px),transparent);mask-image:linear-gradient(#000 calc(100% - 70px),transparent)}
+.morehint{position:absolute;left:372px;bottom:26px;font-size:18px;font-weight:400;color:#1A66E8;background:#fff;border:1.5px solid #B9C9EE;border-radius:999px;padding:4px 14px;pointer-events:none;display:none;z-index:5}
+
+.card{border:1px solid #D9E0EA !important;box-shadow:0 1px 2px #1b2a4a0f,0 4px 14px #1b2a4a0d !important;border-radius:14px !important}
+.nav{width:236px !important;padding:10px !important;gap:2px !important}
+.nav a{height:36px !important;font-size:17px !important;padding:0 10px !important;gap:9px !important;color:#2A3140 !important;border-radius:8px !important}
+.nav a svg{width:19px !important;height:19px !important;stroke:#667085 !important;stroke-width:1.8 !important}
+.nav a.on{background:#E9F1FF !important;color:#1557D0 !important;font-weight:700 !important;box-shadow:inset 3px 0 0 #1A66E8}
+.nav a.on svg{stroke:#1A66E8 !important}
+.pane{padding:14px 18px !important}
+.pane h2{font-size:19px !important;margin:0 0 6px !important;padding-bottom:8px !important;border-bottom:1px solid #E6EBF2 !important}
+.grp{margin:2px 0 8px !important}
+.grp h3{font-size:15px !important;margin:6px 0 0 !important}
+.grp h3::before{width:4px !important;height:15px !important}
+.row{min-height:40px !important;padding:4px 4px !important;font-size:16px !important;gap:12px !important;border-bottom:1px solid #EEF1F6 !important}
+.row .t small{font-size:14px !important;color:#7A8496 !important;margin-top:0 !important}
+.row select,.row input{height:32px !important;font-size:15px !important;min-width:180px !important;border-radius:7px !important}
+.seg b{height:32px !important;font-size:15px !important;padding:0 12px !important}
+.wbtn,.bbtn{box-shadow:none}
+
+.row button{height:30px !important;font-size:15px !important;padding:0 12px !important;border-radius:7px !important}
+.sw{transform:scale(.78);transform-origin:right center}
+.pill{height:28px !important;font-size:14px !important;padding:0 10px !important}
+#moreHint{font-size:14px !important;transform:scale(.85)}
+.row{min-height:34px !important;padding:2px 4px !important}.grp{margin:0 0 4px !important}.grp h3{margin:4px 0 0 !important}.row .t small{line-height:1.25}.nav a svg{width:22px !important;height:22px !important;padding:4px;box-sizing:border-box;border-radius:6px;stroke:#fff !important;stroke-width:2.2 !important;box-shadow:inset 0 1px 0 #ffffff55,0 1px 2px #0002}.nav a[data-page="general"] svg{background:linear-gradient(#2F6FEDcc,#2F6FED)}.nav a[data-page="video"] svg{background:linear-gradient(#17A2C8cc,#17A2C8)}.nav a[data-page="security"] svg{background:linear-gradient(#22A24Acc,#22A24A)}.nav a[data-page="files"] svg{background:linear-gradient(#F29A1Fcc,#F29A1F)}.nav a[data-page="log"] svg{background:linear-gradient(#7C5CE6cc,#7C5CE6)}.nav a[data-page="reconnect"] svg{background:linear-gradient(#13A89Ecc,#13A89E)}.nav a[data-page="peers"] svg{background:linear-gradient(#E5484Dcc,#E5484D)}.nav a[data-page="info"] svg{background:linear-gradient(#6B7486cc,#6B7486)}.nav a.on svg{stroke:#fff !important}</style></head>
+<body>
+<div class="w"><div class="morehint" id="moreHint">▼ 아래에 더 있습니다</div>
+  <!-- 머리 -->
+  <div style="height:50px;flex:none;display:flex;align-items:center;gap:14px;padding:0 26px">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0E1116" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    <div style="font-size:21px;font-weight:700">환경설정</div>
+  </div>
+  <!-- 본문 -->
+  <div style="flex:1;min-height:0;display:flex;gap:16px;padding:0 24px">
+    <div class="card nav" id="nav">
+      <a data-page="general"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>일반 · 시작 설정</a>
+      <a data-page="video"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>화면 · 화질 · FPS</a>
+      <a data-page="security"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2l9 3.5V12c0 6-4 9.5-9 11-5-1.5-9-5-9-11V5.5z"/></svg>보안 · 무인 접속</a>
+      <a data-page="files"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>파일 전송 · 저장 경로</a>
+      <a data-page="log" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>사용 기록 · 로그 조회</a>
+      <a data-page="reconnect"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>자동 재연결</a>
+      <a data-page="peers"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="2" y="5" width="9" height="7" rx="1"/><rect x="13" y="5" width="9" height="7" rx="1"/><path d="M6 16h3M15 16h3"/></svg>등록한 상대 PC</a>
+      <a data-page="info"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>정보 · 진단</a>
+    </div>
+    <div class="card" style="flex:1;min-width:0;display:flex">
+      <!-- 사용 기록 · 로그 조회 -->
+      <div class="pane on" data-pane="log">
+        <h2>사용 기록 · 로그 조회</h2>
+        <div class="tbl"><div class="tr hd"><span>번호</span><span>사용자</span><span>대상 PC</span><span>접속 일시</span><span>종료 일시</span><span>작업 내용</span><span>상태</span></div><div id="logRows"></div></div>
+        <div class="tools">
+          <span>기록 <b id="logCount">0</b>건</span><span style="flex:1"></span>
+          <span>기간</span><select id="logPeriod"><option value="all">전체 기간</option><option value="today">오늘</option><option value="7d">최근 7일</option><option value="30d">최근 30일</option></select>
+          <input id="logSearch" placeholder="사용자·PC 검색" style="width:220px">
+        </div>
+        <div class="tools" style="justify-content:flex-end">
+          <button id="btnLogDetail" class="wbtn" style="height:42px;padding:0 22px;font-size:20px">상세 보기</button>
+          <button id="btnExportCsv" class="wbtn" style="height:42px;padding:0 22px;font-size:20px">CSV로 내보내기</button>
+          <button id="btnDiag" class="wbtn" style="height:42px;padding:0 22px;font-size:20px">연결 진단 기록</button>
+        </div>
+      </div>
+      <!-- 나머지 메뉴: 기존 항목을 .row 모양(설명 + 스위치/선택칸/버튼)으로 옮겨 넣으면 됩니다 -->
+      <div class="pane" data-pane="general"><h2>일반 · 시작 설정</h2><div id="rows-general"></div></div>
+      <div class="pane" data-pane="video"><h2>화면 · 화질 · FPS</h2><div id="rows-video"></div></div>
+      <div class="pane" data-pane="security"><h2>보안 · 무인 접속</h2>
+        <div class="row" id="consentRow"><div class="t">원격지원 동의서<small id="consentState">동의함 · 2026-12-09 · 문안 2026-12-09.2</small></div>
+          <span style="display:flex;gap:10px"><button class="wbtn" id="btnConsentView" style="height:42px;padding:0 20px;font-size:20px">보기</button><button class="wbtn" id="btnConsentWithdraw" style="height:42px;padding:0 20px;font-size:20px;color:#C8323A;border-color:#E2A3A6">동의 철회</button></span></div>
+        <div id="rows-security"></div></div>
+      <div class="pane" data-pane="files"><h2>파일 전송 · 저장 경로</h2><div id="rows-files"></div></div>
+      <div class="pane" data-pane="reconnect"><h2>자동 재연결</h2><div id="rows-reconnect"></div></div>
+      <div class="pane" data-pane="peers"><h2>등록한 상대 PC</h2><div id="rows-peers"></div></div>
+      <div class="pane" data-pane="info"><h2>정보 · 진단</h2><div id="rows-info"></div></div>
+    </div>
+  </div>
+  <!-- 아래 버튼 -->
+  <div style="height:70px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:0 24px">
+    <button id="btnCancel" class="wbtn" style="height:38px;padding:0 26px;font-size:17px;border-radius:999px">취소</button>
+    <button id="btnApply" class="bbtn" style="height:38px;padding:0 26px;font-size:17px;border-radius:999px">적용</button>
+  </div>
+</div>
+<script>
+function fit(){document.documentElement.style.setProperty('--z',Math.min(innerWidth/1270,innerHeight/690));}
+addEventListener('resize',fit);fit();
+function post(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
+const $=id=>document.getElementById(id);
+// 메뉴 전환
+document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>{
+  document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('on',x===a));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===a.dataset.page));
+  post({type:'navigate',page:a.dataset.page});});
+// 기록 채우기: C#에서 setLogs([{no,user,pc,code,start,end,job,ok}...])  ※ 원격 번호는 표에서 뺐고 상세 보기에 표시. 일시는 "12-08 14:15"처럼 연도 없이 보내기(같은 해). 상세 보기에서 전체 일시 표시
+window.setLogs=list=>{const R=$('logRows');R.innerHTML='';list.forEach((r,i)=>{const d=document.createElement('div');d.className='tr';d.dataset.idx=i;
+  [r.no,r.user,r.pc,r.start,r.end,r.job].forEach(v=>{const s=document.createElement('span');s.textContent=v==null?'':v;d.appendChild(s)});
+  const s=document.createElement('span');s.innerHTML='<span class="badge '+(r.ok?'ok':'fail')+'">'+(r.ok?'성공':'실패')+'</span>';d.appendChild(s);R.appendChild(d)});
+  $('logCount').textContent=list.length;};
+$('logRows').onclick=e=>{const r=e.target.closest('.tr');if(!r)return;document.querySelectorAll('#logRows .tr').forEach(x=>x.classList.toggle('sel',x===r));post({type:'logSelect',idx:+r.dataset.idx})};
+$('logRows').ondblclick=e=>{const r=e.target.closest('.tr');if(r)post({type:'btnLogDetail',idx:+r.dataset.idx})};
+$('logPeriod').onchange=()=>post({type:'logPeriod',value:$('logPeriod').value});
+$('logSearch').oninput=()=>post({type:'logSearch',value:$('logSearch').value});
+['btnLogDetail','btnExportCsv','btnDiag','btnCancel','btnApply'].forEach(id=>$(id).onclick=()=>post({type:id}));
+$('btnConsentView').onclick=()=>post({type:'btnConsentView'});
+$('btnConsentWithdraw').onclick=()=>{if(window.ask)ask('CONSENT_WITHDRAW');else post({type:'btnConsentWithdraw'})};
+// C#: setConsent({agreed:true|false, date:"2026-12-09", version:"2026-12-09.2"})
+window.setConsent=c=>{$('consentState').textContent=c.agreed?('동의함 · '+c.date+' · 문안 '+c.version):'동의하지 않음 · 원격지원 요청 시 다시 묻습니다';$('btnConsentWithdraw').style.display=c.agreed?'':'none'};
+// 설정 줄 만들기 (다른 메뉴용): addRow("general",{key,title,desc,kind:"switch"|"select"|"button",value,options})
+window.addRow=(page,o)=>{const box=$('rows-'+page);if(!box)return;const r=document.createElement('div');r.className='row';
+  r.innerHTML='<div class="t"></div>';r.querySelector('.t').textContent=o.title;if(o.desc){const sm=document.createElement('small');sm.textContent=o.desc;r.querySelector('.t').appendChild(sm)}
+  let c;if(o.kind==='switch'){c=document.createElement('span');c.className='sw';c.dataset.on=o.value?'1':'0';c.onclick=()=>{c.dataset.on=c.dataset.on==='1'?'0':'1';post({type:'setting',key:o.key,value:c.dataset.on==='1'})}}
+  else if(o.kind==='select'){c=document.createElement('select');(o.options||[]).forEach(([v,t])=>{const op=document.createElement('option');op.value=v;op.textContent=t;c.appendChild(op)});c.value=o.value;c.onchange=()=>post({type:'setting',key:o.key,value:c.value})}
+  else{c=document.createElement('button');c.className='wbtn';c.style.cssText='height:42px;padding:0 20px;font-size:20px';c.textContent=o.value||'변경';c.onclick=()=>post({type:'setting',key:o.key,value:'click'})}
+  r.appendChild(c);box.appendChild(r)};
+
+// ── 메뉴별 설정 구성 (C#: setValue(key,value) 로 저장값 반영, 바꾸면 {type:'setting',key,value} 전송) ──
+const $c=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e};
+function control(o){let c;
+ if(o.kind==='switch'){c=$c('span','sw');c.dataset.on=o.value?'1':'0';c.onclick=()=>{c.dataset.on=c.dataset.on==='1'?'0':'1';post({type:'setting',key:o.key,value:c.dataset.on==='1'})}}
+ else if(o.kind==='select'){c=$c('select');o.options.forEach(([v,t])=>{const op=$c('option',null,t);op.value=v;c.appendChild(op)});c.value=o.value;c.onchange=()=>post({type:'setting',key:o.key,value:c.value})}
+ else if(o.kind==='seg'){c=$c('span','seg');o.options.forEach(([v,t])=>{const b=$c('b',v===o.value?'on':'',t);b.onclick=()=>{c.querySelectorAll('b').forEach(x=>x.classList.remove('on'));b.classList.add('on');post({type:'setting',key:o.key,value:v})};c.appendChild(b)})}
+ else if(o.kind==='path'){c=$c('span');c.style.cssText='display:flex;gap:10px;align-items:center';const pth=$c('span','path',o.value);pth.title=o.value;c.appendChild(pth);(o.buttons||[]).forEach(([id,t])=>{const b=$c('button','wbtn',t);b.style.cssText='height:42px;padding:0 18px;font-size:18px';b.onclick=()=>post({type:id,key:o.key});c.appendChild(b)})}
+ else if(o.kind==='status'){c=$c('span');c.style.cssText='display:flex;gap:10px;align-items:center';c.appendChild($c('span','pill',o.value));(o.buttons||[]).forEach(([id,t])=>{const b=$c('button','wbtn',t);b.style.cssText='height:42px;padding:0 18px;font-size:18px';b.onclick=()=>post({type:id});c.appendChild(b)})}
+ else{c=$c('button','wbtn',o.value);c.style.cssText='height:42px;padding:0 20px;font-size:18px';c.onclick=()=>post({type:o.key})}
+ c.dataset.key=o.key;return c}
+function build(page,groups){const box=$('rows-'+page);groups.forEach(([title,rows])=>{const g=$c('div','grp');g.appendChild($c('h3',null,title));
+ rows.forEach(o=>{const r=$c('div','row');const t=$c('div','t',o.title);if(o.desc)t.appendChild($c('small',null,o.desc));r.appendChild(t);r.appendChild(control(o));g.appendChild(r)});box.appendChild(g)})}
+window.setValue=(key,v)=>{const c=document.querySelector('[data-key="'+key+'"]');if(!c)return;
+ if(c.classList.contains('sw'))c.dataset.on=v?'1':'0';else if(c.tagName==='SELECT')c.value=v;
+ else if(c.classList.contains('seg'))c.querySelectorAll('b').forEach((b,i)=>b.classList.toggle('on',b.textContent===v||String(i)===String(v)));
+ else{const t=c.querySelector('.path,.pill');if(t){t.textContent=v;t.title=v}else c.textContent=v}};
+build('general',[
+ ['시작',[
+  {key:'autoStart',title:'Windows 시작 시 자동 실행',desc:'PC를 켜면 원격지원 프로그램이 함께 켜집니다',kind:'switch',value:true},
+  {key:'startWindow',title:'시작할 때 창 모양',kind:'select',value:'normal',options:[['normal','기본 크기'],['max','최대화'],['tray','알림 영역으로 숨김']]},
+  {key:'service',title:'로그인 전 원격 서비스',desc:'Windows 로그인 전에도 원격을 받을 수 있게 해 주는 서비스',kind:'status',value:'실행 중',buttons:[['btnServiceRestart','다시 시작']]}]],
+ ['창 동작',[
+  {key:'closeAction',title:'창 닫기(✕)를 누르면',kind:'select',value:'tray',options:[['tray','알림 영역으로 숨기기'],['exit','프로그램 종료']]},
+  {key:'bringFront',title:'원격 요청이 오면 창을 맨 앞으로',kind:'switch',value:true},
+  {key:'sound',title:'알림 방식',desc:'연결·종료 등을 소리로 알려 줍니다 (Windows 내장 한국어 음성)',kind:'seg',value:'voice',options:[['off','끄기'],['beep','효과음'],['voice','음성 안내']]},
+  {key:'btnVoiceTest',title:'음성 안내 듣기',desc:'예: "원격 접속이 연결되었습니다"',kind:'button',value:'▶ 들어 보기'}]],
+ ['업데이트',[
+  {key:'autoUpdate',title:'새 버전 자동 확인',desc:'새 버전이 있으면 알려 드립니다',kind:'switch',value:true},
+  {key:'version',title:'현재 버전',kind:'status',value:'92.0.30',buttons:[['btnCheckUpdate','지금 확인']]}]]]);
+build('video',[
+ ['화질',[
+  {key:'quality',title:'화질 모드',desc:'자동 조절은 인터넷 속도에 맞춰 화질을 바꿉니다',kind:'seg',value:'auto',options:[['auto','자동 조절'],['speed','속도 우선'],['quality','품질 우선']]},
+  {key:'fps',title:'최대 FPS',desc:'높을수록 부드럽지만 인터넷을 더 씁니다',kind:'select',value:'30',options:[['15','15'],['30','30 (권장)'],['60','60']]},
+  {key:'monitor',title:'보낼 화면 (여러 모니터)',desc:'모니터가 2대 이상일 때 상대에게 보낼 화면',kind:'select',value:'main',options:[['main','주 모니터'],['all','전체 모니터'],['ask','연결할 때 선택']]},
+  {key:'resolution',title:'원격 화면 크기',kind:'select',value:'fit',options:[['fit','창 크기에 맞춤'],['orig','원본 그대로'],['720','1280×720로 낮춤']]}]],
+ ['표시',[
+  {key:'showCursor',title:'상대 마우스 커서 표시',kind:'switch',value:true},
+  {key:'audio',title:'소리 전송',desc:'이 PC의 소리를 원격하는 쪽에 들려줍니다',kind:'switch',value:false},
+  {key:'hideWallpaper',title:'원격 중 배경화면 숨기기',desc:'받는 PC의 배경을 단색으로 바꿔 화면 전송을 빠르게 합니다',kind:'switch',value:false}]],
+ ['고급',[
+  {key:'capture',title:'화면 캡처 방식',desc:'화면이 검게 보이면 "호환"으로 바꿔 보세요',kind:'select',value:'auto',options:[['auto','자동 (권장)'],['dxgi','고속 (DXGI)'],['gdi','호환 (GDI)']]},
+  {key:'codec',title:'영상 압축 방식',kind:'select',value:'auto',options:[['auto','자동 (권장)'],['vp9','VP9'],['vp8','VP8']]}]]]);
+build('security',[
+ ['연결 받기',[
+  {key:'oneTimeCode',title:'일회용 연결 번호 사용',desc:'연결 번호는 한 번 쓰면 바뀝니다',kind:'switch',value:true},
+  {key:'autoAcceptRegistered',title:'등록 PC 일반 원격 자동 수락',kind:'switch',value:true},
+  {key:'autoAcceptCode',title:'연결번호 요청 자동 수락',kind:'switch',value:true}]],
+ ['무인 원격',[
+  {key:'unattended',title:'이 PC의 무인 원격',desc:'허용한 회원만 수락 없이 접속합니다',kind:'switch',value:true},
+  {key:'prelogin',title:'로그인 전 접속 허용',desc:'Windows 로그인·잠금 화면에서도 원격할 수 있습니다',kind:'switch',value:true},
+  {key:'unattendedNotice',title:'무인 원격 접속 시 알림 표시',kind:'switch',value:true},
+  {key:'unattendedHours',title:'무인 원격 허용 시간',desc:'정한 시간 외에는 무인 접속을 막습니다',kind:'select',value:'always',options:[['always','항상'],['work','평일 9~18시'],['custom','직접 정하기…']]},
+  {key:'btnAllowedOperators',title:'접속 허용 회원',desc:'무인 원격을 허용할 회원을 정합니다',kind:'button',value:'관리 (3명)'}]],
+ ['원격 중 권한',[
+  {key:'allowInput',title:'마우스·키보드 제어 허용',kind:'switch',value:true},
+  {key:'allowClipboard',title:'클립보드 공유',desc:'복사한 글자를 서로 붙여 넣을 수 있습니다',kind:'switch',value:true},
+  {key:'localPriority',title:'받는 쪽 입력 우선',desc:'이 PC에서 마우스를 쓰면 원격 조작을 잠시 멈춥니다',kind:'switch',value:true},
+  {key:'lockOnEnd',title:'원격 종료 시 Windows 화면 잠금',kind:'switch',value:false},
+  {key:'idleEnd',title:'입력이 없으면 자동 종료',kind:'select',value:'10',options:[['0','사용 안 함'],['10','10분'],['30','30분'],['60','1시간']]}]],
+ ['설정 보호',[
+  {key:'settingsLock',title:'설정 잠금',desc:'환경설정을 바꿀 때 관리자 비밀번호를 묻습니다',kind:'switch',value:false},
+  {key:'btnLockPassword',title:'관리자 비밀번호',kind:'button',value:'설정·변경'}]]]);
+build('files',[
+ ['파일 전송',[
+  {key:'allowFiles',title:'파일 전송 허용',kind:'switch',value:true},
+  {key:'askBeforeReceive',title:'파일 받기 전에 묻기',kind:'switch',value:true},
+  {key:'saveDir',title:'받은 파일 저장 위치',kind:'path',value:'C:\\Users\\사용자\\Downloads',buttons:[['btnChangeDir','변경'],['btnOpenDir','열기']]},
+  {key:'sameName',title:'같은 이름의 파일이 있으면',kind:'select',value:'number',options:[['number','번호 붙여 저장'],['ask','묻기'],['overwrite','덮어쓰기']]}]],
+ ['안전',[
+  {key:'warnExe',title:'실행 파일을 받을 때 경고',desc:'.exe, .bat 등 프로그램 파일은 한 번 더 확인합니다',kind:'switch',value:true},
+  {key:'maxSize',title:'한 번에 보낼 수 있는 크기',kind:'select',value:'4',options:[['2','2GB'],['4','4GB'],['0','제한 없음']]}]]]);
+build('reconnect',[
+ ['자동 재연결',[
+  {key:'autoReconnect',title:'연결이 끊기면 자동으로 다시 연결',kind:'switch',value:true},
+  {key:'retryCount',title:'다시 시도 횟수',kind:'select',value:'5',options:[['3','3회'],['5','5회'],['10','10회'],['0','연결될 때까지']]},
+  {key:'retryDelay',title:'다시 시도 간격',kind:'select',value:'5',options:[['3','3초'],['5','5초'],['10','10초']]}]],
+ ['상황별',[
+  {key:'afterReboot',title:'PC 재시작 후 이어서 연결',desc:'무인 원격일 때 재부팅 후 자동으로 다시 접속합니다',kind:'switch',value:true},
+  {key:'networkChange',title:'인터넷이 바뀌면 다시 연결',desc:'Wi-Fi ↔ 유선 전환 등',kind:'switch',value:true}]]]);
+build('info',[
+ ['프로그램',[
+  {key:'infoVersion',title:'버전',kind:'status',value:'92.0.30',buttons:[['btnCheckUpdate2','업데이트 확인']]},
+  {key:'infoPcId',title:'이 PC ID',desc:'A/S 문의 때 알려 주세요',kind:'status',value:'4868817322',buttons:[['btnCopyPcId','복사']]},
+  {key:'btnLicense',title:'라이선스 및 저작권 고지',kind:'button',value:'보기'}]],
+ ['진단',[
+  {key:'btnRunDiag',title:'연결 진단',desc:'서버 연결, 방화벽, 화면 캡처 상태를 검사합니다',kind:'button',value:'진단 실행'},
+  {key:'btnExportDiag',title:'진단 파일 내보내기',desc:'문제 해결용 기록을 파일로 저장해 SY에 보낼 수 있습니다',kind:'button',value:'내보내기'}]],
+ ['사용 기록',[
+  {key:'logRetention',title:'기록 보관 기간',desc:'지난 기록은 자동으로 지웁니다',kind:'select',value:'365',options:[['90','3개월'],['180','6개월'],['365','1년'],['1095','3년']]}]]]);
+// 등록한 상대 PC 표: setPeers([{name,id,last,online}])
+(()=>{const box=$('rows-peers');box.style.cssText='display:flex;flex-direction:column;flex:1;min-height:0';
+ const tools=$c('div','tools');tools.style.margin='0 0 12px';const q=$c('input');q.id='peerSearch';q.placeholder='PC 이름·ID 검색';q.style.flex='1';q.oninput=()=>post({type:'peerSearch',value:q.value});
+ const add=$c('button','wbtn','PC 추가');add.style.cssText='height:42px;padding:0 20px;font-size:20px';add.onclick=()=>post({type:'btnPeerAdd'});tools.append(q,add);box.appendChild(tools);
+ const t=$c('div','tbl');t.id='peerTbl';t.innerHTML='<div class="pt hd"><span>PC 이름</span><span>PC ID</span><span>마지막 접속</span><span>상태</span><span></span></div>';box.appendChild(t);
+ window.setPeers=list=>{t.querySelectorAll('.pt:not(.hd)').forEach(r=>r.remove());list.forEach((p,i)=>{const r=$c('div','pt');
+  [p.name,p.id,p.last].forEach(v=>r.appendChild($c('span',null,v)));const st=$c('span');st.appendChild($c('span','badge '+(p.online?'ok':'fail'),p.online?'온라인':'꺼짐'));r.appendChild(st);
+  const b=$c('span');b.style.cssText='display:flex;gap:8px';[['btnPeerConnect','연결','bbtn'],['btnPeerDelete','삭제','wbtn']].forEach(([id,tx,cl])=>{const x=$c('button',cl,tx);x.style.cssText='height:40px;padding:0 16px;font-size:18px;border-radius:999px';x.onclick=()=>post({type:id,idx:i,id:p.id});b.appendChild(x)});r.appendChild(b);t.appendChild(r)})};
+ setPeers([{name:'MAIN-SIDE (본사)',id:'4868817322',last:'12-09 09:41',online:true},{name:'SERVERPC',id:'4904150359',last:'12-08 18:20',online:true},{name:'경리실-PC',id:'5120338841',last:'12-05 11:02',online:false}]);})();
+</script>
+<style>
+/* ── 공통 메시지: 알림(토스트)·확인창(다이얼로그) ── */
+#syToast{position:absolute;left:50%;top:104px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:50;
+  display:flex;align-items:center;gap:14px;max-width:1000px;padding:16px 26px;border-radius:14px;background:#0E1116;color:#fff;font-size:20px;font-weight:400;box-shadow:0 10px 30px #0006;white-space:nowrap}
+#syToast.show{opacity:1;transform:translate(-50%,0)}
+#syToast i{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:18px;font-weight:400}
+#syToast[data-kind="ok"] i{background:#1FA34A}#syToast[data-kind="info"] i{background:#1A66E8}
+#syToast[data-kind="warn"] i{background:#E8A21A;color:#0E1116}#syToast[data-kind="error"] i{background:#E5484D}
+#syDlg{position:absolute;inset:0;background:#0E111680;display:none;align-items:center;justify-content:center;z-index:60}
+#syDlg.show{display:flex}
+#syDlg .box{width:720px;background:#fff;border-radius:18px;border:2px solid #AEB9C9;box-shadow:0 20px 60px #0008;padding:34px 38px 30px;box-sizing:border-box}
+#syDlg .hd{display:flex;align-items:center;gap:16px;font-size:23px;font-weight:700;color:#0E1116}
+#syDlg .hd i{width:48px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:23px;font-weight:700;color:#fff;background:#1A66E8}
+#syDlg[data-kind="warn"] .hd i{background:#E8A21A;color:#0E1116}#syDlg[data-kind="danger"] .hd i{background:#E5484D}#syDlg[data-kind="ok"] .hd i{background:#1FA34A}
+#syDlg .tx{margin:20px 0 0 64px;font-size:20px;font-weight:400;color:#1F252E;line-height:1.5;white-space:pre-line}
+#syDlg .cd{margin:14px 0 0 64px;font-size:20px;font-weight:400;color:#4A5263}
+#syDlg .bt{display:flex;justify-content:flex-end;gap:14px;margin-top:30px}
+#syDlg .bt button{min-width:150px;height:50px;padding:0 28px;border-radius:999px;font-size:20px;font-weight:400;font-family:inherit;cursor:pointer;white-space:nowrap}
+#syDlg .bt .p{background:#1A66E8;border:0;color:#fff;box-shadow:0 3px 8px #1A66E84d}
+#syDlg .bt .d{background:#E5484D;border:0;color:#fff;box-shadow:0 3px 8px #E5484D4d}
+#syDlg .bt .s{background:#fff;border:1px solid #C3CCDA;color:#0E1116}
+</style>
+<div id="syToast" role="status" aria-live="polite"><i></i><span></span></div>
+<div id="syDlg" role="dialog" aria-modal="true"><div class="box"><div class="hd"><i></i><span></span></div><div class="tx"></div><div class="cd"></div><div class="bt"></div></div></div>
+<script>
+/* ── 메시지 문구 모음: 문구를 바꿀 때는 여기만 고치면 됩니다 ──
+   {name}{target}{pc}{version}{minutes} 같은 자리는 C#에서 값으로 채웁니다. */
+window.SY_MSG={
+ /* 아래 상태줄: setStatus("키",{값}) */
+ status:{
+  CODE_LOADING:  ["busy",   "연결 번호를 받는 중입니다…"],
+  CODE_READY:    ["ok",     "준비됨 · 내 연결 번호를 상대에게 알려 주세요."],
+  CODE_EXPIRED:  ["expired","연결 번호가 만료됐습니다. 새 연결 번호를 눌러 주세요."],
+  WAIT_ACCEPT:   ["busy",   "{target}의 수락을 기다리는 중입니다…"],
+  CONNECTING:    ["busy",   "{target}에 연결하는 중입니다…"],
+  CONNECTED:     ["ok",     "{target}에 연결됐습니다."],
+  BEING_CONTROLLED:["busy", "{name} 님이 이 PC를 원격 조작하고 있습니다."],
+  DISCONNECTED:  ["expired","원격 연결이 끝났습니다."],
+  SERVER_ERROR:  ["error",  "서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요."]
+ },
+ /* 잠깐 떴다 사라지는 알림: toast("키",{값}) */
+ toast:{
+  COPIED:        ["ok",   "연결 번호를 복사했습니다."],
+  REFRESHED:     ["info", "PC 목록을 새로 불러왔습니다."],
+  SETTINGS_SAVED:["ok",   "설정을 저장했습니다."],
+  UNATTENDED_ON: ["ok",   "무인 원격을 허용했습니다."],
+  UNATTENDED_OFF:["warn", "무인 원격을 껐습니다. 연결 번호로만 접속할 수 있습니다."],
+  TARGET_EMPTY:  ["warn", "연결 번호나 PC ID를 입력해 주세요."],
+  TARGET_INVALID:["warn", "번호를 다시 확인해 주세요. 연결 번호 9자리 또는 PC ID 10자리입니다."],
+  PC_OFFLINE:    ["warn", "{pc}이(가) 꺼져 있어 연결할 수 없습니다."],
+  REQUEST_DENIED:["warn", "{target}에서 연결을 거절했습니다."],
+  LOGIN_OK:      ["ok",   "{name} 님, 로그인했습니다."],
+  LOGGED_OUT:    ["info", "로그아웃했습니다."],
+  ERROR:         ["error","문제가 생겼습니다. 잠시 후 다시 시도해 주세요."]
+ },
+ /* 확인창: ask("키",{값}) → C#으로 {type:"dialogResult",key,button:"ok"|"cancel"|"timeout"} */
+ dialog:{
+  INCOMING_REQUEST:["info","원격 연결 요청","{name} 님이 이 PC에 원격 접속을 요청했습니다.\n허용하면 화면 보기와 마우스·키보드 조작이 가능합니다.",["허용","p"],["거절","s"],30],
+  LOGOUT:        ["info","로그아웃할까요?","로그아웃해도 원격 받기는 계속됩니다.\n등록된 PC 목록과 원격 하기는 다시 로그인해야 쓸 수 있습니다.",["로그아웃","p"],["취소","s"]],
+  UNATTENDED_OFF:["warn","무인 원격을 끌까요?","끄면 허용한 회원이 연결 번호 없이 이 PC에 접속할 수 없습니다.",["끄기","d"],["취소","s"]],
+  END_SESSION:   ["danger","원격을 종료할까요?","{target}과의 연결을 끊습니다.",["종료","d"],["계속하기","s"]],
+  NEW_CODE:      ["info","새 연결 번호를 받을까요?","지금 번호는 바로 쓸 수 없게 됩니다.",["새 번호 받기","p"],["취소","s"]],
+  UPDATE:        ["info","새 버전이 있습니다","{version}으로 업데이트할까요?\n업데이트하는 동안 원격이 잠시 끊깁니다.",["업데이트","p"],["나중에","s"]],
+  CONSENT_WITHDRAW:["warn","동의를 철회할까요?","철회하면 무인 원격이 꺼지고, 다음 원격지원 요청 때 동의서를 다시 확인합니다.",["철회","d"],["취소","s"]],
+  CONNECT_FAILED:["danger","연결하지 못했습니다","{target}에 연결할 수 없습니다.\n상대 PC가 켜져 있고 인터넷에 연결돼 있는지 확인해 주세요.",["다시 시도","p"],["닫기","s"]]
+ }
+};
+(function(){
+ const post=m=>{try{window.chrome.webview.postMessage(m)}catch(e){}};
+ const fill=(t,v)=>String(t).replace(/\{(\w+)\}/g,(_,k)=>v&&v[k]!=null?v[k]:'');
+ const ICON={ok:'✓',info:'i',warn:'!',error:'✕',danger:'!',busy:'…',expired:'·'};
+ window.setStatus=(key,v)=>{const m=SY_MSG.status[key];if(!m)return;const d=document.getElementById('statusDot'),t=document.getElementById('statusText');if(d)d.dataset.state=m[0];if(t)t.textContent=fill(m[1],v)};
+ let tt;window.toast=(key,v)=>{const m=SY_MSG.toast[key]||['info',key];const el=document.getElementById('syToast');el.dataset.kind=m[0];el.querySelector('i').textContent=ICON[m[0]];el.querySelector('span').textContent=fill(m[1],v);el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),m[0]==='error'?5000:3000)};
+ let timer;window.ask=(key,v)=>{const m=SY_MSG.dialog[key];if(!m)return;const D=document.getElementById('syDlg');D.dataset.kind=m[0];
+  D.querySelector('.hd i').textContent=ICON[m[0]];D.querySelector('.hd span').textContent=fill(m[1],v);D.querySelector('.tx').textContent=fill(m[2],v);
+  const bt=D.querySelector('.bt');bt.innerHTML='';const done=b=>{clearInterval(timer);D.classList.remove('show');post({type:'dialogResult',key,button:b})};
+  [[m[4],'cancel'],[m[3],'ok']].forEach(([b,r])=>{if(!b)return;const x=document.createElement('button');x.className=b[1];x.textContent=b[0];x.onclick=()=>done(r);bt.appendChild(x)});
+  const cd=D.querySelector('.cd');clearInterval(timer);if(m[5]){let s=m[5];cd.textContent=s+'초 뒤 자동으로 거절합니다.';timer=setInterval(()=>{s--;cd.textContent=s+'초 뒤 자동으로 거절합니다.';if(s<=0)done('timeout')},1000)}else cd.textContent='';
+  D.classList.add('show');(bt.lastChild||bt).focus&&bt.lastChild.focus()};
+ window.closeDialog=()=>{clearInterval(timer);document.getElementById('syDlg').classList.remove('show')};
+ addEventListener('keydown',e=>{const D=document.getElementById('syDlg');if(!D.classList.contains('show'))return;if(e.key==='Escape'){const b=D.querySelector('.bt .s');b&&b.click()}});
+})();
+</script>
+<script>(()=>{const w=document.querySelector(".w");["syToast","syDlg"].forEach(id=>w.appendChild(document.getElementById(id)))})();// 아래에 내용이 더 있으면 흐리게 + 안내 표시
+function chkMore(){const P=document.querySelector('.pane.on');const h=document.getElementById('moreHint');if(!P){h.style.display='none';return}
+ const more=P.scrollHeight-P.clientHeight-P.scrollTop>8;P.classList.toggle('more',more);h.style.display=more?'block':'none'}
+document.querySelectorAll('.pane').forEach(P=>P.addEventListener('scroll',chkMore));
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>setTimeout(chkMore,0)));
+addEventListener('resize',chkMore);setTimeout(chkMore,0);
+</script>
+</body></html>
