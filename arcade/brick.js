@@ -170,6 +170,7 @@ if (typeof window !== "undefined") (() => {
     ball.vx=speed*ratio;
     ball.vy=-Math.sqrt(speed*speed-ball.vx*ball.vx);
   }
+  let touchFire=false;
   function shoot() {
     if(!powers.gun||shotDelay>0)return;
     shotDelay=.24;
@@ -360,7 +361,7 @@ if (typeof window !== "undefined") (() => {
       }
     }
     drops=drops.filter(drop=>drop.y<H+14);
-    if(keys.has("Space"))shoot();
+    if(keys.has("Space")||touchFire)shoot();
     shots=shots.filter(shot=>{
       const before=shot.y;
       shot.y-=580*dt;
@@ -614,15 +615,15 @@ if (typeof window !== "undefined") (() => {
     for(const ball of balls)if(ball.held)ball.x=x+ball.offset;
   }
   // 휴대폰 아래 '밀어서 움직이기' 줄에서 부름 (mobile.js)
-  window.SYBrick={begin(){return x;},move(start,dx){if(game.mode==="playing")moveBy(start,dx);},tap(){if(game.mode==="playing")launch();},width:W};
+  window.SYBrick={fire(on){touchFire=!!on;},gun(){return !!powers.gun;},begin(){return x;},move(start,dx){if(game.mode==="playing")moveBy(start,dx);},tap(){if(game.mode==="playing")launch();},width:W};
   skillButton.addEventListener("click",useSkill);
   game.attach({actionKeys:["KeyX"],levelCount:100,setup,respawn,update,draw,selected:()=>Number(select.value)||1,
     unlock(next){if(next>unlocked){unlocked=next;game.save("unlocked",next);options(next);}},
     press(key){if(key==="Space")launch();if(key==="KeyX")useSkill();},
     pointer(where,pressed,_y,phase){
       if(touchUI){   // 휴대폰: 손가락을 민 만큼만 막대가 움직임(손가락 밑으로 튀지 않음)
-        if(phase==="down"){drag={from:where,start:x,moved:false};return;}
-        if(phase==="up"){if(drag&&!drag.moved)launch();drag=null;return;}
+        if(phase==="down"){drag={from:where,start:x,moved:false};touchFire=true;return;}
+        if(phase==="up"){touchFire=false;if(drag&&!drag.moved)launch();drag=null;return;}
         if(!drag)return;
         if(Math.abs(where-drag.from)>4)drag.moved=true;
         moveBy(drag.start,where-drag.from);return;
@@ -630,6 +631,7 @@ if (typeof window !== "undefined") (() => {
       x=clamp(powers.reverse?W-where:where,paddleWidth/2,W-paddleWidth/2);
       for(const ball of balls)if(ball.held)ball.x=x+ball.offset;
       if(pressed)launch();
+      if(phase==="down")touchFire=true;else if(phase==="up")touchFire=false;
     }
   });
   select.addEventListener("change", () => {

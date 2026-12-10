@@ -159,15 +159,15 @@
   /* 벽돌깨기: 게임 아래 '밀어서 움직이기' 줄 — 손가락은 여기, 막대는 위에서 보임 */
   if (game === "brick") {
     deck = document.createElement("div"); deck.className = "m-slide";
-    deck.innerHTML = `<i class="m-slide-l">‹</i><span>여기를 좌우로 밀어 막대 이동 · 톡 = 공 발사</span><i class="m-slide-r">›</i><b class="m-slide-knob"></b>`;
+    deck.innerHTML = `<i class="m-slide-l">‹</i><span>여기를 좌우로 밀어 막대 이동 · 톡 = 공 발사 · 레이저는 누르고 있으면 자동 발사</span><i class="m-slide-r">›</i><b class="m-slide-knob"></b>`;
     stage.after(deck);
     let st = null;
     deck.addEventListener("pointerdown", e => { if (!window.SYBrick) return; e.preventDefault(); try { deck.setPointerCapture(e.pointerId); } catch {}
       const cw = stage.querySelector("canvas").getBoundingClientRect().width || 1;
-      st = { from: e.clientX, start: SYBrick.begin(), k: SYBrick.width / cw, moved: false }; deck.classList.add("on"); });
+      st = { from: e.clientX, start: SYBrick.begin(), k: SYBrick.width / cw, moved: false }; deck.classList.add("on"); SYBrick.fire?.(true); });
     deck.addEventListener("pointermove", e => { if (!st) return; const dx = e.clientX - st.from; if (Math.abs(dx) > 5) st.moved = true; SYBrick.move(st.start, dx * st.k);
       deck.querySelector(".m-slide-knob").style.left = `calc(50% + ${Math.max(-45, Math.min(45, dx / 4))}%)`; });
-    const end = () => { if (!st) return; if (!st.moved) { SYBrick.tap(); buzz(10); } st = null; deck.classList.remove("on"); deck.querySelector(".m-slide-knob").style.left = "50%"; };
+    const end = () => { if (!st) return; SYBrick.fire?.(false); if (!st.moved) { SYBrick.tap(); buzz(10); } st = null; deck.classList.remove("on"); deck.querySelector(".m-slide-knob").style.left = "50%"; };
     deck.addEventListener("pointerup", end); deck.addEventListener("pointercancel", end);
   }
   document.addEventListener("pointerdown", e => { if (e.target.closest?.(".m-dp,.m-act,#touch button")) buzz(12); }, { passive: true });
