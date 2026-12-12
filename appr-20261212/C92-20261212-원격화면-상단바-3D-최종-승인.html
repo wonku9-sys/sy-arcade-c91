@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>원격 상단 바 3D 최종 승인</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:26px;background:#CBD3DF;font-family:'Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',sans-serif;color:#0E1116}
+.cap{font-size:15px;font-weight:800;margin:0 0 10px 2px;color:#1b2a4a}
+.scr{position:relative;width:1260px;height:250px;border-radius:10px;overflow:hidden;background:linear-gradient(140deg,#2c5fb8,#123a7a 55%,#0d2b5c);margin-bottom:26px}
+.scr.k{height:120px}
+.bar{position:absolute;left:50%;transform:translateX(-50%);top:8px;display:flex;align-items:flex-end;gap:2px;padding:8px 10px 7px;border-radius:16px;
+ background:linear-gradient(#ffffff,#eef2f8 55%,#dfe6f1);border:1px solid #ffffff;box-shadow:0 10px 28px #0009,0 2px 0 #fff inset,0 -2px 0 #c3cede inset}
+.b{width:74px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 3px;border-radius:11px;font-size:12px;font-weight:700;color:#24303f;white-space:nowrap}
+.b.on{background:linear-gradient(#dbe8ff,#c3d7fb);box-shadow:0 1px 0 #fff inset,0 0 0 1px #9dbcf3}
+.b svg{width:34px;height:34px;filter:drop-shadow(0 2px 2px #0005)}
+.b small{font-size:10px;font-weight:700;color:#5B6678;margin-top:-3px}
+.sep{width:1px;height:46px;background:linear-gradient(#0000,#b8c3d4,#0000);margin:0 5px 6px}
+.end{white-space:nowrap;margin-left:8px;align-self:center;display:flex;align-items:center;gap:7px;padding:11px 18px;border-radius:999px;color:#fff;font-weight:800;font-size:14px;
+ background:linear-gradient(#ff7a73,#e5484d 60%,#c8353a);box-shadow:0 3px 8px #e5484d88,0 1px 0 #ffffffaa inset;text-shadow:0 1px 1px #0005}
+.tab{position:absolute;left:50%;transform:translateX(-50%);top:0;width:110px;height:18px;border-radius:0 0 12px 12px;
+ background:linear-gradient(#4d8cff,#1A66E8 60%,#1250bd);box-shadow:0 3px 10px #0008,0 1px 0 #ffffff66 inset;display:grid;place-items:center}
+.tab i{width:30px;height:4px;border-radius:3px;background:#ffffffd9;box-shadow:0 1px 1px #0004}
+.note{font-size:13px;line-height:1.7;color:#1b2a4a;max-width:1260px}
+.note b{color:#1A66E8}
+.diag{position:absolute;right:10px;bottom:10px;background:#000a;color:#e8eef7;font-size:11px;padding:4px 8px;border-radius:5px}
+.win{position:absolute;left:330px;top:110px;width:520px;height:160px;background:#fff;border-radius:6px;box-shadow:0 8px 22px #0007}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2ff"/><stop offset=".5" stop-color="#2f7bf0"/><stop offset="1" stop-color="#1450b8"/></linearGradient>
+  <linearGradient id="gScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset=".5" stop-color="#4aa3f0"/><stop offset="1" stop-color="#1c5fb8"/></linearGradient>
+  <linearGradient id="gSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cfd7e3"/><stop offset="1" stop-color="#8e9bb0"/></linearGradient>
+  <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ef0a8"/><stop offset=".5" stop-color="#22b04f"/><stop offset="1" stop-color="#137a35"/></linearGradient>
+  <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#f39a1c"/><stop offset="1" stop-color="#c86c08"/></linearGradient>
+  <linearGradient id="gPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7b8ff"/><stop offset=".5" stop-color="#8a5cf0"/><stop offset="1" stop-color="#5a32b8"/></linearGradient>
+  <linearGradient id="gDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7688"/><stop offset=".5" stop-color="#2b3340"/><stop offset="1" stop-color="#0e1116"/></linearGradient>
+  <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#f0c22a"/><stop offset="1" stop-color="#b98a06"/></linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <g id="mon"><rect x="3" y="4" width="28" height="19" rx="3" fill="url(#gSilver)"/><rect x="5.5" y="6.5" width="23" height="14" rx="1.5" fill="url(#gScreen)"/><path d="M5.5 6.5h23v5c-8 2-15 2-23 0z" fill="url(#gloss)"/><path d="M13 23h8l2 5H11z" fill="url(#gSilver)"/><rect x="9" y="27.5" width="16" height="3" rx="1.5" fill="url(#gSilver)"/></g>
+ </defs>
+</svg>
+
+<p class="cap">① 메뉴 펼침 (3D 아이콘 · 입체 바)</p>
+<div class="scr"><div class="win"></div>
+ <div class="bar">
+  <div class="b"><svg viewBox="0 0 34 34"><g transform="translate(4,2) scale(.8)"><use href="#mon"/></g><g transform="translate(-2,6) scale(.8)"><use href="#mon"/></g></svg>전체</div>
+  <div class="b on"><svg viewBox="0 0 34 34"><use href="#mon"/><circle cx="17" cy="13.5" r="5" fill="#fff" opacity=".9"/><text x="17" y="16.6" font-size="8.5" font-weight="800" text-anchor="middle" fill="#1A66E8">1</text></svg>모니터 1</div>
+  <div class="b"><svg viewBox="0 0 34 34"><use href="#mon"/><circle cx="17" cy="13.5" r="5" fill="#fff" opacity=".9"/><text x="17" y="16.6" font-size="8.5" font-weight="800" text-anchor="middle" fill="#1A66E8">2</text></svg>모니터 2</div>
+  <span class="sep"></span>
+  <div class="b"><svg viewBox="0 0 34 34"><rect x="4" y="5" width="26" height="24" rx="5" fill="url(#gBlue)"/><path d="M4 10a5 5 0 015-5h16a5 5 0 015 5v3H4z" fill="url(#gloss)"/><text x="17" y="22.5" font-size="10" font-weight="900" text-anchor="middle" fill="#fff">1:1</text></svg>원본 크기</div>
+  <div class="b"><svg viewBox="0 0 34 34"><rect x="4" y="5" width="26" height="24" rx="5" fill="url(#gGreen)"/><path d="M4 10a5 5 0 015-5h16a5 5 0 015 5v3H4z" fill="url(#gloss)"/><path d="M9 14v-4h4M25 14v-4h-4M9 20v4h4M25 20v4h-4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>전체 화면</div>
+  <div class="b"><svg viewBox="0 0 34 34"><ellipse cx="17" cy="17" rx="14" ry="9.5" fill="url(#gSilver)"/><circle cx="17" cy="17" r="7" fill="url(#gPurple)"/><circle cx="17" cy="17" r="3" fill="#1b1030"/><circle cx="14.5" cy="14.5" r="2" fill="#fff" opacity=".9"/></svg>보기 ▾</div>
+  <div class="b"><svg viewBox="0 0 34 34"><path d="M21 4a7 7 0 00-6.6 9.3L5 22.7a3 3 0 004.3 4.3l9.4-9.4A7 7 0 0028 11l-4.2 4.2-4.6-1.4-1.4-4.6L22 5z" fill="url(#gOrange)"/><path d="M21 4a7 7 0 00-6 4h7z" fill="url(#gloss)"/><circle cx="7.6" cy="24.4" r="1.4" fill="#fff"/></svg>도구 ▾</div>
+  <span class="sep"></span>
+  <div class="b"><svg viewBox="0 0 34 34"><use href="#mon"/><rect x="5.5" y="6.5" width="23" height="14" rx="1.5" fill="url(#gDark)"/><path d="M13 10.5v-1.3a4 4 0 018 0v1.3" stroke="#ffd25a" stroke-width="1.8" fill="none"/><rect x="12" y="10.5" width="10" height="7.5" rx="1.5" fill="url(#gGold)"/></svg>화면 가리기</div>
+  <div class="b"><svg viewBox="0 0 34 34"><rect x="2" y="12" width="21" height="12" rx="2.5" fill="url(#gSilver)"/><path d="M5 15.5h2M9 15.5h2M13 15.5h2M17 15.5h2M6 19h11" stroke="#5b6678" stroke-width="1.6" stroke-linecap="round"/><path d="M23.5 12.5v-2.2a4.5 4.5 0 019 0v2.2" stroke="#ffd25a" stroke-width="2" fill="none"/><rect x="22" y="12.5" width="12" height="10" rx="2" fill="url(#gGold)"/><circle cx="28" cy="17.5" r="1.6" fill="#7a5a00"/></svg>입력 잠금</div><div class="b"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="url(#gSilver)"/><circle cx="17" cy="17" r="10" fill="#fff"/><circle cx="17" cy="17" r="6" fill="#9AA3B0"/><path d="M8 12a10 10 0 0118 0" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2"/></svg>녹화</div>
+  <div class="b"><svg viewBox="0 0 34 34"><path d="M20 3l11 11-3 1-5 5 1 6-2 2-6-6-7 8-1-1 8-7-6-6 2-2 6 1 5-5z" fill="url(#gBlue)"/><path d="M20 3l11 11-3 1-9-9z" fill="url(#gloss)"/></svg>고정 해제</div>
+  <div class="end"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5v6M4.2 4a5.5 5.5 0 107.6 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>연결 종료</div>
+ </div>
+ <span class="diag">VP9 · DXGI · 30 fps · 왕복 2 ms</span>
+</div>
+
+<p class="cap">② 자동 숨김 (파란 손잡이 탭)</p>
+<div class="scr k"><div class="tab"><i></i></div><span class="diag">마우스를 위로 올리거나 탭을 누르면 ①이 내려옴</span></div>
+
+<div class="note"><b>규칙</b> · 아이콘은 위, 글자는 아래(배율 100~175%에서 같은 비율로 커짐) · 아이콘은 SY Biz 상단 도구 아이콘처럼 색·광택·그림자가 있는 입체형(위 시안과 같은 계열의 원본 아이콘을 PNG 32/48/64px로 준비, 고해상도는 SVG) · 바 자체도 위 밝고 아래 어두운 입체 그라데이션 + 그림자 · 선택된 버튼(모니터 1)은 연한 파랑 눌림 표시 · <b>화면 가리기·입력 잠금</b>은 이번에 추가되는 버튼(받는 쪽이 "보기 전용"이면 회색) · 연결 종료는 빨강 입체 알약 버튼 · <b>녹화</b>: 꺼짐=회색 아이콘 '녹화', 녹화 중=빨간 아이콘 '녹화 중' · 누르면 바 자동 숨김 + 오른쪽 위 '● 녹화 중' (12-10 녹화 동의 승인 v2 규칙) · 새 메뉴·버튼은 이것 외에 추가하지 않음.</div>
+</body></html>
