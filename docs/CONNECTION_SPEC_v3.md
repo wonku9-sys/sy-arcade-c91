@@ -1,4 +1,4 @@
-# SY Connect 연결 규칙서 v3.4 (CONNECTION_SPEC_v3)
+# SY Connect 연결 규칙서 v3.5 (CONNECTION_SPEC_v3)
 
 - 작성: 2026-12-14 · Claude (사장님 지시) · 기준 문서: 이 파일 하나. 대화 요약·예전 문서보다 이 문서가 우선.
 - 적용 대상: Windows 뷰어(데스크톱), Android 뷰어(viewer.js), 받는 PC(Windows SYSTEM 서비스·사용자 앱, C# SIPSorcery), 운영 서버(사이트 관문 server.py, 중계 remote-support.mjs, TURN).
@@ -135,6 +135,7 @@
 - stage: FETCH_STATE | OFFER_ANSWER | ICE_GATHERING | ICE_CHECKING | ICE_RESTART | HEARTBEAT_TIMEOUT | FIRST_FRAME | CONTROL_CHANNEL
 - reason_code: HTTP_409_STALE | HTTP_404_ROUTE | ICE_FAILED | TURN_AUTH | PING_LOST | USER_ABORT | MAX_RETRY_EXCEEDED | SYSTEM_RECEIVER_OFF
 - candidate_type(선택된 경로): host | srflx | relay-udp | relay-tcp | relay-tls
+- capture: DXGI | GDI · encoder: 하드웨어 MFT 이름(Intel QuickSync / NVIDIA NVENC / AMD AMF) | software | JPEG · cpu_pct(받는 PC)
 - elapsed_ms
 - 운영에서 매일 접속 성공률·실패 단계 분포를 집계해 숫자(8장)를 조정.
 
@@ -245,3 +246,12 @@ t_first_frame_ms(목표 <1000), selected_candidate(local/remote), avg_rtt_ms, av
 | 17-4 | 서버 감시·알림 | relay·관문·TURN 생존과 /health 핵심 값, 접속 성공률 급락을 1분 주기로 확인. 이상 시 사장님 휴대폰으로 알림(밤 9시~아침 8시는 소리 없이). | 3단계(0단계에 최소 감시 먼저) |
 | 17-5 | 무단 접속 방어 | 연결 번호·PIN 대입 시도 횟수 제한(계정·기기·IP 기준, 실패 누적 시 대기 시간 증가), 무인 PC 접속 시 받는 PC와 소유 계정에 알림, 낯선 기기·지역 접속은 확인 요구, 접속 기록 보존. | 3단계 |
 | 17-6 | 고객 지원 도구 | 앱의 "진단 보내기" 한 번으로 최근 연결 기록(9장 형식, 개인정보 없음)과 환경 정보(OS, 백신 종류, 그래픽, 망 종류)를 지원 서버로 전송. 지원자는 해당 PC의 실패 단계와 선택 경로를 바로 확인. | 3단계 |
+
+---
+
+## 18. 상용 프로그램처럼 동작 (GPU·부하·제한) — v3.5 추가 (사장님 지시 2026-12-15)
+| 번호 | 항목 | 기준 |
+|---|---|---|
+| 18-1 | GPU 우선 | 화면 캡처 DXGI, 압축 하드웨어 H.264(MF)가 1순위. 실패 시 소프트웨어 → JPEG. 연결 정보 창에 "H.264 · GPU(Intel)"처럼 표시하고 9장 기록에 남김. |
+| 18-2 | CPU로 넘어간 PC 보호 | 소프트웨어 인코더 사용 시 720p·30fps 상한으로 시작, 받는 PC CPU 사용률이 높으면 해상도·fps를 더 낮춰 매장 프로그램(POS 등) 속도를 지킴. |
+| 18-3 | 원격 제한 | 상용 프로그램처럼 **인위적 제한을 두지 않음**: 연결 시간 제한·상업용 감지 차단 없음. 품질은 고정 상한이 아니라 PC 부하·망 상태에 따라 자동 조절(14-2). 보안상 제한(무단 접속 방어 17-5, 무인 접속 권한)만 둠. |
