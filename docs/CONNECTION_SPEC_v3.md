@@ -1,4 +1,4 @@
-# SY Connect 연결 규칙서 v3.1 (CONNECTION_SPEC_v3)
+# SY Connect 연결 규칙서 v3.2 (CONNECTION_SPEC_v3)
 
 - 작성: 2026-12-14 · Claude (사장님 지시) · 기준 문서: 이 파일 하나. 대화 요약·예전 문서보다 이 문서가 우선.
 - 적용 대상: Windows 뷰어(데스크톱), Android 뷰어(viewer.js), 받는 PC(Windows SYSTEM 서비스·사용자 앱, C# SIPSorcery), 운영 서버(사이트 관문 server.py, 중계 remote-support.mjs, TURN).
@@ -166,3 +166,16 @@
 - 관문 허용 목록에 없는 relay 경로 6개(recording-owner-login, registered-pc-catalog, registered-pc-catalog-erasure, catalog-connected, managed-pos-state, enable-otp) → 92.0.70 사용 여부 확인 후 추가.
 - relay 409 반환 지점 31곳, 409 기록 없음 → 7장 2번으로 해결.
 - TURN: 3479 UDP·TCP 안내, TURN 컨테이너 12-10부터 실행, 최근 2시간 할당 성공 기록 0건(첫 401은 정상) → 집 PC 시험 시각에 대조.
+
+---
+
+## 13. 제품 요건 (운영·안전장치) — v3.2 추가 (사장님 승인 2026-12-15)
+| 번호 | 항목 | 요구 기준·합격 조건 |
+|---|---|---|
+| 13-1 | 받는 PC 절전 방지 | 무인 원격이 켜진 PC는 서비스 실행 중 시스템 절전 진입 차단(SetThreadExecutionState 등). 환경설정에 켜기/끄기(무인 PC 기본 켬). 모니터 끄기는 허용. |
+| 13-2 | 서비스 비정상 종료 자동 복구 | 설치 시 Windows 서비스 복구 옵션 자동 등록(실패 시 1분 뒤 재시작, 재시도 포함). 기존 0.5초 에이전트 재기동 규칙과 함께. |
+| 13-3 | 클립보드 크기 제한 | 큰 그림·긴 텍스트가 제어·영상 채널을 막지 않도록 상한 설정 또는 별도 채널·조각 전송. |
+| 13-4 | 무인 자동 업데이트 | Windows 받는 PC: 대기 중 새 버전 감지 → 사용자 개입 없이 업데이트 → 서비스 재기동(서명·해시 확인 필수). Android: 업데이트 확인 주소가 404 없이 최신 배포와 연결. |
+| 13-5 | 중계 서버 예비 경로 구조 | 지금은 NAS 1대여도 중계·TURN 주소를 목록(배열)으로 받아 순서대로 우회할 수 있게 구조를 열어 둔다. |
+| 13-6 | DTLS 암호 지문 확인 | 화면은 DTLS-SRTP로 양 끝에서만 풀린다(중계 서버에서 볼 수 없음). SDP a=fingerprint와 실제 DTLS 인증서 지문 일치 검증을 끄지 않는다(SIPSorcery 설정 포함). 시그널링은 HTTPS + 서버 인증 토큰으로만. |
+보고 형식: 항목마다 [있음/일부/없음] + 근거(파일·함수 위치) + 없으면 넣을 방법.
