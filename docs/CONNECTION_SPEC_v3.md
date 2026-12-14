@@ -1,4 +1,4 @@
-# SY Connect 연결 규칙서 v3.2 (CONNECTION_SPEC_v3)
+# SY Connect 연결 규칙서 v3.3 (CONNECTION_SPEC_v3)
 
 - 작성: 2026-12-14 · Claude (사장님 지시) · 기준 문서: 이 파일 하나. 대화 요약·예전 문서보다 이 문서가 우선.
 - 적용 대상: Windows 뷰어(데스크톱), Android 뷰어(viewer.js), 받는 PC(Windows SYSTEM 서비스·사용자 앱, C# SIPSorcery), 운영 서버(사이트 관문 server.py, 중계 remote-support.mjs, TURN).
@@ -179,3 +179,57 @@
 | 13-5 | 중계 서버 예비 경로 구조 | 지금은 NAS 1대여도 중계·TURN 주소를 목록(배열)으로 받아 순서대로 우회할 수 있게 구조를 열어 둔다. |
 | 13-6 | DTLS 암호 지문 확인 | 화면은 DTLS-SRTP로 양 끝에서만 풀린다(중계 서버에서 볼 수 없음). SDP a=fingerprint와 실제 DTLS 인증서 지문 일치 검증을 끄지 않는다(SIPSorcery 설정 포함). 시그널링은 HTTPS + 서버 인증 토큰으로만. |
 보고 형식: 항목마다 [있음/일부/없음] + 근거(파일·함수 위치) + 없으면 넣을 방법.
+
+---
+
+## 14. 미디어 규칙과 품질 계측 — v3.3 추가
+### 14-1. 첫 화면 1초 시간 예산 (목표, 실측으로 조정)
+| 구간 | 목표 | 누적 | 넘으면 확인 |
+|---|---|---|---|
+| 시그널링(/state + offer/answer) | 150ms | 150 | 관문 경유 지연, keep-alive |
+| ICE 후보 수집·경로 확정 | 250ms | 400 | Trickle ICE, 모바일·이중 NAT는 150ms에 relay 동시 |
+| DTLS + 제어 채널 open | 200ms | 600 | UDP 손실(DTLS 재전송 1초) → TURN 경로 |
+| 받는 PC 즉시 키프레임 | 50ms | 650 | 제어 채널 open 즉시 뷰어가 force_idr 요청 |
+| 첫 프레임 전송·디코딩·표시 | 200ms | 850 | 첫 키프레임 크기, 지터 버퍼 0 |
+
+### 14-2. 받는 PC(C#) 인코더·전송
+- Media Foundation H.264: 저지연 모드 켬(CODECAPI_AVLowLatencyMode), B-프레임 0, 선행 분석 없음. 호환을 위해 Constrained Baseline 우선(안 되면 Main). x264는 쓰지 않음(GPL).
+- 키프레임 즉시 생성: 연결 직후, 뷰어 요청(force_idr·PLI·FIR), 데스크톱 전환(로그인·UAC) 때.
+- 시작은 가볍게: 첫 1.5초 1.2Mbps·해상도 0.75배(첫 키프레임 약 35KB 이하) → RTT<100ms·손실<1%면 목표(4~8Mbps, 원본 해상도)로 2~3초에 걸쳐 올림.
+- 화질 자동 조절은 **C#에서 직접 구현**(SIPSorcery에는 브라우저의 GCC·degradationPreference가 없음): 뷰어의 RTCP 수신 보고와 1.5초 ping RTT·손실을 보고 판단. 원칙: 반응 속도 우선(망이 느리면 해상도·화질부터 낮추고 fps는 지킴), CPU 부족과 망 부족을 구분해 기록.
+- RTP 패킷 크기 1200바이트 이하(H.264 FU-A 분할) — 모바일·VPN MTU 대비.
+- 손실 복구: NACK + 키프레임 재요청 먼저. FEC는 H.264 지원이 들쭉날쭉하므로 [다음].
+- playout-delay RTP 확장(min 0, max 0, 단위 10ms)은 [다음] — 뷰어 jitterBufferTarget=0을 먼저 적용.
+
+### 14-3. 뷰어(데스크톱·Android 공통)
+- 영상 수신 즉시 `receiver.jitterBufferTarget = 0`(ms, 표준), 있으면 `playoutDelayHint = 0`(Chrome 전용, 초 단위). 예외는 무시.
+- 1.5초마다 getStats 계측. **누적값이 아니라 직전 계측과의 차이로** 손실률·지터 버퍼 지연 계산(누적값으로 계산하면 오래된 손실이 계속 남음).
+- 선택된 경로 종류는 **로컬·원격 후보 둘 다** 기록(어느 쪽이 relay인지 구분).
+- 신호등 기준(조정 가능, 서버 설정값):
+| 지표 | 정상 | 주의 | 장애 |
+|---|---|---|---|
+| RTT | <150ms | 150~300 | >300 |
+| 손실률(구간) | <1% | 1~5% | >5% |
+| 지터 | <30ms | 30~100 | >100 |
+| 지터 버퍼 지연(구간) | <20ms | 20~60 | >100 |
+- 경로 점수(0~100) = 100 − min(40, RTT/5) − min(40, 손실%×8) − min(20, 버퍼지연/5) → 1-1장 승격·강등 판단에 사용.
+
+### 14-4. 성공한 연결도 기록 (9장에 추가)
+t_first_frame_ms(목표 <1000), selected_candidate(local/remote), avg_rtt_ms, avg_loss_pct, avg_jb_delay_ms, 화질 단계 변경 횟수. 매장·통신사별 비교에 사용.
+- 상용 프로그램 벤치마크 수치(Parsec 등)는 참고용. 목표는 **같은 PC·망에서 직접 잰 비교값**(10장 10번)으로 정한다.
+
+## 15. TURN 서버 운영 기준 (Claude 담당) — v3.3 추가
+| 항목 | 기준 | 이유 |
+|---|---|---|
+| 인증 | **use-auth-secret + static-auth-secret**(REST API HMAC 임시 자격 증명), fingerprint 켬 | relay가 HMAC 임시 값을 발급하므로. lt-cred-mech 고정 사용자 방식과 혼동 금지 |
+| stale-nonce | 600 | 모바일 재인증 왕복 줄임 |
+| 수명 | max-allocate-lifetime 3600, channel-lifetime 600 | 비정상 종료 세션의 포트 회수 |
+| 보안 | no-loopback-peers, no-multicast-peers, NAS 내부망 대역 denied-peer-ip | TURN을 거쳐 NAS 내부망으로 들어오는 공격 차단. 단, 같은 공유기 안 PC끼리 relay로 붙는 경우를 시험 후 적용 |
+| 대역폭 | max-bps 0(무제한) 또는 연결당 15Mbps | 고해상도 스크롤 때 TURN이 패킷을 버리지 않게 |
+| 포트 | UDP·TCP 3479 [현재], TLS 443(TURNS) [필수: 별도 IP 또는 SNI 분기] | 1장 연결 길 3~5 |
+| 기록 | 할당 성공·실패를 시각과 함께 남김(IP·사용자 정보 마스킹) | 16장 대조 |
+
+## 16. 장애 대조 3단계 (1분 안에 원인 찾기)
+1. 서버(t0): attempt_id 발급 시각, 운영 /health 핵심 값(attendedSystemReceiver 등), 409 때 반환한 current_attempt_id.
+2. TURN(t0+0.2s): ALLOCATE 성공·CHANNEL_BIND 여부. **401 한 번 뒤 성공이 정상.** 401만 있고 끝나면 HMAC 비밀값 불일치 또는 포트 차단.
+3. 뷰어(t0+1s): t_first_frame_ms, 선택 경로(local/remote), 지터 버퍼 지연.
